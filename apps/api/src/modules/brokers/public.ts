@@ -19,3 +19,7 @@ export {
   type UnavailableReason,
   type ValueProvenance,
 } from '#modules/brokers/domain/observed-value';
+export {
+  MockBrokerAdapter,
+  type MockBrokerAdapterOptions,
+} from '#modules/brokers/infrastructure/mock/mock-broker-adapter';

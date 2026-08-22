@@ -8,7 +8,7 @@ import {
 import { ExactDecimal } from '#shared/domain/exact-decimal';
 
 describe('ObservedValue', () => {
-  it('keeps a known zero available and broker-reported', () => {
+  it('should keep a known zero available and broker-reported', () => {
     const value = brokerReported(ExactDecimal.from('0'));
 
     expect(value.status).toBe('available');
@@ -18,7 +18,7 @@ describe('ObservedValue', () => {
     }
   });
 
-  it('distinguishes derived values from unavailable values', () => {
+  it('should distinguish derived values from unavailable values', () => {
     expect(derived(ExactDecimal.from('12.50')).provenance).toBe('derived');
     expect(unavailable('insufficient-data')).toEqual({
       status: 'unavailable',

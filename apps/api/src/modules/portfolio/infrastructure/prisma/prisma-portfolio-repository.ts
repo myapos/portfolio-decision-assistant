@@ -1,0 +1,270 @@
+import type {
+  FailedPositionsRefresh,
+  PortfolioRepository,
+  SuccessfulPositionsRefresh,
+} from '#modules/portfolio/application/ports/portfolio-repository';
+import type {
+  PortfolioPosition,
+  PortfolioValue,
+  PortfolioValueProvenance,
+  PortfolioValueUnavailableReason,
+} from '#modules/portfolio/domain/portfolio-position';
+import type { PositionsFreshness } from '#modules/portfolio/domain/positions-freshness';
+import {
+  Prisma,
+  type PortfolioPosition as PortfolioPositionRecord,
+  type PrismaClient,
+} from '#modules/portfolio/infrastructure/prisma/generated/client';
+import type { SecurityType } from '#modules/brokers/public';
+import { CurrencyCode } from '#shared/domain/currency-code';
+import { ExactDecimal } from '#shared/domain/exact-decimal';
+
+export class PrismaPortfolioRepository implements PortfolioRepository {
+  readonly #prisma: PrismaClient;
+
+  constructor(prisma: PrismaClient) {
+    this.#prisma = prisma;
+  }
+
+  async reconcilePositions(refresh: SuccessfulPositionsRefresh): Promise<void> {
+    await this.#prisma.$transaction(async (transaction) => {
+      for (const position of refresh.positions) {
+        const data = toPersistencePosition(position);
+        await transaction.portfolioPosition.upsert({
+          where: {
+            providerAccountId_providerInstrumentId: {
+              providerAccountId: position.providerAccountId,
+              providerInstrumentId: position.providerInstrumentId,
+            },
+          },
+          create: data,
+          update: data,
+        });
+      }
+
+      await transaction.positionsFreshness.upsert({
+        where: { providerAccountId: refresh.providerAccountId },
+        create: {
+          providerAccountId: refresh.providerAccountId,
+          status: 'current',
+          lastSuccessfulAt: new Date(refresh.synchronizedAt),
+          providerObservedAt: toNullableDate(refresh.providerObservedAt),
+        },
+        update: {
+          status: 'current',
+          lastSuccessfulAt: new Date(refresh.synchronizedAt),
+          providerObservedAt: toNullableDate(refresh.providerObservedAt),
+          lastFailedAt: null,
+          errorCode: null,
+        },
+      });
+    });
+  }
+
+  async recordPositionsRefreshFailure(
+    refresh: FailedPositionsRefresh,
+  ): Promise<void> {
+    await this.#prisma.positionsFreshness.upsert({
+      where: { providerAccountId: refresh.providerAccountId },
+      create: {
+        providerAccountId: refresh.providerAccountId,
+        status: 'failed',
+        lastFailedAt: new Date(refresh.failedAt),
+        errorCode: refresh.errorCode,
+      },
+      update: {
+        status: 'failed',
+        lastFailedAt: new Date(refresh.failedAt),
+        errorCode: refresh.errorCode,
+      },
+    });
+  }
+
+  async getPositions(
+    providerAccountId: string,
+  ): Promise<readonly PortfolioPosition[]> {
+    const records = await this.#prisma.portfolioPosition.findMany({
+      where: { providerAccountId },
+      orderBy: { providerInstrumentId: 'asc' },
+    });
+    return records.map(toDomainPosition);
+  }
+
+  async getPositionsFreshness(
+    providerAccountId: string,
+  ): Promise<PositionsFreshness> {
+    const record = await this.#prisma.positionsFreshness.findUnique({
+      where: { providerAccountId },
+    });
+
+    if (!record) return { status: 'never-synchronized' };
+    if (record.status === 'current' && record.lastSuccessfulAt) {
+      return {
+        status: 'current',
+        lastSuccessfulAt: record.lastSuccessfulAt.toISOString(),
+        providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
+      };
+    }
+    if (record.status === 'failed' && record.lastFailedAt && record.errorCode) {
+      return {
+        status: 'failed',
+        lastSuccessfulAt: record.lastSuccessfulAt?.toISOString() ?? null,
+        providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
+        lastFailedAt: record.lastFailedAt.toISOString(),
+        errorCode: record.errorCode,
+      };
+    }
+
+    throw new Error('Invalid positions freshness record');
+  }
+}
+
+function toPersistencePosition(position: PortfolioPosition) {
+  return {
+    providerAccountId: position.providerAccountId,
+    providerInstrumentId: position.providerInstrumentId,
+    symbol: position.symbol ?? null,
+    localSymbol: position.localSymbol ?? null,
+    securityType: position.securityType,
+    listingExchange: position.listingExchange ?? null,
+    currency: position.currency.toString(),
+    quantity: new Prisma.Decimal(position.quantity.toString()),
+    ...toPersistenceValue('averageCost', position.averageCost),
+    ...toPersistenceValue('currentPrice', position.currentPrice),
+    ...toPersistenceValue('marketValue', position.marketValue),
+    ...toPersistenceValue('unrealizedPnl', position.unrealizedPnl),
+    ...toPersistenceValue('realizedPnl', position.realizedPnl),
+    providerObservedAt: toNullableDate(position.providerObservedAt),
+    retrievedAt: new Date(position.retrievedAt),
+  };
+}
+
+function toPersistenceValue(
+  prefix:
+    | 'averageCost'
+    | 'currentPrice'
+    | 'marketValue'
+    | 'unrealizedPnl'
+    | 'realizedPnl',
+  value: PortfolioValue<ExactDecimal>,
+): Record<string, Prisma.Decimal | string | null> {
+  return value.availability === 'available'
+    ? {
+        [prefix]: new Prisma.Decimal(value.value.toString()),
+        [`${prefix}Provenance`]: value.provenance,
+        [`${prefix}UnavailableReason`]: null,
+      }
+    : {
+        [prefix]: null,
+        [`${prefix}Provenance`]: null,
+        [`${prefix}UnavailableReason`]: value.reason,
+      };
+}
+
+function toDomainPosition(record: PortfolioPositionRecord): PortfolioPosition {
+  return {
+    providerAccountId: record.providerAccountId,
+    providerInstrumentId: record.providerInstrumentId,
+    ...(record.symbol === null ? {} : { symbol: record.symbol }),
+    ...(record.localSymbol === null ? {} : { localSymbol: record.localSymbol }),
+    securityType: parseSecurityType(record.securityType),
+    ...(record.listingExchange === null
+      ? {}
+      : { listingExchange: record.listingExchange }),
+    currency: CurrencyCode.from(record.currency),
+    quantity: ExactDecimal.from(record.quantity.toFixed()),
+    averageCost: toDomainValue(
+      record.averageCost,
+      record.averageCostProvenance,
+      record.averageCostUnavailableReason,
+    ),
+    currentPrice: toDomainValue(
+      record.currentPrice,
+      record.currentPriceProvenance,
+      record.currentPriceUnavailableReason,
+    ),
+    marketValue: toDomainValue(
+      record.marketValue,
+      record.marketValueProvenance,
+      record.marketValueUnavailableReason,
+    ),
+    unrealizedPnl: toDomainValue(
+      record.unrealizedPnl,
+      record.unrealizedPnlProvenance,
+      record.unrealizedPnlUnavailableReason,
+    ),
+    realizedPnl: toDomainValue(
+      record.realizedPnl,
+      record.realizedPnlProvenance,
+      record.realizedPnlUnavailableReason,
+    ),
+    providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
+    retrievedAt: record.retrievedAt.toISOString(),
+  };
+}
+
+function toDomainValue(
+  value: Prisma.Decimal | null,
+  provenance: string | null,
+  unavailableReason: string | null,
+): PortfolioValue<ExactDecimal> {
+  if (value !== null && provenance !== null && unavailableReason === null) {
+    return {
+      availability: 'available',
+      value: ExactDecimal.from(value.toFixed()),
+      provenance: parseProvenance(provenance),
+    };
+  }
+  if (value === null && provenance === null && unavailableReason !== null) {
+    return {
+      availability: 'unavailable',
+      reason: parseUnavailableReason(unavailableReason),
+    };
+  }
+  throw new Error('Invalid persisted portfolio value');
+}
+
+function parseSecurityType(value: string): SecurityType {
+  const valid: readonly string[] = [
+    'stock',
+    'fund',
+    'bond',
+    'option',
+    'future',
+    'forex',
+    'crypto',
+    'cash',
+    'unknown',
+  ];
+  if (!valid.includes(value))
+    throw new Error('Invalid persisted security type');
+  return value as SecurityType;
+}
+
+function parseProvenance(value: string): PortfolioValueProvenance {
+  if (
+    value !== 'broker-reported' &&
+    value !== 'derived' &&
+    value !== 'externally-sourced'
+  ) {
+    throw new Error('Invalid persisted value provenance');
+  }
+  return value;
+}
+
+function parseUnavailableReason(
+  value: string,
+): PortfolioValueUnavailableReason {
+  if (
+    value !== 'not-reported' &&
+    value !== 'not-applicable' &&
+    value !== 'insufficient-data'
+  ) {
+    throw new Error('Invalid persisted unavailable reason');
+  }
+  return value;
+}
+
+function toNullableDate(value: string | null): Date | null {
+  return value === null ? null : new Date(value);
+}

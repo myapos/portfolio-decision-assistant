@@ -10,7 +10,7 @@ afterEach(async () => {
 });
 
 describe('health endpoint', () => {
-  it('reports that the API is available', async () => {
+  it('should report that the API is available', async () => {
     app = buildApp();
 
     const response = await app.inject({

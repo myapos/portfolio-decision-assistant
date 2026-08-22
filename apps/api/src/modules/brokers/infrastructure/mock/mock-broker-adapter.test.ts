@@ -4,7 +4,7 @@ import { BrokerIntegrationError } from '#modules/brokers/domain/broker-integrati
 import { MockBrokerAdapter } from '#modules/brokers/infrastructure/mock/mock-broker-adapter';
 
 describe('MockBrokerAdapter', () => {
-  it('returns deterministic synthetic accounts and positions', async () => {
+  it('should return deterministic synthetic accounts and positions', async () => {
     const adapter = new MockBrokerAdapter();
     const [account] = await adapter.getAccounts();
 
@@ -24,7 +24,7 @@ describe('MockBrokerAdapter', () => {
     ]);
   });
 
-  it('preserves reported, derived, zero, and unavailable semantics', async () => {
+  it('should preserve reported, derived, zero, and unavailable semantics', async () => {
     const adapter = new MockBrokerAdapter();
     const [account] = await adapter.getAccounts();
 
@@ -58,7 +58,7 @@ describe('MockBrokerAdapter', () => {
     expect(zeroPosition?.currentPrice.status).toBe('unavailable');
   });
 
-  it('emits configured canonical failures without provider-specific details', async () => {
+  it('should emit configured canonical failures without provider-specific details', async () => {
     const error = new BrokerIntegrationError(
       'RATE_LIMIT',
       'The mock broker request was rate limited',

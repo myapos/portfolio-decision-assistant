@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+apps/api/src/modules/portfolio/infrastructure/prisma/generated/
 .env
 .env.*
 !.env.example

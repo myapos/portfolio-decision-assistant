@@ -29,7 +29,7 @@ See [the architecture overview](docs/architecture.md), [engineering principles](
 
 ## Current status
 
-Architecture foundation complete through ADR-008. The minimal API and web workspaces are scaffolded, and the canonical broker observations plus deterministic mock adapter are implemented. Portfolio reconciliation and persistence are next.
+Architecture foundation complete through ADR-008. The minimal API and web workspaces are scaffolded. Canonical broker observations, the deterministic mock adapter, idempotent portfolio position synchronization, and the Prisma/PostgreSQL persistence boundary are implemented. The read API and generated OpenAPI contract are next.
 
 ## Local development
 
@@ -45,6 +45,17 @@ npm install
 npm run verify
 ```
 
+Start the local PostgreSQL service and apply migrations:
+
+```bash
+docker compose up -d postgres
+cp .env.example .env
+npm run db:deploy --workspace @portfolio-decision-assistant/api
+```
+
+The checked local defaults are development-only credentials. Override
+`DATABASE_URL` outside local development.
+
 Run the applications in separate terminals:
 
 ```bash
@@ -54,4 +65,9 @@ npm run dev:web
 
 The API listens on `http://127.0.0.1:3000` by default and exposes `GET /health`. Vite prints the web application URL when it starts.
 
-PostgreSQL and Prisma will be added with the persistence-backed portion of the first vertical slice, when a concrete schema and repository behavior exist to validate.
+The regular test suite skips PostgreSQL integration tests when `DATABASE_URL`
+is absent. With the local database running, include them with:
+
+```bash
+DATABASE_URL=postgresql://portfolio:portfolio@127.0.0.1:5432/portfolio npm run test --workspace @portfolio-decision-assistant/api
+```
