@@ -33,7 +33,6 @@ No real broker credentials, background synchronization, trading behavior, alerts
 
 - Establish the monorepo workspace and shared TypeScript/tooling configuration with the minimum scripts needed to build, test, lint, and type-check both applications.
 - Create `apps/api` and `apps/web` as separate applications without introducing a generalized internal package architecture prematurely.
-- Provide a local PostgreSQL development path and Prisma migration workflow.
 
 ### 2. Canonical position contract and mock broker
 
@@ -45,6 +44,7 @@ No real broker credentials, background synchronization, trading behavior, alerts
 
 ### 3. Portfolio synchronization use case
 
+- Add the local PostgreSQL development path, Prisma schema, and migration workflow when the first persistence model exists.
 - Add a portfolio-owned repository contract and Prisma implementation.
 - Implement one explicit application use case that obtains mock positions and reconciles them idempotently into current portfolio state.
 - Scope the database transaction to the valid positions resource update and its freshness metadata.

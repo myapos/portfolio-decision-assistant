@@ -29,4 +29,29 @@ See [the architecture overview](docs/architecture.md), [engineering principles](
 
 ## Current status
 
-Architecture foundation complete through ADR-008. Application implementation has not started.
+Architecture foundation complete through ADR-008. The minimal API and web workspaces are scaffolded; the mock-broker vertical slice is next.
+
+## Local development
+
+Prerequisites:
+
+- Node.js 24
+- npm 11 or later
+
+Install dependencies and verify the complete workspace:
+
+```bash
+npm install
+npm run verify
+```
+
+Run the applications in separate terminals:
+
+```bash
+npm run dev:api
+npm run dev:web
+```
+
+The API listens on `http://127.0.0.1:3000` by default and exposes `GET /health`. Vite prints the web application URL when it starts.
+
+PostgreSQL and Prisma will be added with the persistence-backed portion of the first vertical slice, when a concrete schema and repository behavior exist to validate.
