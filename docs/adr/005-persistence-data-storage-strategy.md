@@ -4,6 +4,8 @@
 
 Accepted
 
+Clarified by [ADR-008](008-canonical-models-api-contracts-snapshot-coherence.md) for domain decimal isolation, canonical model ownership, and snapshot coherence.
+
 ## Context
 
 Portfolio Decision Assistant requires persistent storage for relational financial data, including:

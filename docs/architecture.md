@@ -6,6 +6,42 @@ Portfolio Decision Assistant is a broker-agnostic platform for monitoring invest
 
 The system should integrate with external brokers while keeping broker-specific concepts and APIs isolated from the core portfolio domain.
 
+The initial product is read-only. Write-capable broker operations require a new security and architecture decision.
+
+## System shape
+
+The backend is a modular monolith. The frontend and backend are separate applications and deployment boundaries in the same repository.
+
+```text
+React SPA
+    |
+    | REST / OpenAPI
+    v
+Fastify API
+    |
+    v
+Application use cases and cross-module orchestration
+    |
+    +--> Broker integrations
+    +--> Portfolio modules
+    +--> Other business modules
+    |
+    v
+Repository contracts
+    |
+    v
+Prisma / PostgreSQL
+```
+
+The selected stack is:
+
+- Node.js, TypeScript, and Fastify
+- PostgreSQL and Prisma
+- React 19, TanStack Query, Zustand, and Tailwind CSS v4
+- REST, OpenAPI, and a generated TypeScript client
+
+The ADRs remain authoritative for the decisions and their trade-offs.
+
 ## Core capabilities
 
 The platform is expected to evolve around the following capabilities:
@@ -26,6 +62,22 @@ Core portfolio logic should not depend directly on a specific broker API.
 
 Broker integrations should act as boundaries between external broker systems and the internal domain model.
 
+Provider DTOs and provider-specific errors remain inside their integration. Public adapters return canonical application models through a small mandatory core and supported capability interfaces.
+
+### Data correctness
+
+Brokers remain authoritative for broker-owned financial facts. The application owns its configuration and preserves normalized current state and immutable historical snapshots.
+
+Financial values requiring exact decimal precision must not use binary floating-point arithmetic. Missing data must remain distinguishable from a known zero, and provenance must be retained where correctness or interpretation requires it.
+
+Exact financial values cross the JSON API boundary as validated decimal strings. Canonical broker observations and portfolio-owned state are separate contracts with different ownership and lifecycles.
+
+### Synchronization
+
+Synchronization is idempotent and resource-aware. Independent resources may succeed or fail separately, previously valid state is retained on failure, and freshness is tracked per resource. Absence from one broker response is not sufficient evidence for destructive deletion.
+
+Historical snapshots are created only from an explicitly defined coherent valuation input set and retain the effective freshness/as-of metadata of those inputs.
+
 ### Explicit architectural decisions
 
 Significant architectural decisions and their trade-offs should be documented as Architecture Decision Records (ADRs).
@@ -42,6 +94,6 @@ Portfolio analysis and decision logic should remain separate from external integ
 
 ## Current state
 
-The project is currently in its initial architecture and domain-design phase.
+Architecture decisions are accepted through ADR-007. The next implementation phase begins with a deliberately small mock-broker vertical slice before any real Interactive Brokers integration.
 
-No implementation architecture or technology stack has been finalized yet.
+The second real broker integration will be an important test of whether the canonical models, capability interfaces, normalization, and reconciliation behavior are genuinely broker-independent.

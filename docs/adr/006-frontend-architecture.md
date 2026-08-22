@@ -4,6 +4,8 @@
 
 Accepted
 
+Clarified by [ADR-008](008-canonical-models-api-contracts-snapshot-coherence.md) for generated API clients, generated runtime schemas, and decimal wire values.
+
 ## Context
 
 Portfolio Decision Assistant requires a frontend application for authenticated users to interact with portfolio and broker-related functionality.

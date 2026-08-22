@@ -4,6 +4,8 @@
 
 Accepted
 
+Clarified by [ADR-008](008-canonical-models-api-contracts-snapshot-coherence.md) for API schema ownership, decimal wire representation, and client generation.
+
 ## Context
 
 Portfolio Decision Assistant requires a user-facing web application and a backend responsible for business logic, persistence, broker integrations, and orchestration.

@@ -4,6 +4,8 @@
 
 Accepted
 
+Clarified by [ADR-008](008-canonical-models-api-contracts-snapshot-coherence.md) for the distinction between canonical broker observations and portfolio-owned state.
+
 ## Context
 
 Portfolio Decision Assistant is designed to integrate with multiple brokers while keeping broker-specific concepts isolated from the rest of the application.
