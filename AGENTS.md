@@ -37,3 +37,4 @@ Read `README.md`, `docs/architecture.md`, and `docs/engineering-principles.md` b
 - Add abstractions only for demonstrated boundaries or repeated variation.
 - Test domain/application behavior independently of HTTP and add boundary tests for normalization, persistence, and API contracts as appropriate.
 - Do not begin a real broker integration before validating the main boundaries with the planned mock-broker slice.
+- Follow `CONTRIBUTING.md` for commit structure and Conventional Commit messages. Keep each commit focused on one coherent change and choose the commit type from its effect.

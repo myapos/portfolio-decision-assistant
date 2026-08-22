@@ -72,7 +72,7 @@ Display formatting is separate from transport precision and follows explicit pre
 
 ### Canonical model ownership
 
-“Canonical” describes broker-independent semantics at a particular boundary; it does not mean one universal model shared across all layers.
+"Canonical" describes broker-independent semantics at a particular boundary; it does not mean one universal model shared across all layers.
 
 The broker module owns canonical integration observations such as normalized broker accounts and positions. These contracts describe what the broker reported or what the integration reliably derived, including provider identifiers, observation time, availability, and relevant provenance.
 
