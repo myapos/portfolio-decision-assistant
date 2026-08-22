@@ -27,6 +27,30 @@ No real broker credentials, background synchronization, trading behavior, alerts
 3. TypeBox Fastify route schemas are the authored HTTP schema source; `@fastify/swagger` generates OpenAPI and Orval generates the frontend client, TanStack Query integration, and Zod schemas where needed.
 4. Standard snapshots require an explicit coherent valuation input set and retain per-input freshness/as-of metadata. Snapshot implementation remains deferred from this slice, but its eligibility semantics are no longer undefined.
 
+## IBKR discovery outcome
+
+The IBKR discovery spike is recorded in
+[`docs/integrations/ibkr-api-discovery.md`](integrations/ibkr-api-discovery.md).
+It changes the sequencing, not the scope, of the mock vertical slice:
+
+- Accounts and positions are the initial candidate broker core, not a universal
+  contract proven across providers.
+- The mock scenarios should reflect documented IBKR precision, missing-data,
+  freshness, partial-failure, and absence semantics without exposing IBKR DTOs.
+- The initial product target is scheduled portfolio synchronization suitable
+  for monitoring and decision support, not a continuously connected broker
+  feed.
+- Flex Web Service is the first production IBKR ingestion candidate because it
+  best fits unattended, read-only, hosted synchronization. Its report coverage,
+  as-of semantics, corrections, and freshness require a focused proof of
+  concept after the mock slice.
+- CPGW Web API is the preferred empirical path for validating current account
+  and position response semantics, but not a hosted production deployment.
+- A production IBKR adapter remains deferred. Selecting Flex, a user-local
+  connector, operated gateways, third-party OAuth, or a different target
+  audience requires an explicit architecture decision when the evidence is
+  available.
+
 ## Slice scope
 
 ### 1. Workspace foundation
