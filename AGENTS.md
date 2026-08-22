@@ -8,6 +8,7 @@ Read `README.md`, `docs/architecture.md`, and `docs/engineering-principles.md` b
 - Domain code must not import Fastify. Domain and application code must not import Prisma.
 - Keep Prisma behind module-owned repository implementations. Never access another module's persistence implementation or owned tables directly.
 - Keep framework-specific concerns at transport and infrastructure boundaries. Prefer explicit dependency composition.
+- Use the configured absolute import aliases in application code. The API uses `#app`, `#modules/*`, and `#shared/*`; the web app uses `@/*`. Do not reintroduce relative TypeScript imports within `apps/`.
 - Do not introduce microservices, queues, Redis, Kafka, Kubernetes, a mediator, a generic event bus, CQRS, a generic normalization framework, or production micro-frontends without demonstrated need and an appropriate architecture review.
 - If implementation conflicts with an accepted ADR, surface the conflict instead of silently working around it.
 

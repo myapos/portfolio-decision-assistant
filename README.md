@@ -29,7 +29,7 @@ See [the architecture overview](docs/architecture.md), [engineering principles](
 
 ## Current status
 
-Architecture foundation complete through ADR-008. The minimal API and web workspaces are scaffolded; the mock-broker vertical slice is next.
+Architecture foundation complete through ADR-008. The minimal API and web workspaces are scaffolded, and the canonical broker observations plus deterministic mock adapter are implemented. Portfolio reconciliation and persistence are next.
 
 ## Local development
 

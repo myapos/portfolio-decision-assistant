@@ -3,14 +3,29 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#app": {
+      "source": "./src/app.ts",
+      "default": "./dist/app.js"
+    },
+    "#modules/*": {
+      "source": "./src/modules/*.ts",
+      "default": "./dist/modules/*.js"
+    },
+    "#shared/*": {
+      "source": "./src/shared/*.ts",
+      "default": "./dist/shared/*.js"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "dev": "tsx watch src/server.ts",
+    "dev": "node --conditions=source --import tsx --watch src/server.ts",
     "start": "node dist/server.js",
-    "test": "vitest run",
+    "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "decimal.js": "^10.6.0",
     "fastify": "^5.12.1"
   },
   "devDependencies": {

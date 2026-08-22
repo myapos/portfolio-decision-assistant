@@ -536,7 +536,7 @@ All fixtures must use synthetic account IDs, symbols, and contract IDs.
 
 | Scenario               | Synthetic observation                                                                               | Expected behavior                                                            |
 | ---------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Fractional stock       | Quantity `"12.625934"`, price `"127.883741"`, reported value `"1614.802221977294"`, USD, stock      | Preserve exact decimals and broker-reported provenance                       |
+| Fractional stock       | Quantity `"12.625934"`, price `"127.883741"`, derived value `"1614.651673539094"`, USD, stock       | Preserve exact decimals and derived provenance                               |
 | Known zero             | Realized P/L `"0"` with unavailable average cost                                                    | Zero remains known; average cost remains unavailable                         |
 | Reliably derived value | Fractional stock with quantity and price, missing market value, multiplier semantics explicitly `1` | Derive exact market value and label it `derived`                             |
 | Unsafe derivation      | Option position with quantity/price but missing multiplier or unit semantics                        | Market value stays unavailable                                               |
