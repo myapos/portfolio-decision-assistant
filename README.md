@@ -29,4 +29,4 @@ See [the architecture overview](docs/architecture.md), [engineering principles](
 
 ## Current status
 
-Architecture foundation complete through ADR-007. Application implementation has not started.
+Architecture foundation complete through ADR-008. Application implementation has not started.

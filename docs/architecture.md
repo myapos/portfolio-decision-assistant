@@ -94,6 +94,6 @@ Portfolio analysis and decision logic should remain separate from external integ
 
 ## Current state
 
-Architecture decisions are accepted through ADR-007. The next implementation phase begins with a deliberately small mock-broker vertical slice before any real Interactive Brokers integration.
+Architecture decisions are accepted through ADR-008. The next implementation phase begins with a deliberately small mock-broker vertical slice before any real Interactive Brokers integration.
 
 The second real broker integration will be an important test of whether the canonical models, capability interfaces, normalization, and reconciliation behavior are genuinely broker-independent.
