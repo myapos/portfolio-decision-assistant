@@ -1,4 +1,6 @@
 import { PortfolioPositionsPage } from '@/features/portfolio/components/portfolio-positions-page';
+import { AuthenticatedApp } from '@/features/auth/components/authenticated-app';
+import { UserMenu } from '@/features/auth/components/user-menu';
 import { ThemeControl } from '@/shared/theme/theme-control';
 
 export const applicationName = 'Portfolio Decision Assistant';
@@ -14,12 +16,20 @@ export function App() {
             </p>
             <p className="mt-1 font-semibold">{applicationName}</p>
           </div>
-          <ThemeControl />
+          <div className="flex items-center gap-3">
+            <UserMenu />
+            <ThemeControl />
+          </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
-        <PortfolioPositionsPage providerAccountId="MOCK-ACCOUNT-001" />
-      </main>
+      <AuthenticatedApp>
+        <main className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
+          <PortfolioPositionsPage
+            provider="mock"
+            providerAccountId="MOCK-ACCOUNT-001"
+          />
+        </main>
+      </AuthenticatedApp>
     </div>
   );
 }

@@ -7,6 +7,15 @@
 
 export * from './apiValidationError';
 export * from './apiValidationErrorStatusCode';
+export * from './authenticationError';
+export * from './authenticationErrorError';
+export * from './authenticationErrorStatusCode';
+export * from './authenticationServiceUnavailable';
+export * from './authenticationServiceUnavailableError';
+export * from './authenticationServiceUnavailableStatusCode';
+export * from './authorizationError';
+export * from './authorizationErrorError';
+export * from './authorizationErrorStatusCode';
 export * from './portfolioPosition';
 export * from './portfolioPositionSecurityType';
 export * from './portfolioPositionsResponse';

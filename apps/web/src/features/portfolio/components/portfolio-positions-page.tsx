@@ -4,6 +4,7 @@ import { usePortfolioPositions } from '@/features/portfolio/queries/use-portfoli
 import { GetPortfolioPositionsResponse } from '@/generated/api/portfolio-schemas.zod';
 
 interface PortfolioPositionsPageProps {
+  readonly provider: string;
   readonly providerAccountId: string;
 }
 
@@ -12,16 +13,17 @@ type Position = PortfolioPositions['positions'][number];
 type PortfolioValue = Position['marketValue'];
 
 export function PortfolioPositionsPage({
+  provider,
   providerAccountId,
 }: PortfolioPositionsPageProps) {
-  const query = usePortfolioPositions(providerAccountId);
+  const query = usePortfolioPositions(provider, providerAccountId);
 
   return (
     <section aria-labelledby="positions-title" className="space-y-7">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-sm font-medium text-muted-foreground">
-            Mock broker · {providerAccountId}
+            {humanize(provider)} broker · {providerAccountId}
           </p>
           <h1
             id="positions-title"

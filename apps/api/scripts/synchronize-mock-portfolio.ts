@@ -26,7 +26,7 @@ try {
   const outcome = await new SynchronizePortfolioPositions({
     broker: new MockBrokerAdapter(),
     portfolioRepository: new PrismaPortfolioRepository(prisma),
-  }).execute(mockProviderAccountId);
+  }).execute('mock', mockProviderAccountId);
 
   if (outcome.status === 'failed') {
     throw new Error(`Mock synchronization failed: ${outcome.errorCode}`);

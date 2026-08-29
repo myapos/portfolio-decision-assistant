@@ -9,18 +9,16 @@ import type { PositionsFreshness } from '#modules/portfolio/domain/positions-fre
 export class InMemoryPortfolioRepository implements PortfolioRepository {
   readonly #positions = new Map<string, Map<string, PortfolioPosition>>();
   readonly #freshness = new Map<string, PositionsFreshness>();
-
   reconcilePositions(refresh: SuccessfulPositionsRefresh): Promise<void> {
-    const accountPositions = new Map(
-      this.#positions.get(refresh.providerAccountId) ?? [],
-    );
+    const key = accountKey(refresh.provider, refresh.providerAccountId);
+    const accountPositions = new Map(this.#positions.get(key) ?? []);
 
     for (const position of refresh.positions) {
       accountPositions.set(position.providerInstrumentId, position);
     }
 
-    this.#positions.set(refresh.providerAccountId, accountPositions);
-    this.#freshness.set(refresh.providerAccountId, {
+    this.#positions.set(key, accountPositions);
+    this.#freshness.set(key, {
       status: 'current',
       lastSuccessfulAt: refresh.synchronizedAt,
       providerObservedAt: refresh.providerObservedAt,
@@ -31,8 +29,9 @@ export class InMemoryPortfolioRepository implements PortfolioRepository {
   recordPositionsRefreshFailure(
     refresh: FailedPositionsRefresh,
   ): Promise<void> {
-    const previous = this.#freshness.get(refresh.providerAccountId);
-    this.#freshness.set(refresh.providerAccountId, {
+    const key = accountKey(refresh.provider, refresh.providerAccountId);
+    const previous = this.#freshness.get(key);
+    this.#freshness.set(key, {
       status: 'failed',
       lastSuccessfulAt:
         previous?.status === 'current' || previous?.status === 'failed'
@@ -48,14 +47,17 @@ export class InMemoryPortfolioRepository implements PortfolioRepository {
     return Promise.resolve();
   }
 
-  getPositionsState(providerAccountId: string) {
-    const positions = [
-      ...(this.#positions.get(providerAccountId)?.values() ?? []),
-    ];
-    const freshness = this.#freshness.get(providerAccountId) ?? {
+  getPositionsState(provider: string, providerAccountId: string) {
+    const key = accountKey(provider, providerAccountId);
+    const positions = [...(this.#positions.get(key)?.values() ?? [])];
+    const freshness = this.#freshness.get(key) ?? {
       status: 'never-synchronized' as const,
     };
 
     return Promise.resolve({ positions, freshness });
   }
+}
+
+function accountKey(provider: string, providerAccountId: string): string {
+  return `${provider}:${providerAccountId}`;
 }

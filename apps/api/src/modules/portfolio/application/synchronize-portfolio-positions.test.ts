@@ -9,6 +9,7 @@ import type { PortfolioRepository } from '#modules/portfolio/application/ports/p
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
 
 const accountId = 'MOCK-ACCOUNT-001';
+const provider = 'mock';
 
 describe('SynchronizePortfolioPositions', () => {
   it('should reconcile equivalent refreshes idempotently', async () => {
@@ -19,14 +20,14 @@ describe('SynchronizePortfolioPositions', () => {
       now: () => new Date('2026-08-22T12:01:00.000Z'),
     });
 
-    await expect(synchronize.execute(accountId)).resolves.toEqual({
+    await expect(synchronize.execute(provider, accountId)).resolves.toEqual({
       status: 'synchronized',
       positionCount: 2,
     });
-    const firstState = await repository.getPositionsState(accountId);
+    const firstState = await repository.getPositionsState(provider, accountId);
 
-    await synchronize.execute(accountId);
-    const secondState = await repository.getPositionsState(accountId);
+    await synchronize.execute(provider, accountId);
+    const secondState = await repository.getPositionsState(provider, accountId);
 
     expect(secondState.positions).toHaveLength(2);
     expect(secondState).toEqual(firstState);
@@ -44,8 +45,8 @@ describe('SynchronizePortfolioPositions', () => {
       portfolioRepository: repository,
       now: () => new Date('2026-08-22T12:01:00.000Z'),
     });
-    await success.execute(accountId);
-    const priorState = await repository.getPositionsState(accountId);
+    await success.execute(provider, accountId);
+    const priorState = await repository.getPositionsState(provider, accountId);
 
     const failed = new SynchronizePortfolioPositions({
       broker: new MockBrokerAdapter({
@@ -59,11 +60,11 @@ describe('SynchronizePortfolioPositions', () => {
       now: () => new Date('2026-08-22T12:02:00.000Z'),
     });
 
-    await expect(failed.execute(accountId)).resolves.toEqual({
+    await expect(failed.execute(provider, accountId)).resolves.toEqual({
       status: 'failed',
       errorCode: 'RATE_LIMIT',
     });
-    const failedState = await repository.getPositionsState(accountId);
+    const failedState = await repository.getPositionsState(provider, accountId);
     expect(failedState.positions).toEqual(priorState.positions);
     expect(failedState.freshness).toEqual({
       status: 'failed',
@@ -81,7 +82,7 @@ describe('SynchronizePortfolioPositions', () => {
       broker,
       portfolioRepository: repository,
     });
-    await first.execute(accountId);
+    await first.execute(provider, accountId);
 
     const observations = await broker.getPositions(accountId);
     const partialBroker = {
@@ -92,9 +93,9 @@ describe('SynchronizePortfolioPositions', () => {
       broker: partialBroker,
       portfolioRepository: repository,
     });
-    await second.execute(accountId);
+    await second.execute(provider, accountId);
 
-    const state = await repository.getPositionsState(accountId);
+    const state = await repository.getPositionsState(provider, accountId);
     expect(state.positions).toHaveLength(2);
   });
 
@@ -115,7 +116,7 @@ describe('SynchronizePortfolioPositions', () => {
       portfolioRepository: repository,
     });
 
-    await expect(synchronize.execute(accountId)).rejects.toThrow(
+    await expect(synchronize.execute(provider, accountId)).rejects.toThrow(
       'database unavailable',
     );
   });

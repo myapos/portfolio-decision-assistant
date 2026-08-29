@@ -14,6 +14,7 @@ const available = {
 };
 
 const position = {
+  provider: 'mock',
   providerAccountId: 'MOCK-ACCOUNT-001',
   providerInstrumentId: 'instrument-1',
   symbol: 'ACME',

@@ -34,6 +34,7 @@ export class SynchronizePortfolioPositions {
   }
 
   async execute(
+    provider: string,
     providerAccountId: string,
   ): Promise<SynchronizePositionsOutcome> {
     let observations: readonly BrokerPositionObservation[];
@@ -47,6 +48,7 @@ export class SynchronizePortfolioPositions {
           : 'BROKER_UNAVAILABLE';
 
       await this.#portfolioRepository.recordPositionsRefreshFailure({
+        provider,
         providerAccountId,
         failedAt: this.#now().toISOString(),
         errorCode,
@@ -55,10 +57,13 @@ export class SynchronizePortfolioPositions {
       return { status: 'failed', errorCode };
     }
 
-    const positions = observations.map(toPortfolioPosition);
+    const positions = observations.map((observation) =>
+      toPortfolioPosition(provider, observation),
+    );
     const synchronizedAt = this.#now().toISOString();
 
     await this.#portfolioRepository.reconcilePositions({
+      provider,
       providerAccountId,
       positions,
       synchronizedAt,
@@ -94,9 +99,11 @@ function validateObservations(
 }
 
 function toPortfolioPosition(
+  provider: string,
   observation: BrokerPositionObservation,
 ): PortfolioPosition {
   return {
+    provider,
     providerAccountId: observation.providerAccountId,
     providerInstrumentId: observation.providerInstrumentId,
     ...(observation.symbol === undefined ? {} : { symbol: observation.symbol }),

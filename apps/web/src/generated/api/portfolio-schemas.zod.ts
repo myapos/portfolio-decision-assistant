@@ -42,6 +42,7 @@ export const portfolioPositionQuantityRegExp = new RegExp(
 );
 
 export const PortfolioPosition = zod.object({
+  provider: zod.string(),
   providerAccountId: zod.string(),
   providerInstrumentId: zod.string(),
   symbol: zod.string().optional(),
@@ -128,11 +129,43 @@ export const ApiValidationError = zod.object({
 
 export type ApiValidationError = zod.input<typeof ApiValidationError>;
 export type ApiValidationErrorOutput = zod.output<typeof ApiValidationError>;
+
+export const AuthenticationError = zod.object({
+  statusCode: zod.literal(401),
+  error: zod.enum(['Unauthorized']),
+  message: zod.string(),
+});
+
+export type AuthenticationError = zod.input<typeof AuthenticationError>;
+export type AuthenticationErrorOutput = zod.output<typeof AuthenticationError>;
+
+export const AuthorizationError = zod.object({
+  statusCode: zod.literal(403),
+  error: zod.enum(['Forbidden']),
+  message: zod.string(),
+});
+
+export type AuthorizationError = zod.input<typeof AuthorizationError>;
+export type AuthorizationErrorOutput = zod.output<typeof AuthorizationError>;
+
+export const AuthenticationServiceUnavailable = zod.object({
+  statusCode: zod.literal(503),
+  error: zod.enum(['Service Unavailable']),
+  message: zod.string(),
+});
+
+export type AuthenticationServiceUnavailable = zod.input<
+  typeof AuthenticationServiceUnavailable
+>;
+export type AuthenticationServiceUnavailableOutput = zod.output<
+  typeof AuthenticationServiceUnavailable
+>;
 /**
  * @summary Get current portfolio positions for a broker account
  */
 
 export const GetPortfolioPositionsParams = zod.object({
+  provider: zod.string().min(1),
   providerAccountId: zod.string().min(1),
 });
 

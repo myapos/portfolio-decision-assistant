@@ -6,6 +6,7 @@ export type {
 } from '#modules/portfolio/application/ports/portfolio-repository';
 export {
   GetPortfolioPositions,
+  PortfolioAccountAccessDeniedError,
   type PortfolioPositionsResult,
 } from '#modules/portfolio/application/get-portfolio-positions';
 export {

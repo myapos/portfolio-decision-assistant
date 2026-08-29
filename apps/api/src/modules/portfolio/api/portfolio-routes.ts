@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 
+import type { AuthenticateUser } from '#modules/identity/public';
 import type { GetPortfolioPositions } from '#modules/portfolio/application/get-portfolio-positions';
 import type {
   PortfolioPosition,
@@ -11,10 +12,14 @@ import {
   portfolioPositionsParamsSchema,
   portfolioPositionsResponseSchema,
   validationErrorResponseSchema,
+  authenticationErrorResponseSchema,
+  authorizationErrorResponseSchema,
+  authenticationServiceUnavailableResponseSchema,
 } from '#modules/portfolio/api/portfolio-position-schemas';
 import type { ExactDecimal } from '#shared/domain/exact-decimal';
 
 export interface PortfolioRoutesOptions {
+  readonly authenticateUser: AuthenticateUser;
   readonly getPortfolioPositions: GetPortfolioPositions;
 }
 
@@ -26,7 +31,7 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
   }
 
   app.get(
-    '/api/portfolio/accounts/:providerAccountId/positions',
+    '/api/portfolio/providers/:provider/accounts/:providerAccountId/positions',
     {
       schema: {
         operationId: 'getPortfolioPositions',
@@ -36,11 +41,20 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
         response: {
           200: Type.Ref(portfolioPositionsResponseSchema),
           400: Type.Ref(validationErrorResponseSchema),
+          401: Type.Ref(authenticationErrorResponseSchema),
+          403: Type.Ref(authorizationErrorResponseSchema),
+          503: Type.Ref(authenticationServiceUnavailableResponseSchema),
         },
+        security: [{ bearerAuth: [] }],
       },
     },
     async (request) => {
+      const user = await options.authenticateUser.execute(
+        request.headers.authorization,
+      );
       const result = await options.getPortfolioPositions.execute(
+        user.id,
+        request.params.provider,
         request.params.providerAccountId,
       );
 
@@ -54,6 +68,7 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
 
 function toResponsePosition(position: PortfolioPosition) {
   return {
+    provider: position.provider,
     providerAccountId: position.providerAccountId,
     providerInstrumentId: position.providerInstrumentId,
     ...(position.symbol === undefined ? {} : { symbol: position.symbol }),

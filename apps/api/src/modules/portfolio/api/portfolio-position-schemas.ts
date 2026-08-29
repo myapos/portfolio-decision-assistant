@@ -45,6 +45,7 @@ const nullableTimestampSchema = Type.Union([
 
 export const portfolioPositionsParamsSchema = Type.Object(
   {
+    provider: Type.String({ minLength: 1 }),
     providerAccountId: Type.String({ minLength: 1 }),
   },
   { additionalProperties: false },
@@ -52,6 +53,7 @@ export const portfolioPositionsParamsSchema = Type.Object(
 
 export const portfolioPositionSchema = Type.Object(
   {
+    provider: Type.String(),
     providerAccountId: Type.String(),
     providerInstrumentId: Type.String(),
     symbol: Type.Optional(Type.String()),
@@ -126,10 +128,40 @@ export const validationErrorResponseSchema = Type.Object(
   { $id: 'ApiValidationError', additionalProperties: false },
 );
 
+export const authenticationErrorResponseSchema = Type.Object(
+  {
+    statusCode: Type.Literal(401),
+    error: Type.Literal('Unauthorized'),
+    message: Type.String(),
+  },
+  { $id: 'AuthenticationError', additionalProperties: false },
+);
+
+export const authorizationErrorResponseSchema = Type.Object(
+  {
+    statusCode: Type.Literal(403),
+    error: Type.Literal('Forbidden'),
+    message: Type.String(),
+  },
+  { $id: 'AuthorizationError', additionalProperties: false },
+);
+
+export const authenticationServiceUnavailableResponseSchema = Type.Object(
+  {
+    statusCode: Type.Literal(503),
+    error: Type.Literal('Service Unavailable'),
+    message: Type.String(),
+  },
+  { $id: 'AuthenticationServiceUnavailable', additionalProperties: false },
+);
+
 export const portfolioApiSchemas = [
   positionValueSchema,
   portfolioPositionSchema,
   positionFreshnessSchema,
   portfolioPositionsResponseSchema,
   validationErrorResponseSchema,
+  authenticationErrorResponseSchema,
+  authorizationErrorResponseSchema,
+  authenticationServiceUnavailableResponseSchema,
 ];

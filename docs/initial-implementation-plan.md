@@ -60,7 +60,7 @@ Implementation status:
 - [x] Portfolio synchronization use case
 - [x] Read API and OpenAPI contract
 - [x] Generated client and portfolio view
-- [ ] Authentication and authorization foundation
+- [ ] Authentication and authorization foundation — in progress
 
 ### 1. Workspace foundation
 
@@ -101,15 +101,42 @@ Implementation status:
 
 - Keep the unauthenticated mock vertical slice bound to loopback interfaces
   only until this step is complete.
-- Add the user, session, and account-ownership model required by ADR-003.
+- Integrate Auth0 according to
+  [ADR-009](adr/009-auth0-user-identity.md), keeping its SDKs and claims inside
+  frontend and backend authentication adapters.
+- Add the application-owned user, external-identity mapping, authenticated
+  principal, and account-ownership model required by ADR-003. Auth0 owns its
+  upstream login session; add application session persistence only if a
+  demonstrated server-side requirement needs it.
 - Enforce authentication and portfolio/broker-account authorization at the
   backend boundary.
-- Establish the strong-authentication and 2FA path without weakening the
-  server-side security model.
+- Configure and verify the strong-authentication and 2FA path without weakening
+  the server-side security model.
 - Add API security contracts and tests for unauthenticated, unauthorized, and
   authorized access.
 - Complete this step before remote deployment, persistent real broker
   credentials, or access to real financial data.
+
+#### Next iteration: complete Step 6
+
+The code foundation is implemented. The next iteration must complete the
+external Auth0 verification before this milestone is marked complete:
+
+- Create and configure the Auth0 SPA and API with matching issuer and audience
+  values and the documented local callback, logout, and web-origin URLs.
+- Select an Auth0 plan and tenant policy that satisfy ADR-003, enable 2FA, and
+  verify a fresh login requires the configured second factor.
+- Run the complete local application, create a test identity, and grant it
+  access only to the provider-qualified `mock / MOCK-ACCOUNT-001` account.
+- Verify the acceptance matrix: no token returns `401`, a valid non-owner
+  returns `403`, an owning user returns `200`, and an unavailable identity
+  provider returns `503` without exposing token or verification details.
+- Verify login restoration, logout, and the absence of authentication tokens in
+  `localStorage`, application logs, and client-visible errors.
+- Record the tenant and MFA verification outcome without committing tenant
+  secrets or access tokens, then mark Step 6 complete.
+
+Only after these checks pass should work begin on Step 7.
 
 ## Post-slice roadmap
 

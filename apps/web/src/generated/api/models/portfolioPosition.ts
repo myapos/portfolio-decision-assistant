@@ -8,6 +8,7 @@ import type { PortfolioPositionSecurityType } from './portfolioPositionSecurityT
 import type { PositionValue } from './positionValue';
 
 export interface PortfolioPosition {
+  provider: string;
   providerAccountId: string;
   providerInstrumentId: string;
   symbol?: string;

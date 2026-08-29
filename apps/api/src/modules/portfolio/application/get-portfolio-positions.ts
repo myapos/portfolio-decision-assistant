@@ -1,4 +1,5 @@
 import type { PortfolioRepository } from '#modules/portfolio/application/ports/portfolio-repository';
+import type { PortfolioAccountAccess } from '#modules/portfolio/application/ports/portfolio-account-access';
 import type { PortfolioPosition } from '#modules/portfolio/domain/portfolio-position';
 import type { PositionsFreshness } from '#modules/portfolio/domain/positions-freshness';
 
@@ -7,14 +8,33 @@ export interface PortfolioPositionsResult {
   readonly freshness: PositionsFreshness;
 }
 
-export class GetPortfolioPositions {
-  readonly #portfolioRepository: PortfolioRepository;
-
-  constructor(portfolioRepository: PortfolioRepository) {
-    this.#portfolioRepository = portfolioRepository;
+export class PortfolioAccountAccessDeniedError extends Error {
+  constructor() {
+    super('Portfolio account access denied');
+    this.name = 'PortfolioAccountAccessDeniedError';
   }
+}
 
-  async execute(providerAccountId: string): Promise<PortfolioPositionsResult> {
-    return this.#portfolioRepository.getPositionsState(providerAccountId);
+export class GetPortfolioPositions {
+  constructor(
+    private readonly portfolioRepository: PortfolioRepository,
+    private readonly accountAccess: PortfolioAccountAccess,
+  ) {}
+
+  async execute(
+    userId: string,
+    provider: string,
+    providerAccountId: string,
+  ): Promise<PortfolioPositionsResult> {
+    if (
+      !(await this.accountAccess.canRead(userId, provider, providerAccountId))
+    ) {
+      throw new PortfolioAccountAccessDeniedError();
+    }
+
+    return this.portfolioRepository.getPositionsState(
+      provider,
+      providerAccountId,
+    );
   }
 }

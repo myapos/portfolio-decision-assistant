@@ -42,6 +42,51 @@ The selected stack is:
 
 The ADRs remain authoritative for the decisions and their trade-offs.
 
+## Identity and authorization boundary
+
+Auth0 is the initial managed identity provider, as established by
+[ADR-009](adr/009-auth0-user-identity.md). It authenticates users, but the
+Fastify backend remains the trusted authorization boundary.
+
+```mermaid
+flowchart TB
+  subgraph browser["Browser"]
+    user["User"] --> spa["React SPA"]
+    authAdapter["Auth0 frontend adapter"]
+    spa --> authAdapter
+  end
+
+  authAdapter <-->|"OpenID Connect"| auth0["Auth0"]
+  authAdapter -->|"HTTPS + access token"| route["Fastify protected route"]
+
+  subgraph backend["Backend trusted boundary"]
+    route --> verifier["Token verifier port"]
+    verifier --> auth0Adapter["Auth0 verification adapter"]
+    auth0Adapter --> principal["Authenticated principal\napplication user ID"]
+    principal --> usecase["Application use case"]
+    usecase --> ownership["PortfolioAccountAccess port"]
+    ownership --> repository["Prisma account-access adapter"]
+  end
+
+  auth0 -.->|"Issuer metadata and signing keys"| auth0Adapter
+  repository --> db[("PostgreSQL")]
+```
+
+The provider subject from a validated Auth0 token is stored only as an external
+identity mapping to an application-owned user ID. Portfolios, broker accounts,
+and broker credentials reference that internal ID. Auth0-specific SDKs, token
+claims, and errors stay in the frontend authentication adapter and backend HTTP
+verification adapter; domain and application code receive only the
+application-owned authenticated principal.
+
+Authentication and authorization are deliberately separate: a valid token
+identifies a user, while application use cases decide whether that user owns or
+may access a resource. Auth0 does not own portfolio authorization rules, and
+Auth0 metadata, Organizations, Actions, or roles are not the source of truth
+for core ownership. This containment makes a future provider replacement a
+bounded adapter and identity-linking migration rather than a portfolio-data
+migration.
+
 ## Architectural style
 
 The backend is a modular monolith that selectively applies ports-and-adapters
@@ -111,18 +156,20 @@ Portfolio analysis and decision logic should remain separate from external integ
 
 ## Current state
 
-Architecture decisions are accepted through ADR-008. The workspace foundation,
+Architecture decisions are accepted through ADR-009. The workspace foundation,
 canonical broker observations and deterministic mock adapter, and idempotent
 portfolio position synchronization with Prisma/PostgreSQL persistence are
 implemented. The positions read API, generated OpenAPI contract, generated
 frontend client and Zod schemas, TanStack Query integration, and accessible
-portfolio view are also implemented. Authentication and account-ownership
-authorization are next.
+portfolio view, Auth0 authentication boundary, external-identity mapping, and
+application-owned account authorization are also implemented.
 
-Until the dedicated authentication and authorization step is complete, the
-mock portfolio API is restricted to loopback interfaces and must not be used
-with real financial data or exposed remotely. ADR-003 remains authoritative;
-authentication and account-ownership authorization are required before remote
-deployment or real broker integration.
+Authentication and authorization Step 6 remains in progress until a real Auth0
+tenant and its 2FA policy have been configured and verified.
+
+The mock portfolio API remains restricted to loopback interfaces until a
+production Auth0 tenant, 2FA policy, HTTPS, and deployment configuration have
+been verified. ADR-003 remains authoritative; completing the code boundary does
+not by itself authorize remote deployment or use of real financial data.
 
 The second real broker integration will be an important test of whether the canonical models, capability interfaces, normalization, and reconciliation behavior are genuinely broker-independent.

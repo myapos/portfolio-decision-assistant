@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+apps/api/src/shared/infrastructure/prisma/generated/
 apps/api/src/modules/portfolio/infrastructure/prisma/generated/
 .env
 .env.*

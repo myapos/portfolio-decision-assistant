@@ -17,7 +17,13 @@ import type {
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { ApiValidationError, PortfolioPositionsResponse } from './models';
+import type {
+  ApiValidationError,
+  AuthenticationError,
+  AuthenticationServiceUnavailable,
+  AuthorizationError,
+  PortfolioPositionsResponse,
+} from './models';
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -51,33 +57,59 @@ export type getPortfolioPositionsResponse400 = {
   status: 400;
 };
 
+export type getPortfolioPositionsResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type getPortfolioPositionsResponse403 = {
+  data: AuthorizationError;
+  status: 403;
+};
+
+export type getPortfolioPositionsResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
 export type getPortfolioPositionsResponseSuccess =
   getPortfolioPositionsResponse200 & {
     headers: Headers;
   };
-export type getPortfolioPositionsResponseError =
-  getPortfolioPositionsResponse400 & {
-    headers: Headers;
-  };
+export type getPortfolioPositionsResponseError = (
+  | getPortfolioPositionsResponse400
+  | getPortfolioPositionsResponse401
+  | getPortfolioPositionsResponse403
+  | getPortfolioPositionsResponse503
+) & {
+  headers: Headers;
+};
 
 export type getPortfolioPositionsResponse =
   getPortfolioPositionsResponseSuccess | getPortfolioPositionsResponseError;
 
-export const getGetPortfolioPositionsUrl = (providerAccountId: string) => {
-  return `/api/portfolio/accounts/${encodeURIComponent(String(providerAccountId))}/positions`;
+export const getGetPortfolioPositionsUrl = (
+  provider: string,
+  providerAccountId: string,
+) => {
+  return `/api/portfolio/providers/${encodeURIComponent(String(provider))}/accounts/${encodeURIComponent(String(providerAccountId))}/positions`;
 };
 
 /**
  * @summary Get current portfolio positions for a broker account
  */
 export const getPortfolioPositions = async (
+  provider: string,
   providerAccountId: string,
   options?: RequestInit,
 ): Promise<getPortfolioPositionsResponse> => {
-  const res = await fetch(getGetPortfolioPositionsUrl(providerAccountId), {
-    ...options,
-    method: 'GET',
-  });
+  const res = await fetch(
+    getGetPortfolioPositionsUrl(provider, providerAccountId),
+    {
+      ...options,
+      method: 'GET',
+    },
+  );
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
@@ -91,14 +123,24 @@ export const getPortfolioPositions = async (
   } as getPortfolioPositionsResponse;
 };
 
-export const getGetPortfolioPositionsQueryKey = (providerAccountId: string) => {
-  return [`/api/portfolio/accounts/${providerAccountId}/positions`] as const;
+export const getGetPortfolioPositionsQueryKey = (
+  provider: string,
+  providerAccountId: string,
+) => {
+  return [
+    `/api/portfolio/providers/${provider}/accounts/${providerAccountId}/positions`,
+  ] as const;
 };
 
 export const getGetPortfolioPositionsQueryOptions = <
   TData = Awaited<ReturnType<typeof getPortfolioPositions>>,
-  TError = ApiValidationError,
+  TError =
+    | ApiValidationError
+    | AuthenticationError
+    | AuthorizationError
+    | AuthenticationServiceUnavailable,
 >(
+  provider: string,
   providerAccountId: string,
   options?: {
     query?: Partial<
@@ -115,17 +157,24 @@ export const getGetPortfolioPositionsQueryOptions = <
 
   const queryKey =
     queryOptions?.queryKey ??
-    getGetPortfolioPositionsQueryKey(providerAccountId);
+    getGetPortfolioPositionsQueryKey(provider, providerAccountId);
 
   const queryFn: QueryFunction<
     Awaited<ReturnType<typeof getPortfolioPositions>>
   > = ({ signal }) =>
-    getPortfolioPositions(providerAccountId, { signal, ...fetchOptions });
+    getPortfolioPositions(provider, providerAccountId, {
+      signal,
+      ...fetchOptions,
+    });
 
   return {
     queryKey,
     queryFn,
-    enabled: providerAccountId !== null && providerAccountId !== undefined,
+    enabled:
+      provider !== null &&
+      provider !== undefined &&
+      providerAccountId !== null &&
+      providerAccountId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<
     Awaited<ReturnType<typeof getPortfolioPositions>>,
@@ -137,12 +186,21 @@ export const getGetPortfolioPositionsQueryOptions = <
 export type GetPortfolioPositionsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getPortfolioPositions>>
 >;
-export type GetPortfolioPositionsQueryError = ApiValidationError;
+export type GetPortfolioPositionsQueryError =
+  | ApiValidationError
+  | AuthenticationError
+  | AuthorizationError
+  | AuthenticationServiceUnavailable;
 
 export function useGetPortfolioPositions<
   TData = Awaited<ReturnType<typeof getPortfolioPositions>>,
-  TError = ApiValidationError,
+  TError =
+    | ApiValidationError
+    | AuthenticationError
+    | AuthorizationError
+    | AuthenticationServiceUnavailable,
 >(
+  provider: string,
   providerAccountId: string,
   options: {
     query: Partial<
@@ -168,8 +226,13 @@ export function useGetPortfolioPositions<
 };
 export function useGetPortfolioPositions<
   TData = Awaited<ReturnType<typeof getPortfolioPositions>>,
-  TError = ApiValidationError,
+  TError =
+    | ApiValidationError
+    | AuthenticationError
+    | AuthorizationError
+    | AuthenticationServiceUnavailable,
 >(
+  provider: string,
   providerAccountId: string,
   options?: {
     query?: Partial<
@@ -195,8 +258,13 @@ export function useGetPortfolioPositions<
 };
 export function useGetPortfolioPositions<
   TData = Awaited<ReturnType<typeof getPortfolioPositions>>,
-  TError = ApiValidationError,
+  TError =
+    | ApiValidationError
+    | AuthenticationError
+    | AuthorizationError
+    | AuthenticationServiceUnavailable,
 >(
+  provider: string,
   providerAccountId: string,
   options?: {
     query?: Partial<
@@ -218,8 +286,13 @@ export function useGetPortfolioPositions<
 
 export function useGetPortfolioPositions<
   TData = Awaited<ReturnType<typeof getPortfolioPositions>>,
-  TError = ApiValidationError,
+  TError =
+    | ApiValidationError
+    | AuthenticationError
+    | AuthorizationError
+    | AuthenticationServiceUnavailable,
 >(
+  provider: string,
   providerAccountId: string,
   options?: {
     query?: Partial<
@@ -236,6 +309,7 @@ export function useGetPortfolioPositions<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getGetPortfolioPositionsQueryOptions(
+    provider,
     providerAccountId,
     options,
   );

@@ -15,7 +15,7 @@ import {
   type PortfolioPosition as PortfolioPositionRecord,
   type PositionsFreshness as PositionsFreshnessRecord,
   type PrismaClient,
-} from '#modules/portfolio/infrastructure/prisma/generated/client';
+} from '#shared/infrastructure/prisma/generated/client';
 import type { SecurityType } from '#modules/brokers/public';
 import { CurrencyCode } from '#shared/domain/currency-code';
 import { ExactDecimal } from '#shared/domain/exact-decimal';
@@ -33,7 +33,8 @@ export class PrismaPortfolioRepository implements PortfolioRepository {
         const data = toPersistencePosition(position);
         await transaction.portfolioPosition.upsert({
           where: {
-            providerAccountId_providerInstrumentId: {
+            provider_providerAccountId_providerInstrumentId: {
+              provider: position.provider,
               providerAccountId: position.providerAccountId,
               providerInstrumentId: position.providerInstrumentId,
             },
@@ -44,8 +45,14 @@ export class PrismaPortfolioRepository implements PortfolioRepository {
       }
 
       await transaction.positionsFreshness.upsert({
-        where: { providerAccountId: refresh.providerAccountId },
+        where: {
+          provider_providerAccountId: {
+            provider: refresh.provider,
+            providerAccountId: refresh.providerAccountId,
+          },
+        },
         create: {
+          provider: refresh.provider,
           providerAccountId: refresh.providerAccountId,
           status: 'current',
           lastSuccessfulAt: new Date(refresh.synchronizedAt),
@@ -66,8 +73,14 @@ export class PrismaPortfolioRepository implements PortfolioRepository {
     refresh: FailedPositionsRefresh,
   ): Promise<void> {
     await this.#prisma.positionsFreshness.upsert({
-      where: { providerAccountId: refresh.providerAccountId },
+      where: {
+        provider_providerAccountId: {
+          provider: refresh.provider,
+          providerAccountId: refresh.providerAccountId,
+        },
+      },
       create: {
+        provider: refresh.provider,
         providerAccountId: refresh.providerAccountId,
         status: 'failed',
         lastFailedAt: new Date(refresh.failedAt),
@@ -81,16 +94,18 @@ export class PrismaPortfolioRepository implements PortfolioRepository {
     });
   }
 
-  async getPositionsState(providerAccountId: string) {
+  async getPositionsState(provider: string, providerAccountId: string) {
     return this.#prisma.$transaction(
       async (transaction) => {
         const [positionRecords, freshnessRecord] = await Promise.all([
           transaction.portfolioPosition.findMany({
-            where: { providerAccountId },
+            where: { provider, providerAccountId },
             orderBy: { providerInstrumentId: 'asc' },
           }),
           transaction.positionsFreshness.findUnique({
-            where: { providerAccountId },
+            where: {
+              provider_providerAccountId: { provider, providerAccountId },
+            },
           }),
         ]);
 
@@ -130,6 +145,7 @@ function toDomainFreshness(
 
 function toPersistencePosition(position: PortfolioPosition) {
   return {
+    provider: position.provider,
     providerAccountId: position.providerAccountId,
     providerInstrumentId: position.providerInstrumentId,
     symbol: position.symbol ?? null,
@@ -172,6 +188,7 @@ function toPersistenceValue(
 
 function toDomainPosition(record: PortfolioPositionRecord): PortfolioPosition {
   return {
+    provider: record.provider,
     providerAccountId: record.providerAccountId,
     providerInstrumentId: record.providerInstrumentId,
     ...(record.symbol === null ? {} : { symbol: record.symbol }),

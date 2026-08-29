@@ -2,10 +2,19 @@ import swagger from '@fastify/swagger';
 import { Type } from '@sinclair/typebox';
 import Fastify, { type FastifyInstance } from 'fastify';
 
-import type { GetPortfolioPositions } from '#modules/portfolio/public';
+import {
+  AuthenticationError,
+  IdentityProviderUnavailableError,
+  type AuthenticateUser,
+} from '#modules/identity/public';
+import {
+  PortfolioAccountAccessDeniedError,
+  type GetPortfolioPositions,
+} from '#modules/portfolio/public';
 import { portfolioRoutes } from '#modules/portfolio/api/portfolio-routes';
 
 export interface BuildAppOptions {
+  readonly authenticateUser: AuthenticateUser;
   readonly getPortfolioPositions: GetPortfolioPositions;
 }
 
@@ -20,6 +29,15 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       info: {
         title: 'Portfolio Decision Assistant API',
         version: '0.0.0',
+      },
+      components: {
+        securitySchemes: {
+          bearerAuth: {
+            type: 'http',
+            scheme: 'bearer',
+            bearerFormat: 'JWT',
+          },
+        },
       },
     },
     refResolver: {
@@ -45,7 +63,41 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   );
 
   void app.register(portfolioRoutes, {
+    authenticateUser: options.authenticateUser,
     getPortfolioPositions: options.getPortfolioPositions,
+  });
+
+  app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof AuthenticationError) {
+      return reply.status(401).send({
+        statusCode: 401,
+        error: 'Unauthorized',
+        message: 'Authentication required',
+      });
+    }
+    if (error instanceof PortfolioAccountAccessDeniedError) {
+      return reply.status(403).send({
+        statusCode: 403,
+        error: 'Forbidden',
+        message: 'Portfolio account access denied',
+      });
+    }
+    if (error instanceof IdentityProviderUnavailableError) {
+      return reply.status(503).send({
+        statusCode: 503,
+        error: 'Service Unavailable',
+        message: 'Authentication service unavailable',
+      });
+    }
+    if (typeof error === 'object' && error !== null && 'validation' in error) {
+      return reply.send(error);
+    }
+
+    return reply.status(500).send({
+      statusCode: 500,
+      error: 'Internal Server Error',
+      message: 'An unexpected error occurred',
+    });
   });
 
   return app;

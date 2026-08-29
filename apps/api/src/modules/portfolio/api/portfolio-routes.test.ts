@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { buildApp } from '#app';
+import { createTestAuthenticateUser } from '#modules/identity/infrastructure/testing/test-authentication';
+import {
+  AuthenticateUser,
+  IdentityProviderUnavailableError,
+} from '#modules/identity/public';
 import {
   BrokerIntegrationError,
   MockBrokerAdapter,
@@ -10,6 +15,7 @@ import {
   SynchronizePortfolioPositions,
 } from '#modules/portfolio/public';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
+import { InMemoryPortfolioAccountAccess } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-account-access';
 
 let app: ReturnType<typeof buildApp> | undefined;
 
@@ -21,18 +27,25 @@ afterEach(async () => {
 describe('portfolio positions route', () => {
   it('should serialize exact values, provenance, unavailable data, and freshness', async () => {
     const repository = new InMemoryPortfolioRepository();
+    const accountAccess = new InMemoryPortfolioAccountAccess();
     await new SynchronizePortfolioPositions({
       broker: new MockBrokerAdapter(),
       portfolioRepository: repository,
       now: () => new Date('2026-08-22T12:01:00.000Z'),
-    }).execute('MOCK-ACCOUNT-001');
+    }).execute('mock', 'MOCK-ACCOUNT-001');
+    accountAccess.grant('test-user', 'mock', 'MOCK-ACCOUNT-001');
     app = buildApp({
-      getPortfolioPositions: new GetPortfolioPositions(repository),
+      authenticateUser: createTestAuthenticateUser(),
+      getPortfolioPositions: new GetPortfolioPositions(
+        repository,
+        accountAccess,
+      ),
     });
 
     const response = await app.inject({
       method: 'GET',
-      url: '/api/portfolio/accounts/MOCK-ACCOUNT-001/positions',
+      url: '/api/portfolio/providers/mock/accounts/MOCK-ACCOUNT-001/positions',
+      headers: { authorization: 'Bearer test-token' },
     });
 
     expect(response.statusCode).toBe(200);
@@ -74,15 +87,21 @@ describe('portfolio positions route', () => {
   });
 
   it('should return empty state for an account without synchronized positions', async () => {
+    const repository = new InMemoryPortfolioRepository();
+    const accountAccess = new InMemoryPortfolioAccountAccess();
+    accountAccess.grant('test-user', 'mock', 'UNKNOWN');
     app = buildApp({
+      authenticateUser: createTestAuthenticateUser(),
       getPortfolioPositions: new GetPortfolioPositions(
-        new InMemoryPortfolioRepository(),
+        repository,
+        accountAccess,
       ),
     });
 
     const response = await app.inject({
       method: 'GET',
-      url: '/api/portfolio/accounts/UNKNOWN/positions',
+      url: '/api/portfolio/providers/mock/accounts/UNKNOWN/positions',
+      headers: { authorization: 'Bearer test-token' },
     });
 
     expect(response.statusCode).toBe(200);
@@ -94,11 +113,12 @@ describe('portfolio positions route', () => {
 
   it('should expose failed freshness while retaining prior valid positions', async () => {
     const repository = new InMemoryPortfolioRepository();
+    const accountAccess = new InMemoryPortfolioAccountAccess();
     await new SynchronizePortfolioPositions({
       broker: new MockBrokerAdapter(),
       portfolioRepository: repository,
       now: () => new Date('2026-08-22T12:01:00.000Z'),
-    }).execute('MOCK-ACCOUNT-001');
+    }).execute('mock', 'MOCK-ACCOUNT-001');
     await new SynchronizePortfolioPositions({
       broker: new MockBrokerAdapter({
         positionsError: new BrokerIntegrationError(
@@ -109,14 +129,20 @@ describe('portfolio positions route', () => {
       }),
       portfolioRepository: repository,
       now: () => new Date('2026-08-22T12:02:00.000Z'),
-    }).execute('MOCK-ACCOUNT-001');
+    }).execute('mock', 'MOCK-ACCOUNT-001');
+    accountAccess.grant('test-user', 'mock', 'MOCK-ACCOUNT-001');
     app = buildApp({
-      getPortfolioPositions: new GetPortfolioPositions(repository),
+      authenticateUser: createTestAuthenticateUser(),
+      getPortfolioPositions: new GetPortfolioPositions(
+        repository,
+        accountAccess,
+      ),
     });
 
     const response = await app.inject({
       method: 'GET',
-      url: '/api/portfolio/accounts/MOCK-ACCOUNT-001/positions',
+      url: '/api/portfolio/providers/mock/accounts/MOCK-ACCOUNT-001/positions',
+      headers: { authorization: 'Bearer test-token' },
     });
 
     expect(response.statusCode).toBe(200);
@@ -134,16 +160,19 @@ describe('portfolio positions route', () => {
 
   it('should publish the route and decimal-string contract in OpenAPI', async () => {
     app = buildApp({
+      authenticateUser: createTestAuthenticateUser(),
       getPortfolioPositions: new GetPortfolioPositions(
         new InMemoryPortfolioRepository(),
+        new InMemoryPortfolioAccountAccess(),
       ),
     });
     await app.ready();
 
     const document = app.swagger();
     const operation =
-      document.paths?.['/api/portfolio/accounts/{providerAccountId}/positions']
-        ?.get;
+      document.paths?.[
+        '/api/portfolio/providers/{provider}/accounts/{providerAccountId}/positions'
+      ]?.get;
 
     expect(operation?.operationId).toBe('getPortfolioPositions');
     expect(JSON.stringify(operation)).toContain(
@@ -152,5 +181,82 @@ describe('portfolio positions route', () => {
     expect(JSON.stringify(document)).toContain(
       '"pattern":"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?$"',
     );
+    expect(operation?.security).toEqual([{ bearerAuth: [] }]);
+  });
+
+  it('should reject an unauthenticated request', async () => {
+    const repository = new InMemoryPortfolioRepository();
+    const accountAccess = new InMemoryPortfolioAccountAccess();
+    accountAccess.grant('test-user', 'mock', 'MOCK-ACCOUNT-001');
+    app = buildApp({
+      authenticateUser: createTestAuthenticateUser(),
+      getPortfolioPositions: new GetPortfolioPositions(
+        repository,
+        accountAccess,
+      ),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/portfolio/providers/mock/accounts/MOCK-ACCOUNT-001/positions',
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({
+      statusCode: 401,
+      error: 'Unauthorized',
+      message: 'Authentication required',
+    });
+  });
+
+  it('should reject an authenticated user without account ownership', async () => {
+    app = buildApp({
+      authenticateUser: createTestAuthenticateUser(),
+      getPortfolioPositions: new GetPortfolioPositions(
+        new InMemoryPortfolioRepository(),
+        new InMemoryPortfolioAccountAccess(),
+      ),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/portfolio/providers/mock/accounts/MOCK-ACCOUNT-001/positions',
+      headers: { authorization: 'Bearer test-token' },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({
+      statusCode: 403,
+      error: 'Forbidden',
+      message: 'Portfolio account access denied',
+    });
+  });
+
+  it('should report an unavailable identity provider as a service failure', async () => {
+    app = buildApp({
+      authenticateUser: new AuthenticateUser(
+        {
+          verify: () => Promise.reject(new IdentityProviderUnavailableError()),
+        },
+        { resolve: () => Promise.resolve({ id: 'unused' }) },
+      ),
+      getPortfolioPositions: new GetPortfolioPositions(
+        new InMemoryPortfolioRepository(),
+        new InMemoryPortfolioAccountAccess(),
+      ),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/portfolio/providers/mock/accounts/MOCK-ACCOUNT-001/positions',
+      headers: { authorization: 'Bearer test-token' },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      statusCode: 503,
+      error: 'Service Unavailable',
+      message: 'Authentication service unavailable',
+    });
   });
 });

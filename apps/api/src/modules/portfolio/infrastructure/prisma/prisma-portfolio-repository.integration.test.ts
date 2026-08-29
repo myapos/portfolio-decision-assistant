@@ -28,10 +28,13 @@ describeWithDatabase('PrismaPortfolioRepository', () => {
       now: () => new Date('2026-08-22T12:01:00.000Z'),
     });
 
-    await synchronize.execute('MOCK-ACCOUNT-001');
-    await synchronize.execute('MOCK-ACCOUNT-001');
+    await synchronize.execute('mock', 'MOCK-ACCOUNT-001');
+    await synchronize.execute('mock', 'MOCK-ACCOUNT-001');
 
-    const state = await repository.getPositionsState('MOCK-ACCOUNT-001');
+    const state = await repository.getPositionsState(
+      'mock',
+      'MOCK-ACCOUNT-001',
+    );
     const { positions } = state;
     expect(positions).toHaveLength(2);
     expect(positions[1]?.marketValue).toMatchObject({

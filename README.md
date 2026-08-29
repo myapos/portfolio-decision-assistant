@@ -27,6 +27,30 @@ Broker access is read-only. Trading, order execution, withdrawals, money movemen
 
 See [the architecture overview](docs/architecture.md), [engineering principles](docs/engineering-principles.md), and [ADRs](docs/adr/) for the authoritative detail and rationale.
 
+### Authentication and authorization flow
+
+[ADR-009](docs/adr/009-auth0-user-identity.md) selects Auth0 for user identity
+while keeping authorization and resource ownership inside the application.
+
+```mermaid
+flowchart LR
+  user["User"] --> spa["React SPA"]
+  spa <-->|"OpenID Connect sign-in"| auth0["Auth0"]
+  spa -->|"HTTPS + audience-scoped bearer token"| api["Fastify API"]
+  auth0 -.->|"Issuer metadata and cached signing keys"| verifier["Auth0 token-verification adapter"]
+  api --> verifier
+  verifier --> principal["Application-owned authenticated principal"]
+  principal --> authz["Application authorization and ownership checks"]
+  authz --> postgres[("PostgreSQL")]
+```
+
+Auth0 proves the external identity. The backend validates the token, maps its
+provider subject to a stable application user ID, and independently checks
+portfolio and broker-account ownership. Application resources never use the
+Auth0 subject as their ownership key, keeping a future identity-provider
+migration contained to the frontend and backend authentication adapters plus
+identity linking.
+
 ### Portfolio read flow
 
 The complete read flow is implemented.
@@ -140,7 +164,11 @@ the committed artifact. Repository verification fails when route schemas and
 
 ## Current status
 
-Architecture foundation complete through ADR-008. The mock-broker vertical slice is implemented end to end: canonical observations, idempotent synchronization, Prisma/PostgreSQL persistence, the positions API and OpenAPI contract, an Orval-generated client and Zod schemas, TanStack Query server state, and an accessible themed positions view. Authentication and account-ownership authorization are next.
+Architecture decisions are accepted through ADR-009. The Auth0 code boundary,
+external-identity mapping, and application-owned account authorization are
+implemented. Step 6 remains in progress until a real Auth0 tenant and its 2FA
+policy have been configured and verified; IBKR paper-account validation follows
+that gate.
 
 ## Local development
 
@@ -186,12 +214,45 @@ position reconciliation is idempotent. The checked local defaults are
 development-only credentials. Override `DATABASE_URL` outside local
 development.
 
-The current portfolio API is deliberately local-only while authentication and
-account ownership authorization are not implemented. The API refuses to bind
-to non-loopback hosts. Do not use it with real financial data or expose it to a
-network. Authentication and authorization are a dedicated milestone after the
-mock frontend slice and are required before remote deployment or real broker
-integration.
+The portfolio API now requires an Auth0 access token and verifies
+application-owned account access. It remains deliberately restricted to
+loopback interfaces until a production Auth0 tenant, 2FA policy, HTTPS, and
+deployment configuration have been verified. Do not use it with real financial
+data or expose it to a network before those controls are in place.
+
+### Auth0 local setup
+
+Create an Auth0 Single Page Application and an Auth0 API. Configure the SPA
+with `http://localhost:5173` as an allowed callback URL, logout URL, and web
+origin. Use the API identifier as the audience. Then replace the Auth0
+placeholders copied from `.env.example` into `.env`:
+
+```dotenv
+AUTH0_DOMAIN=your-tenant.eu.auth0.com
+AUTH0_AUDIENCE=https://portfolio-decision-assistant-api
+VITE_AUTH0_DOMAIN=your-tenant.eu.auth0.com
+VITE_AUTH0_CLIENT_ID=your-spa-client-id
+VITE_AUTH0_AUDIENCE=https://portfolio-decision-assistant-api
+```
+
+The backend values validate access tokens. The `VITE_` values are public SPA
+configuration and must match the same Auth0 tenant and audience; they are not
+client secrets. Configure the tenant's required 2FA policy before treating the
+setup as production-ready.
+
+After the first login, copy the Auth0 user subject from the Auth0 dashboard and
+grant that identity access to the deterministic local account:
+
+```bash
+npm run auth:grant-mock --workspace @portfolio-decision-assistant/api -- 'auth0|user-subject'
+```
+
+This local command creates the external-identity mapping when necessary and
+assigns `MOCK-ACCOUNT-001` to its application-owned user. It never stores an
+Auth0 access token.
+
+The next iteration should finish the live Auth0 and 2FA acceptance checks listed
+under [Step 6 of the implementation plan](docs/initial-implementation-plan.md#next-iteration-complete-step-6).
 
 Run the applications in separate terminals:
 
@@ -203,7 +264,7 @@ npm run dev:web
 The API listens on `http://127.0.0.1:3000` by default and exposes:
 
 - `GET /health`
-- `GET /api/portfolio/accounts/:providerAccountId/positions`
+- `GET /api/portfolio/providers/:provider/accounts/:providerAccountId/positions`
 
 Vite prints the web application URL when it starts.
 During development, Vite proxies `/api` requests to the loopback API at

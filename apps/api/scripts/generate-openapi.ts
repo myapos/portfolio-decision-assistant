@@ -4,15 +4,19 @@ import { fileURLToPath } from 'node:url';
 import { format } from 'prettier';
 
 import { buildApp } from '#app';
+import { createTestAuthenticateUser } from '#modules/identity/infrastructure/testing/test-authentication';
 import { GetPortfolioPositions } from '#modules/portfolio/public';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
+import { InMemoryPortfolioAccountAccess } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-account-access';
 
 const outputPath = fileURLToPath(
   new URL('../openapi/openapi.json', import.meta.url),
 );
 const app = buildApp({
+  authenticateUser: createTestAuthenticateUser(),
   getPortfolioPositions: new GetPortfolioPositions(
     new InMemoryPortfolioRepository(),
+    new InMemoryPortfolioAccountAccess(),
   ),
 });
 

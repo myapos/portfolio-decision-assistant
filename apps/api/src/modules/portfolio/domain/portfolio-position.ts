@@ -20,6 +20,7 @@ export type PortfolioValue<T> =
     };
 
 export interface PortfolioPosition {
+  readonly provider: string;
   readonly providerAccountId: string;
   readonly providerInstrumentId: string;
   readonly symbol?: string;
