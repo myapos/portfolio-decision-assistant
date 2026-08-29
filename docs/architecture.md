@@ -114,8 +114,10 @@ Portfolio analysis and decision logic should remain separate from external integ
 Architecture decisions are accepted through ADR-008. The workspace foundation,
 canonical broker observations and deterministic mock adapter, and idempotent
 portfolio position synchronization with Prisma/PostgreSQL persistence are
-implemented. The positions read API and generated OpenAPI contract are also
-implemented. The generated frontend client and portfolio view are next.
+implemented. The positions read API, generated OpenAPI contract, generated
+frontend client and Zod schemas, TanStack Query integration, and accessible
+portfolio view are also implemented. Authentication and account-ownership
+authorization are next.
 
 Until the dedicated authentication and authorization step is complete, the
 mock portfolio API is restricted to loopback interfaces and must not be used

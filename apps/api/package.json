@@ -25,6 +25,7 @@
     "dev": "node --conditions=source --import tsx --watch src/server.ts",
     "openapi:check": "node --conditions=source --import tsx scripts/generate-openapi.ts --check",
     "openapi:generate": "node --conditions=source --import tsx scripts/generate-openapi.ts",
+    "portfolio:sync-mock": "node --conditions=source --import tsx scripts/synchronize-mock-portfolio.ts",
     "start": "node dist/server.js",
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "prisma generate && tsc --noEmit"

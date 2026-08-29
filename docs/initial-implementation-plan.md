@@ -59,7 +59,7 @@ Implementation status:
 - [x] Canonical position contract and mock broker
 - [x] Portfolio synchronization use case
 - [x] Read API and OpenAPI contract
-- [ ] Generated client and portfolio view
+- [x] Generated client and portfolio view
 - [ ] Authentication and authorization foundation
 
 ### 1. Workspace foundation

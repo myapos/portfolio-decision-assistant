@@ -17,6 +17,12 @@ export default defineConfig(
     },
   },
   {
+    files: ['apps/web/scripts/**/*.mjs'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     languageOptions: {
       globals: globals.browser,

@@ -29,12 +29,11 @@ See [the architecture overview](docs/architecture.md), [engineering principles](
 
 ### Portfolio read flow
 
-The frontend portion shown with a dashed border is the next implementation
-step. The backend and persistence flow is implemented.
+The complete read flow is implemented.
 
 ```mermaid
 flowchart LR
-  subgraph frontend["React SPA — Step 5"]
+  subgraph frontend["React SPA"]
     view["Portfolio positions view"] --> query["TanStack Query"]
     query --> client["Generated OpenAPI client"]
   end
@@ -52,8 +51,6 @@ flowchart LR
   client -->|"HTTP GET / positions"| route
   port --> adapter
 
-  classDef planned stroke-dasharray: 5 5;
-  class view,query,client planned;
 ```
 
 The response returns through the same layers in reverse. Exact financial values
@@ -94,7 +91,7 @@ flowchart LR
   routes --> swagger["@fastify/swagger"]
   swagger --> contract["openapi.json"]
 
-  subgraph generated["Frontend — Step 5 generated code"]
+  subgraph generated["Frontend generated code"]
     orval["Orval"] --> types["Transport types"]
     orval --> requests["API request functions"]
     orval --> hooks["TanStack Query integration"]
@@ -105,8 +102,6 @@ flowchart LR
   requests --> hooks
   hooks --> view
 
-  classDef planned stroke-dasharray: 5 5;
-  class orval,types,requests,hooks,view planned;
 ```
 
 The OpenAPI artifact describes each operation's URL, HTTP method, path or query
@@ -145,7 +140,7 @@ the committed artifact. Repository verification fails when route schemas and
 
 ## Current status
 
-Architecture foundation complete through ADR-008. The minimal API and web workspaces are scaffolded. Canonical broker observations, the deterministic mock adapter, idempotent portfolio position synchronization, Prisma/PostgreSQL persistence, and the positions read API with its generated OpenAPI contract are implemented. The generated frontend client and portfolio positions view are next.
+Architecture foundation complete through ADR-008. The mock-broker vertical slice is implemented end to end: canonical observations, idempotent synchronization, Prisma/PostgreSQL persistence, the positions API and OpenAPI contract, an Orval-generated client and Zod schemas, TanStack Query server state, and an accessible themed positions view. Authentication and account-ownership authorization are next.
 
 ## Local development
 
@@ -161,16 +156,35 @@ npm install
 npm run verify
 ```
 
+Start the complete mock portfolio environment with one command:
+
+```bash
+npm run dev:mock
+```
+
+This starts PostgreSQL, creates `.env` from `.env.example` only when needed,
+applies migrations, synchronizes the deterministic mock portfolio, and runs
+the API and web development servers together. Press `Ctrl+C` to stop both
+application servers; the PostgreSQL container remains available for later
+runs.
+
+The equivalent individual setup steps are documented below for troubleshooting
+or running each application separately.
+
 Start the local PostgreSQL service and apply migrations:
 
 ```bash
 docker compose up -d postgres
 cp .env.example .env
 npm run db:deploy --workspace @portfolio-decision-assistant/api
+npm run portfolio:sync-mock --workspace @portfolio-decision-assistant/api
 ```
 
-The checked local defaults are development-only credentials. Override
-`DATABASE_URL` outside local development.
+The explicit mock synchronization command writes the deterministic mock
+positions used by the frontend into PostgreSQL. It is safe to repeat because
+position reconciliation is idempotent. The checked local defaults are
+development-only credentials. Override `DATABASE_URL` outside local
+development.
 
 The current portfolio API is deliberately local-only while authentication and
 account ownership authorization are not implemented. The API refuses to bind
@@ -192,12 +206,21 @@ The API listens on `http://127.0.0.1:3000` by default and exposes:
 - `GET /api/portfolio/accounts/:providerAccountId/positions`
 
 Vite prints the web application URL when it starts.
+During development, Vite proxies `/api` requests to the loopback API at
+`http://127.0.0.1:3000`.
 
 Regenerate or check the committed OpenAPI artifact with:
 
 ```bash
 npm run openapi:generate --workspace @portfolio-decision-assistant/api
 npm run openapi:check --workspace @portfolio-decision-assistant/api
+```
+
+Regenerate or check the committed frontend client and runtime schemas with:
+
+```bash
+npm run client:generate --workspace @portfolio-decision-assistant/web
+npm run client:check --workspace @portfolio-decision-assistant/web
 ```
 
 The regular test suite skips PostgreSQL integration tests when `DATABASE_URL`

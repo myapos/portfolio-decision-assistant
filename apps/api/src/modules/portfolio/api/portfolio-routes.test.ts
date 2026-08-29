@@ -147,6 +147,9 @@ describe('portfolio positions route', () => {
 
     expect(operation?.operationId).toBe('getPortfolioPositions');
     expect(JSON.stringify(operation)).toContain(
+      '"$ref":"#/components/schemas/PortfolioPositionsResponse"',
+    );
+    expect(JSON.stringify(document)).toContain(
       '"pattern":"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?$"',
     );
   });

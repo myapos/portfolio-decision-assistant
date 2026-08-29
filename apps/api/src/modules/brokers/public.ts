@@ -20,6 +20,7 @@ export {
   type ValueProvenance,
 } from '#modules/brokers/domain/observed-value';
 export {
+  mockProviderAccountId,
   MockBrokerAdapter,
   type MockBrokerAdapterOptions,
 } from '#modules/brokers/infrastructure/mock/mock-broker-adapter';

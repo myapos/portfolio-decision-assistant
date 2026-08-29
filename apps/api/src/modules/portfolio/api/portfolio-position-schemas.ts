@@ -33,10 +33,10 @@ const unavailableValueSchema = Type.Object(
   { additionalProperties: false },
 );
 
-const portfolioValueSchema = Type.Union([
-  availableValueSchema,
-  unavailableValueSchema,
-]);
+export const positionValueSchema = Type.Union(
+  [availableValueSchema, unavailableValueSchema],
+  { $id: 'PositionValue' },
+);
 
 const nullableTimestampSchema = Type.Union([
   Type.String({ format: 'date-time' }),
@@ -50,7 +50,7 @@ export const portfolioPositionsParamsSchema = Type.Object(
   { additionalProperties: false },
 );
 
-const portfolioPositionSchema = Type.Object(
+export const portfolioPositionSchema = Type.Object(
   {
     providerAccountId: Type.String(),
     providerInstrumentId: Type.String(),
@@ -70,48 +70,51 @@ const portfolioPositionSchema = Type.Object(
     listingExchange: Type.Optional(Type.String()),
     currency: Type.String({ pattern: '^[A-Z]{3}$' }),
     quantity: exactDecimalSchema,
-    averageCost: portfolioValueSchema,
-    currentPrice: portfolioValueSchema,
-    marketValue: portfolioValueSchema,
-    unrealizedPnl: portfolioValueSchema,
-    realizedPnl: portfolioValueSchema,
+    averageCost: Type.Ref(positionValueSchema),
+    currentPrice: Type.Ref(positionValueSchema),
+    marketValue: Type.Ref(positionValueSchema),
+    unrealizedPnl: Type.Ref(positionValueSchema),
+    realizedPnl: Type.Ref(positionValueSchema),
     providerObservedAt: nullableTimestampSchema,
     retrievedAt: Type.String({ format: 'date-time' }),
   },
-  { additionalProperties: false },
+  { $id: 'PortfolioPosition', additionalProperties: false },
 );
 
-const freshnessSchema = Type.Union([
-  Type.Object(
-    { status: Type.Literal('never-synchronized') },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      status: Type.Literal('current'),
-      lastSuccessfulAt: Type.String({ format: 'date-time' }),
-      providerObservedAt: nullableTimestampSchema,
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      status: Type.Literal('failed'),
-      lastSuccessfulAt: nullableTimestampSchema,
-      providerObservedAt: nullableTimestampSchema,
-      lastFailedAt: Type.String({ format: 'date-time' }),
-      errorCode: Type.String(),
-    },
-    { additionalProperties: false },
-  ),
-]);
+export const positionFreshnessSchema = Type.Union(
+  [
+    Type.Object(
+      { status: Type.Literal('never-synchronized') },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      {
+        status: Type.Literal('current'),
+        lastSuccessfulAt: Type.String({ format: 'date-time' }),
+        providerObservedAt: nullableTimestampSchema,
+      },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      {
+        status: Type.Literal('failed'),
+        lastSuccessfulAt: nullableTimestampSchema,
+        providerObservedAt: nullableTimestampSchema,
+        lastFailedAt: Type.String({ format: 'date-time' }),
+        errorCode: Type.String(),
+      },
+      { additionalProperties: false },
+    ),
+  ],
+  { $id: 'PositionFreshness' },
+);
 
 export const portfolioPositionsResponseSchema = Type.Object(
   {
-    positions: Type.Array(portfolioPositionSchema),
-    freshness: freshnessSchema,
+    positions: Type.Array(Type.Ref(portfolioPositionSchema)),
+    freshness: Type.Ref(positionFreshnessSchema),
   },
-  { additionalProperties: false },
+  { $id: 'PortfolioPositionsResponse', additionalProperties: false },
 );
 
 export const validationErrorResponseSchema = Type.Object(
@@ -120,5 +123,13 @@ export const validationErrorResponseSchema = Type.Object(
     error: Type.String(),
     message: Type.String(),
   },
-  { additionalProperties: false },
+  { $id: 'ApiValidationError', additionalProperties: false },
 );
+
+export const portfolioApiSchemas = [
+  positionValueSchema,
+  portfolioPositionSchema,
+  positionFreshnessSchema,
+  portfolioPositionsResponseSchema,
+  validationErrorResponseSchema,
+];

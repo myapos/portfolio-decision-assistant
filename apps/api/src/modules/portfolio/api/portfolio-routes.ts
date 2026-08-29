@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
+import { Type } from '@sinclair/typebox';
 
 import type { GetPortfolioPositions } from '#modules/portfolio/application/get-portfolio-positions';
 import type {
@@ -6,6 +7,7 @@ import type {
   PortfolioValue,
 } from '#modules/portfolio/domain/portfolio-position';
 import {
+  portfolioApiSchemas,
   portfolioPositionsParamsSchema,
   portfolioPositionsResponseSchema,
   validationErrorResponseSchema,
@@ -19,6 +21,10 @@ export interface PortfolioRoutesOptions {
 export const portfolioRoutes: FastifyPluginAsyncTypebox<
   PortfolioRoutesOptions
 > = async (app, options) => {
+  for (const schema of portfolioApiSchemas) {
+    app.addSchema(schema);
+  }
+
   app.get(
     '/api/portfolio/accounts/:providerAccountId/positions',
     {
@@ -28,8 +34,8 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
         summary: 'Get current portfolio positions for a broker account',
         params: portfolioPositionsParamsSchema,
         response: {
-          200: portfolioPositionsResponseSchema,
-          400: validationErrorResponseSchema,
+          200: Type.Ref(portfolioPositionsResponseSchema),
+          400: Type.Ref(validationErrorResponseSchema),
         },
       },
     },

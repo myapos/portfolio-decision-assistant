@@ -6,6 +6,15 @@
   --background: oklch(0.985 0.004 250);
   --foreground: oklch(0.2 0.02 255);
   --muted-foreground: oklch(0.48 0.025 255);
+  --surface: oklch(1 0 0);
+  --subtle: oklch(0.965 0.008 250);
+  --border: oklch(0.88 0.012 250);
+  --accent: oklch(0.48 0.14 205);
+  --accent-foreground: oklch(0.99 0 0);
+  --danger: oklch(0.52 0.2 27);
+  --warning: oklch(0.55 0.13 75);
+  --success: oklch(0.43 0.11 155);
+  --focus: oklch(0.57 0.16 225);
 }
 
 :root[data-theme='dark'] {
@@ -13,6 +22,15 @@
   --background: oklch(0.16 0.018 255);
   --foreground: oklch(0.94 0.008 250);
   --muted-foreground: oklch(0.7 0.018 250);
+  --surface: oklch(0.205 0.02 255);
+  --subtle: oklch(0.245 0.022 255);
+  --border: oklch(0.34 0.025 255);
+  --accent: oklch(0.75 0.12 205);
+  --accent-foreground: oklch(0.16 0.018 255);
+  --danger: oklch(0.72 0.16 25);
+  --warning: oklch(0.77 0.12 80);
+  --success: oklch(0.72 0.12 155);
+  --focus: oklch(0.73 0.14 225);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -21,6 +39,15 @@
     --background: oklch(0.16 0.018 255);
     --foreground: oklch(0.94 0.008 250);
     --muted-foreground: oklch(0.7 0.018 250);
+    --surface: oklch(0.205 0.02 255);
+    --subtle: oklch(0.245 0.022 255);
+    --border: oklch(0.34 0.025 255);
+    --accent: oklch(0.75 0.12 205);
+    --accent-foreground: oklch(0.16 0.018 255);
+    --danger: oklch(0.72 0.16 25);
+    --warning: oklch(0.77 0.12 80);
+    --success: oklch(0.72 0.12 155);
+    --focus: oklch(0.73 0.14 225);
   }
 }
 
@@ -28,6 +55,15 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-focus: var(--focus);
 }
 
 body {
@@ -44,4 +80,54 @@ body {
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
+}
+
+button,
+select {
+  font: inherit;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-border bg-surface shadow-sm;
+  }
+
+  .button-primary,
+  .button-secondary {
+    @apply rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .button-primary {
+    @apply bg-accent text-accent-foreground hover:opacity-90;
+  }
+
+  .button-secondary {
+    @apply border border-border bg-surface hover:bg-subtle;
+  }
+
+  .table-cell {
+    @apply px-5 py-4;
+  }
+
+  .status {
+    @apply flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium;
+  }
+
+  .status-current {
+    @apply border-success/35 bg-success/10 text-success;
+  }
+
+  .status-warning {
+    @apply border-warning/35 bg-warning/10 text-warning;
+  }
+
+  .status-neutral {
+    @apply border-border bg-subtle text-muted-foreground;
+  }
 }

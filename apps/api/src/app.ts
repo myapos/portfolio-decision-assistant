@@ -16,11 +16,14 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   void app.register(swagger, {
     openapi: {
-      openapi: '3.0.3',
+      openapi: '3.1.0',
       info: {
         title: 'Portfolio Decision Assistant API',
         version: '0.0.0',
       },
+    },
+    refResolver: {
+      buildLocalReference: (schema) => schema.$id as string,
     },
   });
 

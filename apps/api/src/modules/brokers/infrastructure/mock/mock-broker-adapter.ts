@@ -12,7 +12,7 @@ import {
 import { CurrencyCode } from '#shared/domain/currency-code';
 import { ExactDecimal } from '#shared/domain/exact-decimal';
 
-const providerAccountId = 'MOCK-ACCOUNT-001';
+export const mockProviderAccountId = 'MOCK-ACCOUNT-001';
 const retrievedAt = '2026-08-22T12:00:00.000Z';
 const providerObservedAt = '2026-08-22T11:59:55.000Z';
 const fractionalQuantity = ExactDecimal.from('12.625934');
@@ -20,7 +20,7 @@ const fractionalPrice = ExactDecimal.from('127.883741');
 
 const accounts: readonly BrokerAccountObservation[] = Object.freeze([
   Object.freeze({
-    providerAccountId,
+    providerAccountId: mockProviderAccountId,
     displayName: 'Synthetic portfolio',
     alias: 'Mock account',
     baseCurrency: brokerReported(CurrencyCode.from('USD')),
@@ -31,7 +31,7 @@ const accounts: readonly BrokerAccountObservation[] = Object.freeze([
 
 const positions: readonly BrokerPositionObservation[] = Object.freeze([
   Object.freeze({
-    providerAccountId,
+    providerAccountId: mockProviderAccountId,
     providerInstrumentId: 'MOCK-US-STOCK-001',
     symbol: 'ACME',
     localSymbol: 'ACME',
@@ -48,7 +48,7 @@ const positions: readonly BrokerPositionObservation[] = Object.freeze([
     retrievedAt,
   }),
   Object.freeze({
-    providerAccountId,
+    providerAccountId: mockProviderAccountId,
     providerInstrumentId: 'MOCK-EU-STOCK-001',
     symbol: 'EXAMPLE',
     securityType: 'stock',
@@ -86,7 +86,7 @@ export class MockBrokerAdapter implements BrokerAdapter {
       return Promise.reject(this.#positionsError);
     }
 
-    if (requestedProviderAccountId !== providerAccountId) {
+    if (requestedProviderAccountId !== mockProviderAccountId) {
       return Promise.reject(
         new BrokerIntegrationError(
           'INVALID_BROKER_DATA',
