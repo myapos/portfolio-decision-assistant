@@ -6,6 +6,10 @@ export default defineConfig({
   resolve: {
     alias: [
       {
+        find: '#app',
+        replacement: fileURLToPath(new URL('./src/app.ts', import.meta.url)),
+      },
+      {
         find: /^#modules\/(.*)$/,
         replacement: `${fileURLToPath(new URL('./src/modules', import.meta.url))}/$1.ts`,
       },

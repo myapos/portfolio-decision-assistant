@@ -23,14 +23,14 @@ describe('SynchronizePortfolioPositions', () => {
       status: 'synchronized',
       positionCount: 2,
     });
-    const firstState = await repository.getPositions(accountId);
+    const firstState = await repository.getPositionsState(accountId);
 
     await synchronize.execute(accountId);
-    const secondState = await repository.getPositions(accountId);
+    const secondState = await repository.getPositionsState(accountId);
 
-    expect(secondState).toHaveLength(2);
+    expect(secondState.positions).toHaveLength(2);
     expect(secondState).toEqual(firstState);
-    await expect(repository.getPositionsFreshness(accountId)).resolves.toEqual({
+    expect(secondState.freshness).toEqual({
       status: 'current',
       lastSuccessfulAt: '2026-08-22T12:01:00.000Z',
       providerObservedAt: '2026-08-22T11:59:55.000Z',
@@ -45,7 +45,7 @@ describe('SynchronizePortfolioPositions', () => {
       now: () => new Date('2026-08-22T12:01:00.000Z'),
     });
     await success.execute(accountId);
-    const priorPositions = await repository.getPositions(accountId);
+    const priorState = await repository.getPositionsState(accountId);
 
     const failed = new SynchronizePortfolioPositions({
       broker: new MockBrokerAdapter({
@@ -63,10 +63,9 @@ describe('SynchronizePortfolioPositions', () => {
       status: 'failed',
       errorCode: 'RATE_LIMIT',
     });
-    await expect(repository.getPositions(accountId)).resolves.toEqual(
-      priorPositions,
-    );
-    await expect(repository.getPositionsFreshness(accountId)).resolves.toEqual({
+    const failedState = await repository.getPositionsState(accountId);
+    expect(failedState.positions).toEqual(priorState.positions);
+    expect(failedState.freshness).toEqual({
       status: 'failed',
       lastSuccessfulAt: '2026-08-22T12:01:00.000Z',
       providerObservedAt: '2026-08-22T11:59:55.000Z',
@@ -95,7 +94,8 @@ describe('SynchronizePortfolioPositions', () => {
     });
     await second.execute(accountId);
 
-    await expect(repository.getPositions(accountId)).resolves.toHaveLength(2);
+    const state = await repository.getPositionsState(accountId);
+    expect(state.positions).toHaveLength(2);
   });
 
   it('should not misclassify persistence failures as broker failures', async () => {
@@ -104,9 +104,11 @@ describe('SynchronizePortfolioPositions', () => {
         Promise.reject(new Error('database unavailable')),
       recordPositionsRefreshFailure: () =>
         Promise.reject(new Error('must not be called')),
-      getPositions: () => Promise.resolve([]),
-      getPositionsFreshness: () =>
-        Promise.resolve({ status: 'never-synchronized' }),
+      getPositionsState: () =>
+        Promise.resolve({
+          positions: [],
+          freshness: { status: 'never-synchronized' },
+        }),
     };
     const synchronize = new SynchronizePortfolioPositions({
       broker: new MockBrokerAdapter(),

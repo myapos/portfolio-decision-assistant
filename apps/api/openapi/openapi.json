@@ -1,0 +1,509 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Portfolio Decision Assistant API", "version": "0.0.0" },
+  "components": { "schemas": {} },
+  "paths": {
+    "/api/portfolio/accounts/{providerAccountId}/positions": {
+      "get": {
+        "operationId": "getPortfolioPositions",
+        "summary": "Get current portfolio positions for a broker account",
+        "tags": ["Portfolio"],
+        "parameters": [
+          {
+            "schema": { "minLength": 1, "type": "string" },
+            "in": "path",
+            "name": "providerAccountId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["positions", "freshness"],
+                  "properties": {
+                    "positions": {
+                      "type": "array",
+                      "items": {
+                        "additionalProperties": false,
+                        "type": "object",
+                        "required": [
+                          "providerAccountId",
+                          "providerInstrumentId",
+                          "securityType",
+                          "currency",
+                          "quantity",
+                          "averageCost",
+                          "currentPrice",
+                          "marketValue",
+                          "unrealizedPnl",
+                          "realizedPnl",
+                          "providerObservedAt",
+                          "retrievedAt"
+                        ],
+                        "properties": {
+                          "providerAccountId": { "type": "string" },
+                          "providerInstrumentId": { "type": "string" },
+                          "symbol": { "type": "string" },
+                          "localSymbol": { "type": "string" },
+                          "securityType": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["stock"] },
+                              { "type": "string", "enum": ["fund"] },
+                              { "type": "string", "enum": ["bond"] },
+                              { "type": "string", "enum": ["option"] },
+                              { "type": "string", "enum": ["future"] },
+                              { "type": "string", "enum": ["forex"] },
+                              { "type": "string", "enum": ["crypto"] },
+                              { "type": "string", "enum": ["cash"] },
+                              { "type": "string", "enum": ["unknown"] }
+                            ]
+                          },
+                          "listingExchange": { "type": "string" },
+                          "currency": {
+                            "pattern": "^[A-Z]{3}$",
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                            "description": "Exact base-10 value in canonical plain-decimal notation",
+                            "type": "string",
+                            "example": "12.625934"
+                          },
+                          "averageCost": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "availability",
+                                  "value",
+                                  "provenance"
+                                ],
+                                "properties": {
+                                  "availability": {
+                                    "type": "string",
+                                    "enum": ["available"]
+                                  },
+                                  "value": {
+                                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                                    "description": "Exact base-10 value in canonical plain-decimal notation",
+                                    "examples": ["12.625934"],
+                                    "type": "string"
+                                  },
+                                  "provenance": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["broker-reported"]
+                                      },
+                                      { "type": "string", "enum": ["derived"] },
+                                      {
+                                        "type": "string",
+                                        "enum": ["externally-sourced"]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": ["availability", "reason"],
+                                "properties": {
+                                  "availability": {
+                                    "type": "string",
+                                    "enum": ["unavailable"]
+                                  },
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["not-reported"]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": ["not-applicable"]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": ["insufficient-data"]
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "currentPrice": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "availability",
+                                  "value",
+                                  "provenance"
+                                ],
+                                "properties": {
+                                  "availability": {
+                                    "type": "string",
+                                    "enum": ["available"]
+                                  },
+                                  "value": {
+                                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                                    "description": "Exact base-10 value in canonical plain-decimal notation",
+                                    "examples": ["12.625934"],
+                                    "type": "string"
+                                  },
+                                  "provenance": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["broker-reported"]
+                                      },
+                                      { "type": "string", "enum": ["derived"] },
+                                      {
+                                        "type": "string",
+                                        "enum": ["externally-sourced"]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": ["availability", "reason"],
+                                "properties": {
+                                  "availability": {
+                                    "type": "string",
+                                    "enum": ["unavailable"]
+                                  },
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["not-reported"]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": ["not-applicable"]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": ["insufficient-data"]
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "marketValue": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "availability",
+                                  "value",
+                                  "provenance"
+                                ],
+                                "properties": {
+                                  "availability": {
+                                    "type": "string",
+                                    "enum": ["available"]
+                                  },
+                                  "value": {
+                                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                                    "description": "Exact base-10 value in canonical plain-decimal notation",
+                                    "examples": ["12.625934"],
+                                    "type": "string"
+                                  },
+                                  "provenance": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["broker-reported"]
+                                      },
+                                      { "type": "string", "enum": ["derived"] },
+                                      {
+                                        "type": "string",
+                                        "enum": ["externally-sourced"]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": ["availability", "reason"],
+                                "properties": {
+                                  "availability": {
+                                    "type": "string",
+                                    "enum": ["unavailable"]
+                                  },
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["not-reported"]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": ["not-applicable"]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": ["insufficient-data"]
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "unrealizedPnl": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "availability",
+                                  "value",
+                                  "provenance"
+                                ],
+                                "properties": {
+                                  "availability": {
+                                    "type": "string",
+                                    "enum": ["available"]
+                                  },
+                                  "value": {
+                                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                                    "description": "Exact base-10 value in canonical plain-decimal notation",
+                                    "examples": ["12.625934"],
+                                    "type": "string"
+                                  },
+                                  "provenance": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["broker-reported"]
+                                      },
+                                      { "type": "string", "enum": ["derived"] },
+                                      {
+                                        "type": "string",
+                                        "enum": ["externally-sourced"]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": ["availability", "reason"],
+                                "properties": {
+                                  "availability": {
+                                    "type": "string",
+                                    "enum": ["unavailable"]
+                                  },
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["not-reported"]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": ["not-applicable"]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": ["insufficient-data"]
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "realizedPnl": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "availability",
+                                  "value",
+                                  "provenance"
+                                ],
+                                "properties": {
+                                  "availability": {
+                                    "type": "string",
+                                    "enum": ["available"]
+                                  },
+                                  "value": {
+                                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                                    "description": "Exact base-10 value in canonical plain-decimal notation",
+                                    "examples": ["12.625934"],
+                                    "type": "string"
+                                  },
+                                  "provenance": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["broker-reported"]
+                                      },
+                                      { "type": "string", "enum": ["derived"] },
+                                      {
+                                        "type": "string",
+                                        "enum": ["externally-sourced"]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": ["availability", "reason"],
+                                "properties": {
+                                  "availability": {
+                                    "type": "string",
+                                    "enum": ["unavailable"]
+                                  },
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["not-reported"]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": ["not-applicable"]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": ["insufficient-data"]
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "providerObservedAt": {
+                            "anyOf": [
+                              { "format": "date-time", "type": "string" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "retrievedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "freshness": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": ["status"],
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["never-synchronized"]
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "status",
+                            "lastSuccessfulAt",
+                            "providerObservedAt"
+                          ],
+                          "properties": {
+                            "status": { "type": "string", "enum": ["current"] },
+                            "lastSuccessfulAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "providerObservedAt": {
+                              "anyOf": [
+                                { "format": "date-time", "type": "string" },
+                                { "type": "null" }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "status",
+                            "lastSuccessfulAt",
+                            "providerObservedAt",
+                            "lastFailedAt",
+                            "errorCode"
+                          ],
+                          "properties": {
+                            "status": { "type": "string", "enum": ["failed"] },
+                            "lastSuccessfulAt": {
+                              "anyOf": [
+                                { "format": "date-time", "type": "string" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "providerObservedAt": {
+                              "anyOf": [
+                                { "format": "date-time", "type": "string" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "lastFailedAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "errorCode": { "type": "string" }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["statusCode", "error", "message"],
+                  "properties": {
+                    "statusCode": { "type": "number", "enum": [400] },
+                    "error": { "type": "string" },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,8 +1,13 @@
 export type {
   FailedPositionsRefresh,
+  PortfolioPositionsState,
   PortfolioRepository,
   SuccessfulPositionsRefresh,
 } from '#modules/portfolio/application/ports/portfolio-repository';
+export {
+  GetPortfolioPositions,
+  type PortfolioPositionsResult,
+} from '#modules/portfolio/application/get-portfolio-positions';
 export {
   SynchronizePortfolioPositions,
   type SynchronizePositionsOutcome,

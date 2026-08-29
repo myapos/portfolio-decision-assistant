@@ -13,6 +13,7 @@ import type { PositionsFreshness } from '#modules/portfolio/domain/positions-fre
 import {
   Prisma,
   type PortfolioPosition as PortfolioPositionRecord,
+  type PositionsFreshness as PositionsFreshnessRecord,
   type PrismaClient,
 } from '#modules/portfolio/infrastructure/prisma/generated/client';
 import type { SecurityType } from '#modules/brokers/public';
@@ -80,43 +81,51 @@ export class PrismaPortfolioRepository implements PortfolioRepository {
     });
   }
 
-  async getPositions(
-    providerAccountId: string,
-  ): Promise<readonly PortfolioPosition[]> {
-    const records = await this.#prisma.portfolioPosition.findMany({
-      where: { providerAccountId },
-      orderBy: { providerInstrumentId: 'asc' },
-    });
-    return records.map(toDomainPosition);
+  async getPositionsState(providerAccountId: string) {
+    return this.#prisma.$transaction(
+      async (transaction) => {
+        const [positionRecords, freshnessRecord] = await Promise.all([
+          transaction.portfolioPosition.findMany({
+            where: { providerAccountId },
+            orderBy: { providerInstrumentId: 'asc' },
+          }),
+          transaction.positionsFreshness.findUnique({
+            where: { providerAccountId },
+          }),
+        ]);
+
+        return {
+          positions: positionRecords.map(toDomainPosition),
+          freshness: toDomainFreshness(freshnessRecord),
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+}
+
+function toDomainFreshness(
+  record: PositionsFreshnessRecord | null,
+): PositionsFreshness {
+  if (!record) return { status: 'never-synchronized' };
+  if (record.status === 'current' && record.lastSuccessfulAt) {
+    return {
+      status: 'current',
+      lastSuccessfulAt: record.lastSuccessfulAt.toISOString(),
+      providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
+    };
+  }
+  if (record.status === 'failed' && record.lastFailedAt && record.errorCode) {
+    return {
+      status: 'failed',
+      lastSuccessfulAt: record.lastSuccessfulAt?.toISOString() ?? null,
+      providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
+      lastFailedAt: record.lastFailedAt.toISOString(),
+      errorCode: record.errorCode,
+    };
   }
 
-  async getPositionsFreshness(
-    providerAccountId: string,
-  ): Promise<PositionsFreshness> {
-    const record = await this.#prisma.positionsFreshness.findUnique({
-      where: { providerAccountId },
-    });
-
-    if (!record) return { status: 'never-synchronized' };
-    if (record.status === 'current' && record.lastSuccessfulAt) {
-      return {
-        status: 'current',
-        lastSuccessfulAt: record.lastSuccessfulAt.toISOString(),
-        providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
-      };
-    }
-    if (record.status === 'failed' && record.lastFailedAt && record.errorCode) {
-      return {
-        status: 'failed',
-        lastSuccessfulAt: record.lastSuccessfulAt?.toISOString() ?? null,
-        providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
-        lastFailedAt: record.lastFailedAt.toISOString(),
-        errorCode: record.errorCode,
-      };
-    }
-
-    throw new Error('Invalid positions freshness record');
-  }
+  throw new Error('Invalid positions freshness record');
 }
 
 function toPersistencePosition(position: PortfolioPosition) {

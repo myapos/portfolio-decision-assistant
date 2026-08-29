@@ -42,6 +42,23 @@ The selected stack is:
 
 The ADRs remain authoritative for the decisions and their trade-offs.
 
+## Architectural style
+
+The backend is a modular monolith that selectively applies ports-and-adapters
+(hexagonal architecture) at meaningful external boundaries. Application and
+domain code define the contracts they need, while transport, persistence, and
+broker-specific implementations adapt external systems to those contracts.
+
+Examples include:
+
+- Repository ports implemented by Prisma/PostgreSQL adapters
+- Broker ports implemented by mock or provider-specific adapters
+- Fastify routes acting as HTTP transport adapters for application use cases
+
+This is not a requirement to create an interface around every class. Ports are
+introduced only where they protect a real boundary, ownership rule, or
+replaceable external concern.
+
 ## Core capabilities
 
 The platform is expected to evolve around the following capabilities:
@@ -97,6 +114,13 @@ Portfolio analysis and decision logic should remain separate from external integ
 Architecture decisions are accepted through ADR-008. The workspace foundation,
 canonical broker observations and deterministic mock adapter, and idempotent
 portfolio position synchronization with Prisma/PostgreSQL persistence are
-implemented. The read API and generated OpenAPI contract are next.
+implemented. The positions read API and generated OpenAPI contract are also
+implemented. The generated frontend client and portfolio view are next.
+
+Until the dedicated authentication and authorization step is complete, the
+mock portfolio API is restricted to loopback interfaces and must not be used
+with real financial data or exposed remotely. ADR-003 remains authoritative;
+authentication and account-ownership authorization are required before remote
+deployment or real broker integration.
 
 The second real broker integration will be an important test of whether the canonical models, capability interfaces, normalization, and reconciliation behavior are genuinely broker-independent.

@@ -48,21 +48,14 @@ export class InMemoryPortfolioRepository implements PortfolioRepository {
     return Promise.resolve();
   }
 
-  getPositions(
-    providerAccountId: string,
-  ): Promise<readonly PortfolioPosition[]> {
-    return Promise.resolve([
+  getPositionsState(providerAccountId: string) {
+    const positions = [
       ...(this.#positions.get(providerAccountId)?.values() ?? []),
-    ]);
-  }
+    ];
+    const freshness = this.#freshness.get(providerAccountId) ?? {
+      status: 'never-synchronized' as const,
+    };
 
-  getPositionsFreshness(
-    providerAccountId: string,
-  ): Promise<PositionsFreshness> {
-    return Promise.resolve(
-      this.#freshness.get(providerAccountId) ?? {
-        status: 'never-synchronized',
-      },
-    );
+    return Promise.resolve({ positions, freshness });
   }
 }

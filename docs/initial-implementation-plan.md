@@ -53,6 +53,15 @@ It changes the sequencing, not the scope, of the mock vertical slice:
 
 ## Slice scope
 
+Implementation status:
+
+- [x] Workspace foundation
+- [x] Canonical position contract and mock broker
+- [x] Portfolio synchronization use case
+- [x] Read API and OpenAPI contract
+- [ ] Generated client and portfolio view
+- [ ] Authentication and authorization foundation
+
 ### 1. Workspace foundation
 
 - Establish the monorepo workspace and shared TypeScript/tooling configuration with the minimum scripts needed to build, test, lint, and type-check both applications.
@@ -88,6 +97,20 @@ It changes the sequencing, not the scope, of the mock vertical slice:
 - Render a small accessible positions view with loading, empty, error, stale, unavailable, and success states supported by the API.
 - Use semantic design tokens and verify system, light, and dark themes.
 
+### 6. Authentication and authorization foundation
+
+- Keep the unauthenticated mock vertical slice bound to loopback interfaces
+  only until this step is complete.
+- Add the user, session, and account-ownership model required by ADR-003.
+- Enforce authentication and portfolio/broker-account authorization at the
+  backend boundary.
+- Establish the strong-authentication and 2FA path without weakening the
+  server-side security model.
+- Add API security contracts and tests for unauthenticated, unauthorized, and
+  authorized access.
+- Complete this step before remote deployment, persistent real broker
+  credentials, or access to real financial data.
+
 ## Verification
 
 The slice is complete when:
@@ -111,6 +134,9 @@ The slice is complete when:
 - Alerts, notifications, allocation analysis, and rebalancing recommendations
 - Trading or any other write-capable broker operation
 - Micro-frontends and advanced deployment infrastructure
+
+Authentication is sequenced as its own step after the local mock frontend
+slice; it is not deferred beyond remote deployment or real broker integration.
 
 ## Architecture feedback
 

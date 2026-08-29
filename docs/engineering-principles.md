@@ -14,6 +14,12 @@ Business logic belongs in domain and application code. Frameworks, databases, br
 
 Use dependency inversion where it protects a meaningful boundary or variation point. Do not create interfaces mechanically around code that has no real alternative or ownership boundary.
 
+Apply ports-and-adapters selectively at external boundaries such as broker
+access, persistence, and HTTP transport. A port is an application- or
+domain-owned contract; an adapter connects that contract to a framework,
+provider, or infrastructure implementation. Do not treat hexagonal architecture
+as a requirement to wrap every implementation in an interface.
+
 Modules communicate through explicit public contracts and never bypass another module by accessing its persistence implementation or owned tables.
 
 ## Prefer explicit composition

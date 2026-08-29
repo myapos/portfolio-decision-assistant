@@ -14,11 +14,15 @@ export interface FailedPositionsRefresh {
   readonly errorCode: string;
 }
 
+export interface PortfolioPositionsState {
+  readonly positions: readonly PortfolioPosition[];
+  readonly freshness: PositionsFreshness;
+}
+
 export interface PortfolioRepository {
   reconcilePositions(refresh: SuccessfulPositionsRefresh): Promise<void>;
   recordPositionsRefreshFailure(refresh: FailedPositionsRefresh): Promise<void>;
-  getPositions(
+  getPositionsState(
     providerAccountId: string,
-  ): Promise<readonly PortfolioPosition[]>;
-  getPositionsFreshness(providerAccountId: string): Promise<PositionsFreshness>;
+  ): Promise<PortfolioPositionsState>;
 }

@@ -19,7 +19,7 @@
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run openapi:check --workspace @portfolio-decision-assistant/api && npm run build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

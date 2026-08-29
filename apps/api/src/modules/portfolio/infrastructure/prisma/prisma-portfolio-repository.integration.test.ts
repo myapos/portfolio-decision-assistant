@@ -31,7 +31,8 @@ describeWithDatabase('PrismaPortfolioRepository', () => {
     await synchronize.execute('MOCK-ACCOUNT-001');
     await synchronize.execute('MOCK-ACCOUNT-001');
 
-    const positions = await repository.getPositions('MOCK-ACCOUNT-001');
+    const state = await repository.getPositionsState('MOCK-ACCOUNT-001');
+    const { positions } = state;
     expect(positions).toHaveLength(2);
     expect(positions[1]?.marketValue).toMatchObject({
       availability: 'available',
@@ -42,9 +43,7 @@ describeWithDatabase('PrismaPortfolioRepository', () => {
         '1614.651673539094',
       );
     }
-    await expect(
-      repository.getPositionsFreshness('MOCK-ACCOUNT-001'),
-    ).resolves.toEqual({
+    expect(state.freshness).toEqual({
       status: 'current',
       lastSuccessfulAt: '2026-08-22T12:01:00.000Z',
       providerObservedAt: '2026-08-22T11:59:55.000Z',

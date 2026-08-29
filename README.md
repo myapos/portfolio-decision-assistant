@@ -27,9 +27,125 @@ Broker access is read-only. Trading, order execution, withdrawals, money movemen
 
 See [the architecture overview](docs/architecture.md), [engineering principles](docs/engineering-principles.md), and [ADRs](docs/adr/) for the authoritative detail and rationale.
 
+### Portfolio read flow
+
+The frontend portion shown with a dashed border is the next implementation
+step. The backend and persistence flow is implemented.
+
+```mermaid
+flowchart LR
+  subgraph frontend["React SPA — Step 5"]
+    view["Portfolio positions view"] --> query["TanStack Query"]
+    query --> client["Generated OpenAPI client"]
+  end
+
+  subgraph backend["Fastify modular monolith"]
+    route["Fastify route adapter"] --> usecase["GetPortfolioPositions"]
+    usecase --> port["PortfolioRepository port"]
+  end
+
+  subgraph data["Data layer"]
+    adapter["PrismaPortfolioRepository adapter"] --> prisma["Prisma ORM"]
+    prisma --> postgres[("PostgreSQL")]
+  end
+
+  client -->|"HTTP GET / positions"| route
+  port --> adapter
+
+  classDef planned stroke-dasharray: 5 5;
+  class view,query,client planned;
+```
+
+The response returns through the same layers in reverse. Exact financial values
+remain decimal strings at the HTTP boundary; the frontend never imports backend
+domain or Prisma types.
+
+### Portfolio synchronization flow
+
+Portfolio data enters persistence through synchronization, independently of the
+read request:
+
+```mermaid
+flowchart LR
+  broker["Read-only broker adapter"] --> observations["Canonical broker observations"]
+  observations --> sync["SynchronizePortfolioPositions"]
+  sync --> port["PortfolioRepository port"]
+  port --> adapter["PrismaPortfolioRepository adapter"]
+  adapter --> prisma["Prisma ORM"]
+  prisma --> postgres[("PostgreSQL")]
+```
+
+Application use cases depend on the repository port. The composition root
+connects that port to the Prisma adapter, keeping Fastify and Prisma out of
+domain and application code.
+
+### API contract and generated client flow
+
+TypeBox schemas attached to Fastify routes are the authored HTTP contract.
+`@fastify/swagger` inspects those registered routes and generates the committed
+OpenAPI document. It does not execute requests or implement the endpoint.
+
+```mermaid
+flowchart LR
+  subgraph authored["Backend — authored source"]
+    schemas["TypeBox request and response schemas"] --> routes["Fastify routes"]
+  end
+
+  routes --> swagger["@fastify/swagger"]
+  swagger --> contract["openapi.json"]
+
+  subgraph generated["Frontend — Step 5 generated code"]
+    orval["Orval"] --> types["Transport types"]
+    orval --> requests["API request functions"]
+    orval --> hooks["TanStack Query integration"]
+  end
+
+  contract --> orval
+  types --> view["React portfolio view"]
+  requests --> hooks
+  hooks --> view
+
+  classDef planned stroke-dasharray: 5 5;
+  class orval,types,requests,hooks,view planned;
+```
+
+The OpenAPI artifact describes each operation's URL, HTTP method, path or query
+parameters, response status codes, and JSON schemas. Stable `operationId`
+values, such as `getPortfolioPositions`, give generated client functions
+predictable names.
+
+| Component          | Responsibility                                                        |
+| ------------------ | --------------------------------------------------------------------- |
+| TypeBox            | Authors runtime request and response schemas at the HTTP boundary     |
+| Fastify            | Registers and executes routes, validates input, and serializes output |
+| `@fastify/swagger` | Converts registered Fastify route schemas into OpenAPI                |
+| `openapi.json`     | Committed, language-independent frontend/backend contract             |
+| Orval              | Generates frontend request functions and transport types from OpenAPI |
+| TanStack Query     | Owns remote request, loading, error, and cache state                  |
+| React              | Renders the generated-client results                                  |
+
+Backend domain and persistence types do not cross this boundary. For example,
+the backend uses `ExactDecimal` in domain code and Prisma `Decimal` inside the
+persistence adapter, while OpenAPI exposes exact financial values as validated
+plain-decimal strings. Orval will therefore generate frontend transport fields
+as strings rather than unsafe JavaScript numbers.
+
+```mermaid
+flowchart LR
+  domain["Portfolio domain types<br/>ExactDecimal"] --> mapper["Fastify response mapping"]
+  prisma["Prisma persistence types<br/>Prisma Decimal"] --> repository["Prisma repository adapter"]
+  repository --> domain
+  mapper --> wire["JSON / OpenAPI<br/>decimal strings"]
+  wire --> frontend["Generated frontend transport types<br/>string"]
+```
+
+The OpenAPI drift check regenerates the document in memory and compares it with
+the committed artifact. Repository verification fails when route schemas and
+`openapi.json` differ, preventing stale frontend generation.
+
 ## Current status
 
-Architecture foundation complete through ADR-008. The minimal API and web workspaces are scaffolded. Canonical broker observations, the deterministic mock adapter, idempotent portfolio position synchronization, and the Prisma/PostgreSQL persistence boundary are implemented. The read API and generated OpenAPI contract are next.
+Architecture foundation complete through ADR-008. The minimal API and web workspaces are scaffolded. Canonical broker observations, the deterministic mock adapter, idempotent portfolio position synchronization, Prisma/PostgreSQL persistence, and the positions read API with its generated OpenAPI contract are implemented. The generated frontend client and portfolio positions view are next.
 
 ## Local development
 
@@ -56,6 +172,13 @@ npm run db:deploy --workspace @portfolio-decision-assistant/api
 The checked local defaults are development-only credentials. Override
 `DATABASE_URL` outside local development.
 
+The current portfolio API is deliberately local-only while authentication and
+account ownership authorization are not implemented. The API refuses to bind
+to non-loopback hosts. Do not use it with real financial data or expose it to a
+network. Authentication and authorization are a dedicated milestone after the
+mock frontend slice and are required before remote deployment or real broker
+integration.
+
 Run the applications in separate terminals:
 
 ```bash
@@ -63,7 +186,19 @@ npm run dev:api
 npm run dev:web
 ```
 
-The API listens on `http://127.0.0.1:3000` by default and exposes `GET /health`. Vite prints the web application URL when it starts.
+The API listens on `http://127.0.0.1:3000` by default and exposes:
+
+- `GET /health`
+- `GET /api/portfolio/accounts/:providerAccountId/positions`
+
+Vite prints the web application URL when it starts.
+
+Regenerate or check the committed OpenAPI artifact with:
+
+```bash
+npm run openapi:generate --workspace @portfolio-decision-assistant/api
+npm run openapi:check --workspace @portfolio-decision-assistant/api
+```
 
 The regular test suite skips PostgreSQL integration tests when `DATABASE_URL`
 is absent. With the local database running, include them with:
