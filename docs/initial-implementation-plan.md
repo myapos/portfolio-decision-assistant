@@ -111,6 +111,88 @@ Implementation status:
 - Complete this step before remote deployment, persistent real broker
   credentials, or access to real financial data.
 
+## Post-slice roadmap
+
+The mock vertical slice proves the application boundaries but does not yet make
+the product a broker aggregator. The next milestones deliberately validate one
+real broker before introducing a second provider and cross-broker behavior.
+
+### 7. IBKR paper-account contract validation
+
+- Exercise account and position reads against an IBKR paper account through
+  Client Portal Gateway (CPGW).
+- Validate identifiers, exact decimal conversion, missing values, pagination,
+  freshness, pacing, session expiry, and partial-failure behavior against real
+  responses.
+- Keep provider DTOs and authentication behavior inside the IBKR integration
+  boundary; update canonical contracts only when evidence requires it.
+- Record any differences from the discovery assumptions before implementing a
+  production adapter.
+
+### 8. IBKR production ingestion decision
+
+- Run the focused Flex Web Service proof of concept identified by the IBKR
+  discovery spike.
+- Confirm report coverage, current-position suitability, as-of semantics,
+  corrections, availability delay, credential handling, and operational limits.
+- Compare Flex with the credible alternatives: a user-local CPGW connector,
+  operated TWS/IB Gateway, or an approved direct OAuth path.
+- Create an ADR selecting the production access model because this choice
+  changes authentication, deployment, freshness, and operational trade-offs.
+
+### 9. First real broker integration: IBKR
+
+- Implement the selected read-only IBKR adapter behind the existing broker
+  capabilities and canonical observation contracts.
+- Add encrypted credential handling, connection ownership, and authorization
+  under the security model established in Step 6.
+- Add idempotent scheduled synchronization with bounded retries and explicit
+  resource freshness; do not introduce a queue until scheduling evidence
+  demonstrates that one is needed.
+- Validate normalization, reconciliation, failure preservation, and API/UI
+  behavior with paper-account data before permitting real account data.
+- Complete operational documentation and observability without logging broker
+  credentials, tokens, account identifiers, or sensitive payloads.
+
+### 10. Near-real-time delivery evaluation
+
+- Establish a product requirement for update latency before adding streaming.
+- If justified, spike Server-Sent Events (SSE) with deterministic mock updates
+  after authentication and account authorization are available.
+- Prefer small authorized invalidation notifications that cause TanStack Query
+  to refetch through the generated REST client, avoiding a second full portfolio
+  data contract.
+- Evaluate reconnects, heartbeats, event coalescing, stale-state behavior, and
+  connection limits.
+- Treat upstream broker streaming and backend-to-browser SSE as separate
+  concerns. Evaluate the TWS SDK only if scheduled/Flex ingestion cannot meet
+  the demonstrated latency requirement and its gateway operations are
+  acceptable.
+- Record an ADR before adopting a lasting streaming or gateway deployment
+  architecture. This milestone may be deferred while aggregation proceeds if
+  scheduled synchronization meets product needs.
+
+### 11. Second broker integration and aggregation proof
+
+- Select a second broker based on target-user demand and API feasibility rather
+  than adapting the canonical model specifically around IBKR.
+- Run a focused discovery and paper/sandbox validation before implementation.
+- Implement the second read-only adapter through the same capability boundary,
+  extending canonical contracts only for demonstrated cross-provider semantics.
+- Add a portfolio view that combines accounts from IBKR and the second broker
+  while preserving provider provenance, per-resource freshness, unavailable
+  values, and account-level failure isolation.
+- Define currency conversion and valuation-time policy before calculating
+  cross-currency totals; never sum unlike currencies or silently substitute
+  missing FX data.
+- Re-run reconciliation and contract tests against both providers to identify
+  assumptions that were accidentally IBKR-specific.
+
+The product should describe itself as a **broker aggregator** only after Step 11
+is complete. Supporting one broker behind a broker-agnostic interface proves an
+architecture boundary; supporting at least two providers in one coherent user
+portfolio proves aggregation behavior.
+
 ## Verification
 
 The slice is complete when:
@@ -124,7 +206,7 @@ The slice is complete when:
 - The positions view is keyboard-accessible, theme-safe, and does not communicate financial state through color alone.
 - Repository build, type-check, lint, and test commands pass from a clean checkout with documented prerequisites.
 
-## Explicitly deferred
+## Explicitly deferred from the initial slice
 
 - Interactive Brokers authentication or API access
 - Persistent broker credential storage
@@ -135,8 +217,9 @@ The slice is complete when:
 - Trading or any other write-capable broker operation
 - Micro-frontends and advanced deployment infrastructure
 
-Authentication is sequenced as its own step after the local mock frontend
-slice; it is not deferred beyond remote deployment or real broker integration.
+Authentication and the real-broker milestones above are sequenced after the
+local mock frontend slice; they remain prohibited prerequisites for remote
+deployment or real financial data rather than indefinitely deferred work.
 
 ## Architecture feedback
 
