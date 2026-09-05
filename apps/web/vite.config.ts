@@ -7,8 +7,10 @@ import { defineConfig } from 'vite';
 const localHostname = 'portfolio-assistant.test';
 const certificateDirectory = new URL('../../.local-certs/', import.meta.url);
 
-export default defineConfig(() => {
+export default defineConfig(({ command }) => {
   const useLocalHttps = process.env.PDA_DEV_HTTPS === 'true';
+  const useE2eMocks =
+    command === 'serve' && process.env.PDA_E2E_MOCKS === 'true';
 
   return {
     envDir: '../..',
@@ -36,6 +38,16 @@ export default defineConfig(() => {
     },
     resolve: {
       alias: {
+        ...(useE2eMocks
+          ? {
+              '@auth0/auth0-react': fileURLToPath(
+                new URL(
+                  '../../e2e/support/mock-auth0-react.tsx',
+                  import.meta.url,
+                ),
+              ),
+            }
+          : {}),
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },

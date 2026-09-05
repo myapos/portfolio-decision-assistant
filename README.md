@@ -21,6 +21,7 @@ The system is a modular monolith with separately deployable frontend and backend
 - PostgreSQL with Prisma behind repository contracts
 - React 19 TypeScript SPA
 - REST, OpenAPI, and a generated TypeScript client
+- Vitest for boundary tests and Playwright for browser-level end-to-end tests
 - Broker adapters that expose canonical application models
 
 Broker access is read-only. Trading, order execution, withdrawals, money movement, and other write-capable broker operations are outside the accepted architecture.
@@ -348,3 +349,46 @@ is absent. With the local database running, include them with:
 ```bash
 DATABASE_URL=postgresql://portfolio:portfolio@127.0.0.1:5432/portfolio npm run test --workspace @portfolio-decision-assistant/api
 ```
+
+### Browser end-to-end tests
+
+Playwright covers browser behavior that component and API tests cannot prove
+together: the sign-in UI boundary, protected portfolio rendering, session
+restoration after reload, logout, and the absence of tokens in `localStorage`.
+Install its pinned Chromium build once per Playwright version:
+
+```bash
+npm run test:e2e:install
+```
+
+```bash
+npm run test:e2e
+```
+
+To watch the scenarios execute sequentially in a visible browser, use:
+
+```bash
+npm run test:e2e:watch
+```
+
+This demonstration mode uses one worker, slows browser actions to 900 ms, and
+holds each scenario's final state for 2.5 seconds. These delays apply only to
+the watch command; the normal headless suite remains fast.
+
+Playwright starts the mock environment with a test-only frontend authentication
+adapter and intercepts the portfolio request with a canonical fixture. Its
+public scenario verifies the real signed-out application UI, while authenticated
+scenarios begin with explicit stubbed authentication state. No fake credential
+form or Auth0 protocol simulation is involved. The test adapter is selected
+only when Playwright starts Vite with `PDA_E2E_MOCKS=true`, so normal development
+and production builds continue to use the real Auth0 SDK.
+
+The E2E Vite server uses `https://portfolio-assistant.test:5174`, independently
+of the normal development server on port `5173`, so the suite can run while the
+regular application remains open.
+
+This suite proves application behavior around the authentication boundary, but
+it does not claim to test Auth0, OAuth, hosted MFA, audience configuration, or
+provider cookies. Those remain manual acceptance checks against the configured
+Auth0 tenant. The E2E suite stays separate from `npm run verify` because it
+requires the local HTTPS setup and a browser process.

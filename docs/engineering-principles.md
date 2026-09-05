@@ -76,6 +76,13 @@ Test domain and application behavior without starting framework infrastructure. 
 
 Prefer tests of observable behavior and financial invariants over tests coupled to implementation structure.
 
+Use Playwright selectively for browser-level workflows that cross the SPA and
+HTTP boundary. Prefer a test-only authentication adapter and intercepted API
+responses for deterministic application tests; never simulate Auth0's OAuth
+protocol and mistake that for provider verification. Keep real Auth0, MFA,
+audience, consent, and provider-cookie checks as explicit manual acceptance
+tests, and never automate personal identity-provider credentials.
+
 ## Treat architecture as revisable evidence
 
 When implementation evidence conflicts with an accepted ADR, do not silently work around it. Record the original assumption, new evidence, impact, options, and recommendation.

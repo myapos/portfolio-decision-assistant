@@ -1,0 +1,42 @@
+export const mockPortfolioResponse = {
+  positions: [
+    {
+      provider: 'mock',
+      providerAccountId: 'MOCK-ACCOUNT-001',
+      providerInstrumentId: 'MOCK-US-STOCK-001',
+      symbol: 'ACME',
+      securityType: 'stock',
+      currency: 'USD',
+      quantity: '12.625934',
+      averageCost: {
+        availability: 'unavailable',
+        reason: 'not-reported',
+      },
+      currentPrice: {
+        availability: 'available',
+        value: '127.883741',
+        provenance: 'broker-reported',
+      },
+      marketValue: {
+        availability: 'available',
+        value: '1614.651673539094',
+        provenance: 'derived',
+      },
+      unrealizedPnl: {
+        availability: 'unavailable',
+        reason: 'not-reported',
+      },
+      realizedPnl: {
+        availability: 'unavailable',
+        reason: 'not-reported',
+      },
+      providerObservedAt: '2026-08-22T11:59:55.000Z',
+      retrievedAt: '2026-08-22T12:01:00.000Z',
+    },
+  ],
+  freshness: {
+    status: 'current',
+    lastSuccessfulAt: '2026-08-22T12:01:00.000Z',
+    providerObservedAt: '2026-08-22T11:59:55.000Z',
+  },
+};
