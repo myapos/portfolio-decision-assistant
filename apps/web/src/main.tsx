@@ -33,7 +33,7 @@ createRoot(rootElement).render(
         audience: auth.audience,
         redirect_uri: window.location.origin,
       }}
-      cacheLocation="memory"
+      cacheLocation={auth.cacheLocation}
       clientId={auth.clientId}
       domain={auth.domain}
     >

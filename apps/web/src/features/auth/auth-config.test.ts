@@ -11,6 +11,7 @@ describe('Auth0 configuration', () => {
         VITE_AUTH0_AUDIENCE: 'https://portfolio-api',
       }),
     ).toEqual({
+      cacheLocation: 'memory',
       domain: 'tenant.auth0.com',
       clientId: 'client-id',
       audience: 'https://portfolio-api',

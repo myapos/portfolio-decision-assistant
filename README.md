@@ -166,9 +166,9 @@ the committed artifact. Repository verification fails when route schemas and
 
 Architecture decisions are accepted through ADR-009. The Auth0 code boundary,
 external-identity mapping, and application-owned account authorization are
-implemented. Step 6 remains in progress until a real Auth0 tenant and its 2FA
-policy have been configured and verified; IBKR paper-account validation follows
-that gate.
+implemented. Step 6 is complete: the Auth0 tenant, 2FA policy, account
+authorization, memory-only token handling, logout, and trusted local HTTPS
+session restoration have been verified. IBKR paper-account validation follows.
 
 ## Local development
 
@@ -223,9 +223,9 @@ data or expose it to a network before those controls are in place.
 ### Auth0 local setup
 
 Create an Auth0 Single Page Application and an Auth0 API. Configure the SPA
-with `http://localhost:5173` as an allowed callback URL, logout URL, and web
-origin. Use the API identifier as the audience. Then replace the Auth0
-placeholders copied from `.env.example` into `.env`:
+with `https://portfolio-assistant.test:5173` as an allowed callback URL, logout
+URL, and web origin. Use the API identifier as the audience. Then replace the
+Auth0 placeholders copied from `.env.example` into `.env`:
 
 ```dotenv
 AUTH0_DOMAIN=your-tenant.eu.auth0.com
@@ -240,19 +240,77 @@ configuration and must match the same Auth0 tenant and audience; they are not
 client secrets. Configure the tenant's required 2FA policy before treating the
 setup as production-ready.
 
-After the first login, copy the Auth0 user subject from the Auth0 dashboard and
-grant that identity access to the deterministic local account:
+Before starting the authenticated local application for the first time, install
+`mkcert` and `libnss3-tools`. On Ubuntu/Debian:
 
 ```bash
-npm run auth:grant-mock --workspace @portfolio-decision-assistant/api -- 'auth0|user-subject'
+sudo apt-get update
+sudo apt-get install -y mkcert libnss3-tools
 ```
+
+Then run:
+
+```bash
+npm run dev:https:setup
+```
+
+The setup creates a locally trusted certificate under the ignored
+`.local-certs/` directory and adds the reserved `portfolio-assistant.test`
+hostname to `/etc/hosts`; it may request `sudo` for trust-store and hosts-file
+changes. Generated certificates and private keys must never be committed.
+Subsequent `npm run dev:mock` invocations detect this setup automatically and
+serve the SPA at `https://portfolio-assistant.test:5173`. If the setup is absent,
+the command retains the `http://localhost:5173` fallback.
+
+After the first login, open **User Management > Users** in the Auth0 dashboard
+and copy the user's exact **User ID**. Grant that identity access to the
+deterministic local account without adding, removing, or changing its connection
+prefix:
+
+```bash
+npm run auth:grant-mock --workspace @portfolio-decision-assistant/api -- '<exact-auth0-user-id>'
+```
+
+The prefix depends on how the user authenticated. A database user may have an
+ID such as `auth0|...`, while a Google user may have an ID such as
+`google-oauth2|...`. Keep the entire value inside quotes because the `|`
+character otherwise has special meaning in a shell. Do not prepend `auth0|` to
+an ID that already starts with another connection prefix; the stored identity
+must exactly match the access token's `sub` claim.
 
 This local command creates the external-identity mapping when necessary and
 assigns `MOCK-ACCOUNT-001` to its application-owned user. It never stores an
 Auth0 access token.
 
-The next iteration should finish the live Auth0 and 2FA acceptance checks listed
-under [Step 6 of the implementation plan](docs/initial-implementation-plan.md#next-iteration-complete-step-6).
+Run the repeatable local authentication checks with:
+
+```bash
+npm run verify:auth
+```
+
+The command verifies the API's `401`, `403`, authorized `200`, and sanitized
+identity-provider `503` behavior, along with the SPA authentication boundary,
+logout wiring, and in-memory token-cache configuration. It does not automate a
+real Auth0 or Google login, enter an MFA code, or inspect hosted tenant settings.
+After the automated checks pass, it prints the short manual checklist required
+to finish the live Auth0 acceptance test.
+
+#### Local session-restoration limitation
+
+Auth0 access tokens intentionally remain in memory rather than persistent
+browser storage. A full page reload therefore asks Auth0 to restore the session
+silently. Auth0 cannot skip user consent when the callback uses `localhost`, so
+that silent request may return `consent_required` even when third-party cookies
+are allowed and **Allow Skipping User Consent** is enabled for the API. The
+trusted `portfolio-assistant.test` development origin above avoids that
+localhost-specific limitation without persisting tokens.
+
+Do not switch the SPA token cache to `localStorage` solely to hide this local
+limitation. Never use a public tunnel while the application is restricted to
+loopback operation.
+
+The completed Auth0 and 2FA acceptance checks are recorded under
+[Step 6 of the implementation plan](docs/initial-implementation-plan.md#step-6-verification-completed).
 
 Run the applications in separate terminals:
 

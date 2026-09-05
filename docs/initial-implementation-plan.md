@@ -60,7 +60,7 @@ Implementation status:
 - [x] Portfolio synchronization use case
 - [x] Read API and OpenAPI contract
 - [x] Generated client and portfolio view
-- [ ] Authentication and authorization foundation — in progress
+- [x] Authentication and authorization foundation
 
 ### 1. Workspace foundation
 
@@ -117,10 +117,9 @@ Implementation status:
 - Complete this step before remote deployment, persistent real broker
   credentials, or access to real financial data.
 
-#### Next iteration: complete Step 6
+#### Step 6 verification completed
 
-The code foundation is implemented. The next iteration must complete the
-external Auth0 verification before this milestone is marked complete:
+The code foundation and external Auth0 verification are complete:
 
 - Create and configure the Auth0 SPA and API with matching issuer and audience
   values and the documented local callback, logout, and web-origin URLs.
@@ -131,12 +130,32 @@ external Auth0 verification before this milestone is marked complete:
 - Verify the acceptance matrix: no token returns `401`, a valid non-owner
   returns `403`, an owning user returns `200`, and an unavailable identity
   provider returns `503` without exposing token or verification details.
-- Verify login restoration, logout, and the absence of authentication tokens in
-  `localStorage`, application logs, and client-visible errors.
+- Verify login restoration on a verifiable HTTPS origin, logout, and the absence
+  of authentication tokens in `localStorage`, application logs, and
+  client-visible errors. Auth0 may return `consent_required` during silent
+  authentication on `localhost`; do not weaken memory-only token storage to
+  make that local-only behavior pass.
 - Record the tenant and MFA verification outcome without committing tenant
   secrets or access tokens, then mark Step 6 complete.
 
-Only after these checks pass should work begin on Step 7.
+Verification recorded on 2026-09-05: a fresh hosted login required the
+configured second factor; an authenticated non-owner received `403`; an owner
+with an exact provider-prefixed identity grant received `200` and the mock
+positions; logout removed the protected UI; and browser `localStorage`
+contained only the theme preference. Automated checks cover missing-token
+`401`, authorized `200`, non-owner `403`, sanitized identity-provider `503`,
+logout wiring, and memory-only token caching. The initial `localhost` silent-auth
+attempt returned `consent_required`, as expected for that unverifiable origin.
+
+The local HTTPS development setup maps the reserved
+`portfolio-assistant.test` hostname to `127.0.0.1`, creates a locally trusted
+certificate with `mkcert`, and serves Vite directly over HTTPS while retaining
+its `/api` proxy to the loopback backend. Session restoration was subsequently
+verified at `https://portfolio-assistant.test:5173` without persisting Auth0
+tokens in browser storage. Certificates and private keys remain ignored and
+must not be committed.
+
+Step 7 may now begin.
 
 ## Post-slice roadmap
 

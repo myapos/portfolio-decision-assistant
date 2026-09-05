@@ -164,8 +164,10 @@ frontend client and Zod schemas, TanStack Query integration, and accessible
 portfolio view, Auth0 authentication boundary, external-identity mapping, and
 application-owned account authorization are also implemented.
 
-Authentication and authorization Step 6 remains in progress until a real Auth0
-tenant and its 2FA policy have been configured and verified.
+Authentication and authorization Step 6 is complete. The Auth0 tenant and 2FA
+policy, backend account authorization, memory-only SPA token cache, logout, and
+session restoration on the trusted local HTTPS development origin have been
+verified.
 
 The mock portfolio API remains restricted to loopback interfaces until a
 production Auth0 tenant, 2FA policy, HTTPS, and deployment configuration have

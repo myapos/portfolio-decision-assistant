@@ -8,4 +8,5 @@ apps/api/src/modules/portfolio/infrastructure/prisma/generated/
 .env.*
 !.env.example
 *.log
+.local-certs/
 .DS_Store

@@ -1,5 +1,6 @@
 export interface AuthConfig {
   readonly audience: string;
+  readonly cacheLocation: 'memory';
   readonly clientId: string;
   readonly domain: string;
 }
@@ -21,5 +22,5 @@ export function readAuthConfig(environment: AuthEnvironment): AuthConfig {
     );
   }
 
-  return { domain, clientId, audience };
+  return { domain, clientId, audience, cacheLocation: 'memory' };
 }
