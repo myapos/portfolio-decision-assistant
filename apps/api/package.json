@@ -24,9 +24,11 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "dev": "node --conditions=source --import tsx --watch src/server.ts",
+    "ibkr:flex:inspect": "node --conditions=source --import tsx scripts/inspect-ibkr-flex.ts",
     "openapi:check": "node --conditions=source --import tsx scripts/generate-openapi.ts --check",
     "openapi:generate": "node --conditions=source --import tsx scripts/generate-openapi.ts",
     "portfolio:sync-mock": "node --conditions=source --import tsx scripts/synchronize-mock-portfolio.ts",
+    "portfolio:sync-ibkr-flex": "node --conditions=source --import tsx scripts/synchronize-ibkr-flex-portfolio.ts",
     "start": "node dist/server.js",
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "prisma generate && tsc --noEmit"
@@ -39,6 +41,7 @@
     "@sinclair/typebox": "^0.34.52",
     "decimal.js": "^10.6.0",
     "dotenv": "^17.4.2",
+    "fast-xml-parser": "^5.11.1",
     "fastify": "^5.12.1",
     "jose": "^6.2.10",
     "pg": "^8.23.0"

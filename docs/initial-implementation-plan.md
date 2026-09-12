@@ -165,6 +165,14 @@ real broker before introducing a second provider and cross-broker behavior.
 
 ### 7. IBKR paper-account contract validation
 
+Status: **in progress**. The paper account is active and the first allowlisted,
+secret-safe CPGW inspection workflow is documented in
+[`docs/integrations/ibkr-paper-account-validation.md`](integrations/ibkr-paper-account-validation.md).
+The authenticated browser has validated account discovery and a successful
+empty legacy positions response. An independent backend process is not granted
+the same positions access, so CPGW credentials or browser cookies will not be
+added to Fastify; this limitation is recorded as Step 8 input.
+
 - Exercise account and position reads against an IBKR paper account through
   Client Portal Gateway (CPGW).
 - Validate identifiers, exact decimal conversion, missing values, pagination,
@@ -177,6 +185,21 @@ real broker before introducing a second provider and cross-broker behavior.
 
 ### 8. IBKR production ingestion decision
 
+Status: **in progress**. The paper account can generate the configured Open
+Positions Flex Query, and the isolated backend client has successfully
+authenticated with a Flex token and retrieved the same empty XML report. Token
+and query configuration remains local, ignored, and absent from logs. The
+empty report has now traversed the broker adapter, synchronization use case,
+PostgreSQL, authenticated REST endpoint, generated client, and existing empty
+portfolio view. Non-empty normalization, report semantics, and operational
+suitability still require validation.
+
+The Step 8 integration is intentionally command-driven: a developer runs
+`npm run portfolio:sync-ibkr-flex -- '<exact-auth0-user-id>'` to import a new
+report and explicitly grant its local ownership, while `dev:ibkr` and the SPA's
+Refresh action only read the latest persisted state. Automatic scheduling
+remains part of Step 9.
+
 - Run the focused Flex Web Service proof of concept identified by the IBKR
   discovery spike.
 - Confirm report coverage, current-position suitability, as-of semantics,
@@ -188,6 +211,9 @@ real broker before introducing a second provider and cross-broker behavior.
 
 ### 9. First real broker integration: IBKR
 
+- Extend the existing fail-closed Flex adapter only after a paper position
+  validates the non-empty report contract; do not use live holdings as the
+  default fixture or commit a raw report.
 - Implement the selected read-only IBKR adapter behind the existing broker
   capabilities and canonical observation contracts.
 - Add encrypted credential handling, connection ownership, and authorization

@@ -1,0 +1,215 @@
+# IBKR Paper-Account Contract Validation
+
+## Purpose
+
+This Step 7 spike inspects the read-only IBKR Web API contract through Client
+Portal Gateway (CPGW). It does not implement the production broker adapter,
+persist broker data, automate IBKR login, or call trading endpoints.
+
+The probe is intentionally limited to:
+
+1. `GET /portfolio/accounts`, which initializes portfolio access and discovers
+   viewable accounts.
+2. `GET /portfolio2/{accountId}/positions`, the preferred uncached positions
+   resource. If CPGW rejects that route with `403` or `404`, the inspector
+   records the status and follows the documented paginated
+   `GET /portfolio/{accountId}/positions/{pageId}` resource instead.
+
+The inspector derives the account identifier from the first response and never
+prints or writes it. Its report contains only counts, timings, JSON field names,
+and type/null/absence counts. It does not retain response values.
+
+## Prerequisites
+
+- An activated IBKR paper account with its separate paper username.
+- A supported Java runtime.
+- Client Portal Gateway downloaded from IBKR's official Web API documentation.
+- No other active login using the same paper username.
+
+Do not place the paper username, password, account identifier, cookies, or raw
+responses in `.env`, command arguments, screenshots, logs, issues, or committed
+files.
+
+## Run the first inspection
+
+1. Extract Client Portal Gateway outside the repository.
+2. From the extracted `clientportal.gw` directory, start it on Unix with:
+
+   ```bash
+   bin/run.sh root/conf.yaml
+   ```
+
+3. Open `https://localhost:5000` in a browser. The certificate warning is
+   expected for the gateway's local self-signed certificate. Continue only when
+   the address is exactly `localhost:5000`, then sign in manually with the
+   separate paper username and complete the IBKR challenge.
+4. From this repository, run:
+
+   ```bash
+   npm run ibkr:paper:inspect
+   ```
+
+5. Review the ignored, sanitized report at
+   `.local/ibkr/paper-contract-report.json`. If CPGW returns multiple viewable
+   accounts, select by zero-based position without exposing an identifier:
+
+   ```bash
+   IBKR_CPGW_ACCOUNT_INDEX=1 npm run ibkr:paper:inspect
+   ```
+
+The inspector accepts an alternative CPGW port through `IBKR_CPGW_BASE_URL`,
+but rejects non-HTTPS and non-loopback hosts. TLS certificate verification is
+disabled only for this fixed local CPGW connection; it is not a production HTTP
+client policy.
+
+## Evidence checklist
+
+The first probe establishes response shape, types, nulls, absent fields, record
+counts, and request duration without retaining financial values. Follow-up
+experiments should record sanitized conclusions for:
+
+- account `id` versus `accountId` behavior;
+- `conid` representation and instrument fields;
+- decimal token precision before JavaScript number conversion;
+- known zero versus null and absent valuation fields;
+- position timestamp units and meaning;
+- completeness and any pagination behavior;
+- documented pacing responses;
+- idle and daily session expiry;
+- behavior when one resource fails;
+- how a closed paper position changes across complete observations.
+
+Never infer deletion from one missing position. Never treat a failed or empty
+response as a valid zero-position portfolio. Any finding that changes the
+accepted authentication/deployment model or canonical broker contract must be
+reviewed before implementation.
+
+## Validation record
+
+### 2026-09-12 — paper account with no open positions
+
+Facts observed without retaining account identifiers or financial values:
+
+- Manual paper authentication through CPGW succeeded.
+- The gateway reported an authenticated, connected session with no competing
+  brokerage session.
+- The bundled browser demo received `200` from `GET /portfolio/accounts`.
+- The browser demo received `200` with `[]` from page zero of the legacy
+  positions endpoint. This is a valid empty positions resource, not an
+  unavailable value or an authorization failure.
+- An independent Node process on the same machine could discover the account
+  but received `403` from both the uncached and legacy positions endpoints.
+- Using the same IPv4 loopback address as the browser did not change that
+  result.
+
+The browser-authorized request and the independent backend request therefore do
+not currently have equivalent session authority. Supplying IBKR credentials to
+Fastify or manually copying the browser session cookie would violate ADR-003
+and is not an accepted workaround.
+
+This evidence validates the empty legacy positions contract through CPGW but
+does not validate CPGW as a standalone Fastify authentication mechanism. Keep
+CPGW limited to interactive contract discovery. Continue production
+authentication evaluation with the token-based Flex Web Service proof in Step
+8 unless IBKR documents and validates a server-usable individual-account
+session mechanism.
+
+### Flex authentication proof preparation
+
+The paper account successfully generated the project Open Positions Activity
+Flex Query manually, with an empty result matching its current holdings. This
+confirms that the paper account can be used for the Flex proof.
+
+Prepare the ignored local configuration only after enabling Flex Web Service
+and generating a short-lived token in Client Portal:
+
+```bash
+npm run ibkr:flex:setup
+```
+
+The setup command prompts visibly for the query ID and silently for the token,
+then writes `.local/ibkr/flex.env` with owner-only permissions. Do not pass the
+token as a command argument or paste it into chat. Run the two-step
+`SendRequest`/`GetStatement` proof with:
+
+```bash
+npm run ibkr:flex:inspect
+```
+
+The client sends IBKR's required User-Agent, never logs request URLs, ignores
+the provider-returned download URL, translates failures to canonical broker
+errors, and writes only XML element names and Open Positions record counts to
+the ignored sanitized report.
+
+### 2026-09-12 — Flex Web Service authentication verified
+
+The backend Flex client successfully completed the token-authenticated
+`SendRequest` and `GetStatement` workflow for the paper-account query. The
+retrieved XML contained `FlexQueryResponse`, `FlexStatements`, `FlexStatement`,
+and `OpenPositions`; it contained zero `OpenPosition` records, matching the
+manually generated empty paper report.
+
+The token, query ID, account identifier, and financial values were absent from
+the sanitized report and all tracked files. Both the local configuration and
+the sanitized report remain ignored under `.local/ibkr/`.
+
+This proves that Flex provides a standalone, non-interactive backend
+authentication mechanism for the paper account. It does not yet prove report
+freshness, correction behavior, position-field semantics, or suitability as
+the production ingestion source.
+
+### 2026-09-12 — empty report integrated end to end
+
+The structurally validated empty report has completed the first real broker
+vertical slice through the Flex client, IBKR adapter, portfolio synchronization
+use case, local PostgreSQL persistence, authenticated REST API, generated web
+client, and the existing portfolio screen. The synchronization recorded a
+current refresh with zero positions; it did not fabricate a zero-valued
+position.
+
+Run the repeatable local flow with:
+
+```bash
+npm run portfolio:sync-ibkr-flex -- '<exact-auth0-user-id>'
+npm run dev:ibkr
+```
+
+This remains a manual synchronization workflow. Run the first command with the
+same exact Auth0 subject used during local authentication setup whenever a newer
+IBKR Flex report should replace or update the locally persisted portfolio state.
+It is not necessary when merely restarting `dev:ibkr` or reloading the SPA.
+
+The first command requires the local PostgreSQL container and explicitly maps
+the synchronized IBKR account to the supplied Auth0 identity. It writes only an
+ignored `.local/ibkr/web.json` UI resource selection; the Flex token and query ID
+stay in `.local/ibkr/flex.env`. The second command parses that JSON as inert
+data, validates its values, and starts the same API and SPA used by the mock flow
+while selecting the locally synchronized IBKR resource.
+
+The UI's **Refresh** and **Try again** actions only refetch the latest persisted
+state through the authenticated Fastify endpoint. They do not invoke the Flex
+client. Scheduled unattended synchronization is a Step 9 concern; until then,
+the command-line sync is the explicit broker-ingestion boundary.
+
+The adapter intentionally fails closed when an `OpenPosition` record appears.
+The next validation uses a paper-account position to capture a sanitized field
+contract and implement exact decimal and unavailable-value mappings. A live
+account report is unnecessary for the empty slice and should not be used as a
+shortcut for paper validation.
+
+Weekend-safe automated coverage now verifies invalid/expired-token translation,
+HTTP and provider pacing errors, bounded polling while report generation is in
+progress, malformed report handling, and removal of token-bearing URLs from
+transport diagnostics. The proof deliberately does not invalidate the active
+token or trigger real pacing limits against IBKR.
+
+## Verification
+
+The local inspector boundary tests run without CPGW or an IBKR account:
+
+```bash
+npm run test:ibkr:paper
+```
+
+They verify that remote/non-HTTPS gateway URLs are rejected and provider values
+are discarded from the structural report.

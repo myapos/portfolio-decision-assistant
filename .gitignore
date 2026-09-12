@@ -9,6 +9,7 @@ apps/api/src/modules/portfolio/infrastructure/prisma/generated/
 !.env.example
 *.log
 .local-certs/
+.local/ibkr/
 playwright-report/
 test-results/
 .DS_Store
