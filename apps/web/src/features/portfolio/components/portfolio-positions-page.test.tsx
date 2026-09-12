@@ -1,11 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  ErrorState,
-  LoadingState,
-  PositionsContent,
-} from '@/features/portfolio/components/portfolio-positions-page';
+import { PortfolioLoadingState } from '@/features/portfolio/components/portfolio-loading-state';
+import { PortfolioErrorState } from '@/features/portfolio/components/portfolio-error-state';
+import { PortfolioPositionsContent } from '@/features/portfolio/components/portfolio-positions-content';
+import { PortfolioRequestError } from '@/features/portfolio/queries/portfolio-request-error';
 
 const available = {
   availability: 'available' as const,
@@ -35,7 +34,7 @@ const position = {
 
 describe('portfolio positions states', () => {
   it('should announce loading', () => {
-    render(<LoadingState />);
+    render(<PortfolioLoadingState />);
     expect(screen.getByRole('status')).toHaveTextContent(
       'Loading portfolio positions',
     );
@@ -43,16 +42,44 @@ describe('portfolio positions states', () => {
 
   it('should explain a request failure and allow retry', () => {
     const retry = vi.fn();
-    render(<ErrorState onRetry={retry} />);
+    render(
+      <PortfolioErrorState
+        error={new PortfolioRequestError('network')}
+        onRetry={retry}
+      />,
+    );
 
     expect(screen.getByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'problem may be temporary',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Verify that the API is running',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledOnce();
   });
 
+  it('should explain an account authorization failure accurately', () => {
+    render(
+      <PortfolioErrorState
+        error={new PortfolioRequestError('authorization')}
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Access denied');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'not been granted access',
+    );
+    expect(screen.getByRole('alert')).not.toHaveTextContent(
+      'Connection problem',
+    );
+  });
+
   it('should distinguish unavailable values from zero', () => {
     render(
-      <PositionsContent
+      <PortfolioPositionsContent
         data={{
           positions: [position],
           freshness: {
@@ -73,7 +100,7 @@ describe('portfolio positions states', () => {
 
   it('should warn when refresh failed while retaining prior data', () => {
     render(
-      <PositionsContent
+      <PortfolioPositionsContent
         data={{
           positions: [position],
           freshness: {
@@ -87,13 +114,15 @@ describe('portfolio positions states', () => {
       />,
     );
 
-    expect(screen.getByRole('status')).toHaveTextContent('Refresh failed');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Synchronization failed',
+    );
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
   it('should explain the empty never-synchronized state', () => {
     render(
-      <PositionsContent
+      <PortfolioPositionsContent
         data={{ positions: [], freshness: { status: 'never-synchronized' } }}
       />,
     );
@@ -102,7 +131,61 @@ describe('portfolio positions states', () => {
       'never been synchronized',
     );
     expect(
-      screen.getByRole('heading', { name: 'No positions yet' }),
+      screen.getByRole('heading', {
+        name: 'Waiting for the first synchronization',
+      }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('should confirm a successfully synchronized empty portfolio', () => {
+    render(
+      <PortfolioPositionsContent
+        data={{
+          positions: [],
+          freshness: {
+            status: 'current',
+            lastSuccessfulAt: '2026-09-12T12:01:00.000Z',
+            providerObservedAt: null,
+          },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'No open positions' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Imported');
+    expect(
+      screen.getByText(/latest imported broker report/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('should distinguish an empty failed refresh from a valid empty report', () => {
+    render(
+      <PortfolioPositionsContent
+        data={{
+          positions: [],
+          freshness: {
+            status: 'failed',
+            lastSuccessfulAt: null,
+            providerObservedAt: null,
+            lastFailedAt: '2026-09-12T12:10:00.000Z',
+            errorCode: 'broker-unavailable',
+          },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'No positions to display' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/latest synchronization failed/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'No open positions' }),
+    ).not.toBeInTheDocument();
   });
 });

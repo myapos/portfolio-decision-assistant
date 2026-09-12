@@ -4,6 +4,9 @@ import { UserMenu } from '@/features/auth/components/user-menu';
 import { ThemeControl } from '@/shared/theme/theme-control';
 
 export const applicationName = 'Portfolio Decision Assistant';
+const portfolioProvider = import.meta.env.VITE_PORTFOLIO_PROVIDER ?? 'mock';
+const portfolioAccountId =
+  import.meta.env.VITE_PORTFOLIO_ACCOUNT_ID ?? 'MOCK-ACCOUNT-001';
 
 export function App() {
   return (
@@ -25,8 +28,8 @@ export function App() {
       <AuthenticatedApp>
         <main className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
           <PortfolioPositionsPage
-            provider="mock"
-            providerAccountId="MOCK-ACCOUNT-001"
+            provider={portfolioProvider}
+            providerAccountId={portfolioAccountId}
           />
         </main>
       </AuthenticatedApp>

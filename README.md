@@ -169,7 +169,14 @@ Architecture decisions are accepted through ADR-009. The Auth0 code boundary,
 external-identity mapping, and application-owned account authorization are
 implemented. Step 6 is complete: the Auth0 tenant, 2FA policy, account
 authorization, memory-only token handling, logout, and trusted local HTTPS
-session restoration have been verified. IBKR paper-account validation follows.
+session restoration have been verified. Step 7 IBKR paper-account contract
+validation is in progress, and the first Step 8 paper-account Flex Web Service
+authentication and empty-report retrieval proof has succeeded. The empty report
+has also completed the real IBKR-to-database-to-UI integration path locally. A
+whole-share paper position is now available for populated-contract validation,
+but IBKR's available Flex report period still predates the trade. A newer
+request returned the sanitized provider state `1004` (statement incomplete), so
+Flex freshness and non-empty normalization remain open validation gates.
 
 ## Local development
 
@@ -214,6 +221,46 @@ positions used by the frontend into PostgreSQL. It is safe to repeat because
 position reconciliation is idempotent. The checked local defaults are
 development-only credentials. Override `DATABASE_URL` outside local
 development.
+
+### Local IBKR Flex flow
+
+After completing the secret-safe Flex setup described in
+[`docs/integrations/ibkr-paper-account-validation.md`](docs/integrations/ibkr-paper-account-validation.md),
+synchronize the latest paper-account report and start the application with:
+
+```bash
+npm run portfolio:sync-ibkr-flex -- '<exact-auth0-user-id>'
+npm run dev:ibkr
+```
+
+Synchronization is manual during Step 8. Run
+`npm run portfolio:sync-ibkr-flex -- '<exact-auth0-user-id>'` only when you want
+to retrieve and persist a new Flex report. Use the same Auth0 subject established
+during the local authentication setup. Restarting the application or reloading
+the browser does not require another synchronization; `npm run dev:ibkr` serves
+the latest state already stored in PostgreSQL.
+
+The synchronization retrieves the report directly from IBKR, normalizes it
+behind the broker adapter, reconciles it into local PostgreSQL, grants the
+explicitly selected local Auth0 user access, and writes an ignored
+`.local/ibkr/web.json` containing the selected provider and account resource.
+`dev:ibkr` loads that file and starts the normal API and SPA; it does not add a
+separate testing screen.
+
+The portfolio page's **Refresh** and **Try again** buttons refetch that persisted
+state from the Fastify API. They do not contact IBKR or generate a new Flex
+report. Automated scheduled broker synchronization is deferred to Step 9.
+
+The current adapter accepts a structurally valid empty Open Positions report.
+It deliberately rejects a non-empty report until the paper account validates
+the exact field names, decimal representations, nullability, and timestamps.
+Do not use a live account merely to bypass that validation gate.
+
+IBKR Client Services confirmed that the paper simulator does not support
+cash-quantity fractional orders. Use a whole-share paper order for the next
+populated-report validation; fractional precision can be tested separately with
+synthetic exact-decimal fixtures. This limitation does not apply to the
+developer's previously successful live cash-quantity purchases.
 
 The portfolio API now requires an Auth0 access token and verifies
 application-owned account access. It remains deliberately restricted to
