@@ -217,8 +217,10 @@ remains part of Step 9.
   freshness policy before production use.
 - Compare Flex with the credible alternatives: a user-local CPGW connector,
   operated TWS/IB Gateway, or an approved direct OAuth path.
-- Create an ADR selecting the production access model because this choice
-  changes authentication, deployment, freshness, and operational trade-offs.
+- ADR-010 records the provider-required Flex token-in-query exception for
+  backend-to-backend HTTPS only; its production controls are not yet implemented.
+  A separate ADR must still select the production access model because that
+  choice changes deployment, freshness, and operational trade-offs.
 
 ### 9. First real broker integration: IBKR
 
