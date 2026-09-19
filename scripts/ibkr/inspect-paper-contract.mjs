@@ -5,8 +5,10 @@ import { pathToFileURL } from 'node:url';
 const defaultBaseUrl = 'https://localhost:5000/v1/api/';
 const allowedHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 const reportPath = '.local/ibkr/paper-contract-report.json';
+const freshnessSampleIntervalMs = 20_000;
 
-class CpgwHttpError extends Error {
+export class CpgwHttpError extends Error {
+  /** @param {number | undefined} statusCode */
   constructor(statusCode) {
     super(
       `CPGW returned HTTP ${statusCode ?? 'unknown'} for an allowlisted read request.`,
@@ -29,6 +31,12 @@ export function resolveGatewayUrl(value = defaultBaseUrl) {
   return url;
 }
 
+/**
+ * @param {URL} baseUrl
+ * @param {string} endpoint
+ * @param {Map<string, string>} cookieJar
+ * @returns {Promise<{ body: unknown, durationMs: number }>}
+ */
 function requestJson(baseUrl, endpoint, cookieJar) {
   const url = new URL(endpoint, baseUrl);
   const startedAt = performance.now();
@@ -42,11 +50,13 @@ function requestJson(baseUrl, endpoint, cookieJar) {
       {
         headers: {
           Accept: 'application/json',
+          'User-Agent': 'portfolio-decision-assistant-paper-inspector/1.0',
           ...(cookie.length > 0 ? { Cookie: cookie } : {}),
         },
         rejectUnauthorized: false,
       },
       (response) => {
+        /** @type {Buffer[]} */
         const chunks = [];
 
         for (const setCookie of response.headers['set-cookie'] ?? []) {
@@ -88,13 +98,16 @@ function requestJson(baseUrl, endpoint, cookieJar) {
   });
 }
 
+/** @param {unknown} value */
 function jsonType(value) {
   if (value === null) return 'null';
   if (Array.isArray(value)) return 'array';
   return typeof value;
 }
 
+/** @param {Record<string, unknown>[]} records */
 export function describeObjects(records) {
+  /** @type {Record<string, { present: number, types: Record<string, number> }>} */
   const fields = {};
 
   for (const record of records) {
@@ -128,15 +141,30 @@ export function describeObjects(records) {
   );
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} resource
+ * @returns {Record<string, unknown>[]}
+ */
 function requireArray(value, resource) {
   if (!Array.isArray(value)) {
     throw new Error(`Expected the ${resource} response to be a JSON array.`);
   }
 
+  if (
+    value.some(
+      (record) =>
+        record === null || Array.isArray(record) || typeof record !== 'object',
+    )
+  ) {
+    throw new Error(`Expected every ${resource} record to be a JSON object.`);
+  }
+
   return value;
 }
 
-function selectAccount(accounts) {
+/** @param {Record<string, unknown>[]} accounts */
+export function selectAccount(accounts) {
   const configuredIndex = process.env.IBKR_CPGW_ACCOUNT_INDEX ?? '0';
   const index = Number(configuredIndex);
 
@@ -171,12 +199,24 @@ function selectAccount(accounts) {
   return { account, accountId, index };
 }
 
+/** @param {number} milliseconds */
 const wait = (milliseconds) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-async function requestPositions(baseUrl, accountId, cookieJar) {
+/**
+ * @param {URL} baseUrl
+ * @param {string} accountId
+ * @param {Map<string, string>} cookieJar
+ * @param {typeof requestJson} request
+ */
+export async function requestPositions(
+  baseUrl,
+  accountId,
+  cookieJar,
+  request = requestJson,
+) {
   try {
-    const result = await requestJson(
+    const result = await request(
       baseUrl,
       `portfolio2/${encodeURIComponent(accountId)}/positions`,
       cookieJar,
@@ -192,11 +232,12 @@ async function requestPositions(baseUrl, accountId, cookieJar) {
   } catch (error) {
     if (
       !(error instanceof CpgwHttpError) ||
-      ![403, 404].includes(error.statusCode)
+      (error.statusCode !== 403 && error.statusCode !== 404)
     ) {
       throw error;
     }
 
+    /** @type {Record<string, unknown>[]} */
     const positions = [];
     let durationMs = 0;
     let page = 0;
@@ -207,7 +248,7 @@ async function requestPositions(baseUrl, accountId, cookieJar) {
       let result;
 
       try {
-        result = await requestJson(
+        result = await request(
           baseUrl,
           `portfolio/${encodeURIComponent(accountId)}/positions/${page}`,
           cookieJar,
@@ -217,7 +258,7 @@ async function requestPositions(baseUrl, accountId, cookieJar) {
           legacyError instanceof CpgwHttpError &&
           legacyError.statusCode === 403
         ) {
-          throw new BrokerSessionIsolationError({ cause: legacyError });
+          throw new CpgwPositionsAccessError({ cause: legacyError });
         }
 
         throw legacyError;
@@ -244,13 +285,14 @@ async function requestPositions(baseUrl, accountId, cookieJar) {
   }
 }
 
-class BrokerSessionIsolationError extends Error {
+class CpgwPositionsAccessError extends Error {
+  /** @param {ErrorOptions} options */
   constructor(options) {
     super(
-      'The browser-authenticated CPGW session did not authorize this independent backend process. Do not copy browser cookies or IBKR credentials into the application.',
+      'CPGW did not authorize this positions read. Do not copy browser cookies or IBKR credentials into the application.',
       options,
     );
-    this.name = 'BrokerSessionIsolationError';
+    this.name = 'CpgwPositionsAccessError';
   }
 }
 
@@ -312,12 +354,159 @@ export async function inspectPaperContract() {
   );
 }
 
+/**
+ * Probe-only sample of the empirically observed stock-like shape. These
+ * JavaScript numbers are compared, never normalized or persisted as exact
+ * financial values.
+ * @typedef {{ conid: string, timestamp: number, marketPrice: number, marketValue: number, position: number }} PaperPositionSample
+ */
+
+/**
+ * @param {unknown} value
+ * @returns {PaperPositionSample[]}
+ */
+export function requirePositionSamples(value) {
+  const records = requireArray(value, 'uncached positions');
+
+  return records.map((record) => {
+    if (
+      typeof record.conid !== 'string' ||
+      typeof record.timestamp !== 'number' ||
+      !Number.isSafeInteger(record.timestamp) ||
+      record.timestamp <= 0 ||
+      typeof record.marketPrice !== 'number' ||
+      !Number.isFinite(record.marketPrice) ||
+      typeof record.marketValue !== 'number' ||
+      !Number.isFinite(record.marketValue) ||
+      typeof record.position !== 'number' ||
+      !Number.isFinite(record.position)
+    ) {
+      throw new Error('CPGW returned an unsupported position sample shape.');
+    }
+
+    return {
+      conid: record.conid,
+      timestamp: record.timestamp,
+      marketPrice: record.marketPrice,
+      marketValue: record.marketValue,
+      position: record.position,
+    };
+  });
+}
+
+/** @param {PaperPositionSample[]} positions */
+function timestampAgeSeconds(positions) {
+  const ages = positions
+    .map((position) => position.timestamp)
+    .filter((timestamp) => Number.isSafeInteger(timestamp))
+    .map((timestamp) => Math.round(Date.now() / 1000 - timestamp));
+
+  return ages.length === positions.length && ages.length > 0
+    ? { youngest: Math.min(...ages), oldest: Math.max(...ages) }
+    : null;
+}
+
+/**
+ * @param {PaperPositionSample[]} before
+ * @param {PaperPositionSample[]} after
+ * @returns {{ comparable: false } | { comparable: true, timestampAdvanced: number, priceChanged: number, valueChanged: number, quantityChanged: number }}
+ */
+export function comparePositionSamples(before, after) {
+  const previous = new Map(
+    before.map((position) => [position.conid, position]),
+  );
+  const nextIds = new Set(after.map((position) => position.conid));
+
+  if (previous.size !== before.length || nextIds.size !== after.length) {
+    return { comparable: false };
+  }
+
+  const changes = {
+    timestampAdvanced: 0,
+    priceChanged: 0,
+    valueChanged: 0,
+    quantityChanged: 0,
+  };
+
+  for (const position of after) {
+    const earlier = previous.get(position.conid);
+    if (!earlier) return { comparable: false };
+
+    if (position.timestamp > earlier.timestamp) changes.timestampAdvanced += 1;
+    if (!Object.is(position.marketPrice, earlier.marketPrice))
+      changes.priceChanged += 1;
+    if (!Object.is(position.marketValue, earlier.marketValue))
+      changes.valueChanged += 1;
+    if (!Object.is(position.position, earlier.position))
+      changes.quantityChanged += 1;
+  }
+
+  return { comparable: true, ...changes };
+}
+
+async function inspectPaperFreshness() {
+  const baseUrl = resolveGatewayUrl(process.env.IBKR_CPGW_BASE_URL);
+  const cookieJar = new Map();
+  const accounts = requireArray(
+    (await requestJson(baseUrl, 'portfolio/accounts', cookieJar)).body,
+    'accounts',
+  );
+  const { accountId } = selectAccount(accounts);
+  const readUncachedPositions = async () => {
+    const result = await requestJson(
+      baseUrl,
+      `portfolio2/${encodeURIComponent(accountId)}/positions`,
+      cookieJar,
+    );
+    return requirePositionSamples(result.body);
+  };
+
+  const before = await readUncachedPositions();
+  const beforeAge = timestampAgeSeconds(before);
+  await wait(freshnessSampleIntervalMs);
+  const after = await readUncachedPositions();
+  const afterAge = timestampAgeSeconds(after);
+  const comparison = comparePositionSamples(before, after);
+
+  console.log(`Uncached position samples: ${before.length}, ${after.length}.`);
+  console.log('Sample interval: 20 seconds.');
+  if (beforeAge && afterAge) {
+    console.log(
+      `Request timestamp age (seconds, youngest..oldest): ${beforeAge.youngest}..${beforeAge.oldest}, ${afterAge.youngest}..${afterAge.oldest}.`,
+    );
+  } else {
+    console.log(
+      'Request timestamp age: unavailable or not a Unix-second integer.',
+    );
+  }
+  if (comparison.comparable && before.length === after.length) {
+    console.log(
+      `Matching positions with advanced timestamp: ${comparison.timestampAdvanced}.`,
+    );
+    console.log(
+      `Matching positions with changed price: ${comparison.priceChanged}.`,
+    );
+    console.log(
+      `Matching positions with changed value: ${comparison.valueChanged}.`,
+    );
+    console.log(
+      `Matching positions with changed quantity: ${comparison.quantityChanged}.`,
+    );
+  } else {
+    console.log('Position sets differ; field changes were not compared.');
+  }
+  console.log('No account identifiers or financial values were recorded.');
+}
+
 const isEntryPoint =
   process.argv[1] !== undefined &&
   import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isEntryPoint) {
-  inspectPaperContract().catch((error) => {
+  const inspection = process.argv.includes('--freshness')
+    ? inspectPaperFreshness()
+    : inspectPaperContract();
+  inspection.catch((error) => {
     console.error(
       error instanceof Error ? error.message : 'IBKR inspection failed.',
     );

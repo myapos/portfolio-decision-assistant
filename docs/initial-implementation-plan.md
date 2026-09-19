@@ -165,23 +165,40 @@ real broker before introducing a second provider and cross-broker behavior.
 
 ### 7. IBKR paper-account contract validation
 
-Status: **in progress**. The paper account is active and the first allowlisted,
-secret-safe CPGW inspection workflow is documented in
+Status: **complete** for the bounded paper-account discovery spike. The
+allowlisted, secret-safe CPGW inspection workflow is documented in
 [`docs/integrations/ibkr-paper-account-validation.md`](integrations/ibkr-paper-account-validation.md).
-The authenticated browser has validated account discovery and a successful
-empty legacy positions response. An independent backend process is not granted
-the same positions access, so CPGW credentials or browser cookies will not be
-added to Fastify; this limitation is recorded as Step 8 input.
+After browser login, an independent backend process has validated account
+discovery and a populated `200` response from the uncached
+`/portfolio2/{accountId}/positions` endpoint. The earlier `403` was traced to
+the inspector's missing `User-Agent`, not a requirement to copy browser cookies
+or credentials. A closed-market two-sample probe confirmed that portfolio
+request timestamps advanced. A later market-hours probe observed both price and
+market-value changes across a 20-second interval while quantity remained
+unchanged, proving that changing intraday valuations can reach an independent
+backend process. It did not establish tick-by-tick delivery, maximum latency,
+or real-time versus delayed entitlement. CPGW's local operation and interactive
+reauthentication remain Step 8 inputs.
+Synthetic contract checks now cover account-ID conflicts, observed stock-like
+position-field validation, legacy pagination boundaries, and failure handling
+without using or retaining financial values. The Web API's JSON-number fields
+still require a lossless conversion strategy before any production
+normalization; real null/absent values and multi-position completeness have not
+been empirically validated. These are production-adapter acceptance criteria,
+not reasons to keep the bounded discovery spike open.
 
-- Exercise account and position reads against an IBKR paper account through
-  Client Portal Gateway (CPGW).
-- Validate identifiers, exact decimal conversion, missing values, pagination,
-  freshness, pacing, session expiry, and partial-failure behavior against real
-  responses.
-- Keep provider DTOs and authentication behavior inside the IBKR integration
-  boundary; update canonical contracts only when evidence requires it.
-- Record any differences from the discovery assumptions before implementing a
-  production adapter.
+- Completed: exercise account and position reads against an IBKR paper account
+  through Client Portal Gateway (CPGW).
+- Completed for the observed stock-like contract: validate identifiers,
+  response shapes, uncached request timestamps, changing valuation fields,
+  pagination control flow, and non-empty failure semantics. Exact conversion,
+  provider missing-value cases, entitlement state, and session operations move
+  to the selected production adapter's acceptance work.
+- Completed: keep provider DTOs and authentication behavior inside the IBKR
+  integration boundary; update canonical contracts only when evidence requires
+  it.
+- Completed: record differences from the discovery assumptions before
+  implementing a production adapter.
 
 ### 8. IBKR production ingestion decision
 

@@ -102,17 +102,103 @@ Facts observed without retaining account identifiers or financial values:
 - Using the same IPv4 loopback address as the browser did not change that
   result.
 
-The browser-authorized request and the independent backend request therefore do
-not currently have equivalent session authority. Supplying IBKR credentials to
-Fastify or manually copying the browser session cookie would violate ADR-003
-and is not an accepted workaround.
+At the time, this appeared to show a difference between browser and backend
+access. The 2026-09-19 follow-up below identified a missing `User-Agent` in
+the inspector's HTTP requests; the earlier `403` was not evidence that a
+separate backend process cannot use an authenticated CPGW session. Supplying
+IBKR credentials to Fastify or copying browser cookies remains outside the
+accepted security model.
 
-This evidence validates the empty legacy positions contract through CPGW but
-does not validate CPGW as a standalone Fastify authentication mechanism. Keep
-CPGW limited to interactive contract discovery. Continue production
-authentication evaluation with the token-based Flex Web Service proof in Step
-8 unless IBKR documents and validates a server-usable individual-account
-session mechanism.
+The empty legacy positions contract was validated, but the earlier backend
+authorization conclusion is superseded by the follow-up evidence.
+
+### 2026-09-19 — populated uncached positions from an independent process
+
+- The paper account held one open position, visible in the CPGW browser demo.
+- After browser login, independent `curl` requests returned `200` for both
+  brokerage-session status and `GET /portfolio/accounts`.
+- The Node inspector initially received `403` for account discovery. A
+  `curl` request with the same `Accept` header and no `User-Agent` also
+  received `403`. Adding an identifying `User-Agent` to the inspector allowed
+  account discovery and the uncached positions request to succeed. No browser
+  cookie, paper credential, or account identifier was copied into the inspector.
+- `GET /portfolio2/{accountId}/positions` returned `200` with one position;
+  the legacy fallback was not used. The sanitized report records fields for
+  quantity, market price, market value, unrealized P&L, and a numeric
+  timestamp, but no financial values or account identifiers.
+
+This validates a read-only backend-to-local-CPGW path for the paper account.
+It does not validate live price update frequency, market-data entitlements,
+unattended operation, or a hosted production deployment. CPGW still requires a
+locally operated Gateway and interactive reauthentication; Flex remains the
+working unattended reporting path while the production access model is
+evaluated.
+
+IBKR [documents the uncached positions endpoint](https://www.interactivebrokers.com/docs/web-api/v1/endpoints/portfolio/positions-new)
+as near-real-time and describes its `timestamp` as the epoch time of the
+portfolio request, **not** the last market-data tick. To compare two read-only
+responses without recording financial values, run while signed in:
+
+```bash
+npm run ibkr:paper:freshness
+```
+
+The command reads the uncached positions endpoint twice, 20 seconds apart,
+and prints only position counts, request-timestamp age, and counts of changed
+price, value, and quantity fields. It does not write the sampled values or
+identifiers. A weekend or closed-market run can check timestamp behavior but
+cannot establish intraday price freshness. Repeat during the instrument's
+trading session and compare with the broker's displayed market-data status;
+an advanced request timestamp alone is not evidence of a fresh quote.
+
+The 2026-09-19 closed-market run returned one position in both samples. Each
+request timestamp was approximately one second old and advanced across the
+20-second interval; price, market value, and quantity did not change. This
+confirms that the endpoint generated new portfolio-response timestamps, but
+does not establish the age of the underlying price or intraday update latency.
+
+### 2026-09-22 — market-hours valuation changes observed
+
+Three bounded probes ran during ETFplus continuous trading. Every pair returned
+one position, advanced the request timestamp, and reported request-timestamp
+ages between zero and one second. The first two 20-second comparisons reported
+no valuation change. The third reported changes to both `marketPrice` and
+`marketValue`, while quantity remained unchanged.
+
+This confirms that changing intraday valuation data can reach an independent
+backend process through the uncached positions endpoint. It does not establish
+tick-by-tick delivery, a maximum update latency, or whether the underlying
+market data was real-time or delayed by the paper user's entitlements. Those
+questions belong to the production ingestion and market-data decision in Step
+8; the portfolio-request timestamp must not be presented as quote age.
+
+### Step 7 contract and normalization checkpoint
+
+| Concern | Evidence and current treatment | Still unproven |
+| --- | --- | --- |
+| Account identity | The paper response exposed string `id` and `accountId`; the inspector accepts a matching pair and rejects a conflicting pair. Aliases are never used as keys. | Other account structures and segment identifiers. |
+| Position identity and shape | One uncached position had string `conid`, numeric quantity and valuation fields, string currency and classification fields, and a numeric timestamp. Synthetic checks reject missing identity, non-finite sample values, and invalid timestamps. | Other asset classes, null financial fields, duplicate positions, and corporate-action identity changes. |
+| Exact financial values | The inspected Web API response supplies JSON numbers. The current probe uses native `JSON.parse` only for type inspection and change detection; it does not normalize or persist those numbers. | Production normalization must preserve original numeric tokens before conversion to `ExactDecimal`; native JavaScript `number` conversion is not an acceptable exact-money boundary. Exponent and scale behavior still need provider evidence. |
+| Missing versus zero | Synthetic checks accept numeric zero and reject missing or null fields needed for the freshness comparison. This is a probe constraint, not a claim that a missing broker valuation equals zero. | Real null/absent financial-field behavior and canonical unavailable-value mapping. |
+| Completeness and pagination | The uncached endpoint returned one position with `200`; the legacy paginated fallback is exercised with synthetic responses. Failed reads are not translated to an empty portfolio. | Completeness with more than one open position and page-boundary behavior in a real account. |
+| Pacing and sessions | The inspector makes a bounded number of read requests. IBKR [documents Web API pacing](https://www.interactivebrokers.com/campus/ibkr-api-page/webapi-doc/#pacing-limitations) and [daily CPGW reauthentication](https://www.interactivebrokers.com/docs/web-api/authentication/cpgw/client-portal-gateway-faq). | Empirical throttling, idle expiry, and recovery; do not load-test the paper account merely to trigger limits. |
+| Partial failure | Synthetic `403` and `503` checks fail the resource read instead of producing zero positions. | CPGW-specific reconciliation and preservation of persisted prior state, which belongs to a selected production adapter and sync workflow. |
+
+These checks validate a narrow stock-like response shape without selecting
+CPGW for production or treating a diagnostic `number` as an exact canonical
+financial value. The production access-model decision remains in Step 8.
+
+### Step 7 outcome
+
+Step 7 is complete for its bounded purpose: the paper-account spike established
+account discovery, empty and populated position responses, independent-process
+access, the uncached endpoint's observed stock-like shape, changing intraday
+valuation fields, sanitized diagnostics, and safe synthetic failure behavior.
+
+It deliberately does not claim exhaustive provider-contract coverage. Exact
+lossless normalization, real missing-value observations, multiple-position
+completeness, entitlement detection, session operations, and production
+deployment are acceptance criteria for the selected adapter in Steps 8 and 9.
 
 ### Flex authentication proof preparation
 
