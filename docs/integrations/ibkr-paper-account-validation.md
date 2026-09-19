@@ -264,9 +264,44 @@ a report whose `toDate` is on or after the whole-share execution date, then:
 5. extend the fail-closed adapter only after that populated contract is
    understood.
 
-Until this completes, do not run the non-empty report through portfolio
-synchronization and do not infer deletion or a zero-position portfolio from an
-empty statement whose reporting period predates the trade.
+Before this validation completed, the non-empty report was not synchronized.
+Do not infer deletion or a zero-position portfolio from an empty statement
+whose reporting period predates the trade.
+
+### 2026-09-19 — populated Flex report normalized and synchronized locally
+
+The completed manual statement covered the whole-share execution date and
+contained one stock-like `SUMMARY` row in `OpenPositions`. The same saved query
+was retrieved successfully through the Flex Web Service. Sanitized inspection
+reported `openPositionCount: 1`; no raw report or financial value was recorded
+in tracked files.
+
+The observed row supplied a stable numeric `conid`, currency, symbol, listing
+exchange, signed quantity, mark price, position value, cost-basis price, FIFO
+unrealized P&L, side, and report date. The adapter now accepts only validated
+`STK` summary rows, maps financial values through exact decimals, preserves
+broker-reported provenance, and leaves realized P&L unavailable because this
+query does not report it. Unsupported or malformed rows still fail closed.
+
+The populated report passed local parsing and automated boundary tests. The
+manual local sync then persisted one position for the previously linked Auth0
+owner; a read-only database check confirmed one exact-decimal position and the
+expected value provenance. The provider report supplies a calendar `toDate`,
+not a precise observation instant, so the adapter does not fabricate a
+`providerObservedAt` timestamp. At this stage the UI reported sync freshness,
+not the statement's business as-of date. Flex must not be described as live or
+real-time position data.
+
+### 2026-09-19 — statement as-of date displayed separately
+
+The populated position's `reportDate`, validated against its statement
+`toDate`, is now carried as a date-only `asOfDate` through the portfolio
+freshness record, OpenAPI response, generated client, and UI status. It is
+displayed separately from the instant at which the application last
+synchronized. No midnight timestamp is fabricated. Older records and empty
+reports without a carried date return `null`; a failed refresh preserves the
+last successful report date. The additive local migration was applied and the
+same paper query was synchronized again; the stored as-of date is 2026-09-18.
 
 Weekend-safe automated coverage now verifies invalid/expired-token translation,
 HTTP and provider pacing errors, bounded polling while report generation is in

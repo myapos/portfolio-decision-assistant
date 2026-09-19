@@ -57,11 +57,13 @@ export class PrismaPortfolioRepository implements PortfolioRepository {
           status: 'current',
           lastSuccessfulAt: new Date(refresh.synchronizedAt),
           providerObservedAt: toNullableDate(refresh.providerObservedAt),
+          asOfDate: refresh.asOfDate,
         },
         update: {
           status: 'current',
           lastSuccessfulAt: new Date(refresh.synchronizedAt),
           providerObservedAt: toNullableDate(refresh.providerObservedAt),
+          asOfDate: refresh.asOfDate,
           lastFailedAt: null,
           errorCode: null,
         },
@@ -128,6 +130,7 @@ function toDomainFreshness(
       status: 'current',
       lastSuccessfulAt: record.lastSuccessfulAt.toISOString(),
       providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
+      asOfDate: record.asOfDate,
     };
   }
   if (record.status === 'failed' && record.lastFailedAt && record.errorCode) {
@@ -135,6 +138,7 @@ function toDomainFreshness(
       status: 'failed',
       lastSuccessfulAt: record.lastSuccessfulAt?.toISOString() ?? null,
       providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
+      asOfDate: record.asOfDate,
       lastFailedAt: record.lastFailedAt.toISOString(),
       errorCode: record.errorCode,
     };

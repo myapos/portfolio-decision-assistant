@@ -37,5 +37,6 @@ export interface BrokerPositionObservation {
   readonly unrealizedPnl: ObservedValue<ExactDecimal>;
   readonly realizedPnl: ObservedValue<ExactDecimal>;
   readonly providerObservedAt: string | null;
+  readonly asOfDate?: string;
   readonly retrievedAt: string;
 }

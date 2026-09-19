@@ -90,6 +90,7 @@ export const PositionFreshness = zod.union([
       zod.iso.datetime({ offset: true }),
       zod.null(),
     ]),
+    asOfDate: zod.union([zod.iso.date(), zod.null()]),
   }),
   zod.object({
     status: zod.enum(['failed']),
@@ -101,6 +102,7 @@ export const PositionFreshness = zod.union([
       zod.iso.datetime({ offset: true }),
       zod.null(),
     ]),
+    asOfDate: zod.union([zod.iso.date(), zod.null()]),
     lastFailedAt: zod.iso.datetime({ offset: true }),
     errorCode: zod.string(),
   }),

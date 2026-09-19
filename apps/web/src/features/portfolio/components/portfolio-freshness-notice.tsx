@@ -22,6 +22,15 @@ export function PortfolioFreshnessNotice({
         <time dateTime={freshness.lastSuccessfulAt}>
           {formatPortfolioDate(freshness.lastSuccessfulAt)}
         </time>
+        {freshness.asOfDate && (
+          <>
+            {' '}
+            · report as of{' '}
+            <time dateTime={freshness.asOfDate}>
+              {formatReportDate(freshness.asOfDate)}
+            </time>
+          </>
+        )}
       </div>
     );
   }
@@ -34,6 +43,9 @@ export function PortfolioFreshnessNotice({
         {freshness.lastSuccessfulAt
           ? `; showing data from ${formatPortfolioDate(freshness.lastSuccessfulAt)}`
           : '; no successful data is available'}
+        {freshness.asOfDate
+          ? `; report as of ${formatReportDate(freshness.asOfDate)}`
+          : ''}
         .
       </div>
     );
@@ -44,4 +56,12 @@ export function PortfolioFreshnessNotice({
       <span aria-hidden="true">○</span>This account has never been synchronized.
     </div>
   );
+}
+
+function formatReportDate(value: string): string {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1)));
 }

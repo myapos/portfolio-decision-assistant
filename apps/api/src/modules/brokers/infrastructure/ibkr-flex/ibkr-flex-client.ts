@@ -1,4 +1,11 @@
 import { BrokerIntegrationError } from '#modules/brokers/domain/broker-integration-error';
+import type { BrokerPositionObservation } from '#modules/brokers/domain/broker-observation';
+import {
+  brokerReported,
+  unavailable,
+} from '#modules/brokers/domain/observed-value';
+import { CurrencyCode } from '#shared/domain/currency-code';
+import { ExactDecimal } from '#shared/domain/exact-decimal';
 import { XMLParser } from 'fast-xml-parser';
 
 const serviceBaseUrl =
@@ -24,8 +31,9 @@ export interface IbkrFlexReportShape {
   readonly openPositionCount: number;
 }
 
-export interface IbkrFlexEmptyPositionsReport {
+export interface IbkrFlexPositionsReport {
   readonly providerAccountIds: readonly string[];
+  readonly positions: readonly BrokerPositionObservation[];
   readonly retrievedAt: string;
 }
 
@@ -48,9 +56,9 @@ export class IbkrFlexClient {
     return describeXmlReport(report.body, report.contentType);
   }
 
-  async getEmptyPositionsReport(): Promise<IbkrFlexEmptyPositionsReport> {
+  async getPositionsReport(): Promise<IbkrFlexPositionsReport> {
     const report = await this.#retrieveReport();
-    return parseEmptyPositionsReport(report.body);
+    return parsePositionsReport(report.body);
   }
 
   async #retrieveReport(): Promise<{
@@ -159,7 +167,7 @@ export class IbkrFlexClient {
   }
 }
 
-function parseEmptyPositionsReport(xml: string): IbkrFlexEmptyPositionsReport {
+function parsePositionsReport(xml: string): IbkrFlexPositionsReport {
   let document: unknown;
 
   try {
@@ -184,6 +192,8 @@ function parseEmptyPositionsReport(xml: string): IbkrFlexEmptyPositionsReport {
     throw invalidProviderData('IBKR Flex returned no account statements.');
   }
 
+  const retrievedAt = new Date().toISOString();
+  const positions: BrokerPositionObservation[] = [];
   const providerAccountIds = statements.map((value) => {
     const statement = requireRecord(value, 'FlexStatement');
     const providerAccountId = statement.accountId;
@@ -203,15 +213,14 @@ function parseEmptyPositionsReport(xml: string): IbkrFlexEmptyPositionsReport {
         'IBKR Flex statement has no OpenPositions section.',
       );
     }
-    if (
-      typeof openPositions === 'object' &&
-      openPositions !== null &&
-      'OpenPosition' in openPositions
-    ) {
-      throw new BrokerIntegrationError(
-        'INVALID_BROKER_DATA',
-        'IBKR Flex non-empty position normalization is not yet validated.',
-        { retryable: false },
+    const reportDate = requireReportDate(statement.toDate);
+    const rawPositions =
+      openPositions === ''
+        ? []
+        : toArray(requireRecord(openPositions, 'OpenPositions').OpenPosition);
+    for (const rawPosition of rawPositions) {
+      positions.push(
+        parsePosition(rawPosition, providerAccountId, reportDate, retrievedAt),
       );
     }
 
@@ -224,7 +233,131 @@ function parseEmptyPositionsReport(xml: string): IbkrFlexEmptyPositionsReport {
     );
   }
 
-  return { providerAccountIds, retrievedAt: new Date().toISOString() };
+  const keys = positions.map(
+    (position) =>
+      `${position.providerAccountId}:${position.providerInstrumentId}`,
+  );
+  if (new Set(keys).size !== keys.length) {
+    throw invalidProviderData('IBKR Flex returned duplicate positions.');
+  }
+
+  return { providerAccountIds, positions, retrievedAt };
+}
+
+function parsePosition(
+  raw: unknown,
+  providerAccountId: string,
+  reportDate: string,
+  retrievedAt: string,
+): BrokerPositionObservation {
+  const position = requireRecord(raw, 'OpenPosition');
+  if (position.accountId !== providerAccountId) {
+    throw invalidProviderData(
+      'IBKR Flex position account does not match its statement.',
+    );
+  }
+  if (
+    position.assetCategory !== 'STK' ||
+    position.levelOfDetail !== 'SUMMARY'
+  ) {
+    throw invalidProviderData(
+      'IBKR Flex position category or detail is unsupported.',
+    );
+  }
+  if (position.reportDate !== reportDate) {
+    throw invalidProviderData(
+      'IBKR Flex position date does not match its statement.',
+    );
+  }
+  const conid = requiredText(position.conid, 'conid');
+  if (!/^\d+$/u.test(conid)) {
+    throw invalidProviderData('IBKR Flex position has an invalid conid.');
+  }
+  const quantity = requiredDecimal(position.position, 'position');
+  if (quantity.isZero()) {
+    throw invalidProviderData('IBKR Flex open position has zero quantity.');
+  }
+  if (
+    (position.side === 'Long' && quantity.toString().startsWith('-')) ||
+    (position.side === 'Short' && !quantity.toString().startsWith('-')) ||
+    (position.side !== 'Long' && position.side !== 'Short')
+  ) {
+    throw invalidProviderData('IBKR Flex position side and quantity disagree.');
+  }
+
+  const symbol = requiredText(position.symbol, 'symbol');
+  const currency = requiredCurrency(position.currency);
+  const listingExchange = optionalText(position.listingExchange);
+  return {
+    providerAccountId,
+    providerInstrumentId: conid,
+    symbol,
+    localSymbol: symbol,
+    securityType: 'stock',
+    ...(listingExchange === undefined ? {} : { listingExchange }),
+    currency,
+    quantity,
+    averageCost: optionalDecimal(position.costBasisPrice),
+    currentPrice: optionalDecimal(position.markPrice),
+    marketValue: optionalDecimal(position.positionValue),
+    unrealizedPnl: optionalDecimal(position.fifoPnlUnrealized),
+    realizedPnl: unavailable('not-reported'),
+    // Flex reports a calendar date, not an observation instant. Do not invent
+    // a midnight timestamp with misleading precision.
+    providerObservedAt: null,
+    asOfDate: `${reportDate.slice(0, 4)}-${reportDate.slice(4, 6)}-${reportDate.slice(6, 8)}`,
+    retrievedAt,
+  };
+}
+
+function requiredText(value: unknown, name: string): string {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw invalidProviderData(`IBKR Flex position has an invalid ${name}.`);
+  }
+  return value;
+}
+
+function optionalText(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+function requiredDecimal(value: unknown, name: string): ExactDecimal {
+  if (typeof value !== 'string') {
+    throw invalidProviderData(`IBKR Flex position has an invalid ${name}.`);
+  }
+  try {
+    return ExactDecimal.from(value);
+  } catch {
+    throw invalidProviderData(`IBKR Flex position has an invalid ${name}.`);
+  }
+}
+
+function optionalDecimal(value: unknown) {
+  return value === undefined || value === ''
+    ? unavailable('not-reported')
+    : brokerReported(requiredDecimal(value, 'financial value'));
+}
+
+function requiredCurrency(value: unknown): CurrencyCode {
+  if (typeof value !== 'string') {
+    throw invalidProviderData('IBKR Flex position has an invalid currency.');
+  }
+  try {
+    return CurrencyCode.from(value);
+  } catch {
+    throw invalidProviderData('IBKR Flex position has an invalid currency.');
+  }
+}
+
+function requireReportDate(value: unknown): string {
+  if (typeof value !== 'string' || !/^\d{8}$/u.test(value)) {
+    throw invalidProviderData('IBKR Flex statement has an invalid end date.');
+  }
+  const iso = `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`;
+  if (new Date(`${iso}T00:00:00.000Z`).toISOString().slice(0, 10) !== iso) {
+    throw invalidProviderData('IBKR Flex statement has an invalid end date.');
+  }
+  return value;
 }
 
 function requireRecord(value: unknown, name: string): Record<string, unknown> {

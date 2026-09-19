@@ -81,6 +81,7 @@ model PositionsFreshness {
   status             String
   lastSuccessfulAt   DateTime?
   providerObservedAt DateTime?
+  asOfDate           String?   @db.VarChar(10)
   lastFailedAt       DateTime?
   errorCode          String?
   updatedAt          DateTime  @updatedAt

@@ -86,6 +86,7 @@ describe('portfolio positions states', () => {
             status: 'current',
             lastSuccessfulAt: '2026-08-22T12:01:00.000Z',
             providerObservedAt: '2026-08-22T11:59:55.000Z',
+            asOfDate: null,
           },
         }}
       />,
@@ -107,6 +108,7 @@ describe('portfolio positions states', () => {
             status: 'failed',
             lastSuccessfulAt: '2026-08-22T12:01:00.000Z',
             providerObservedAt: '2026-08-22T11:59:55.000Z',
+            asOfDate: null,
             lastFailedAt: '2026-08-22T12:10:00.000Z',
             errorCode: 'broker-unavailable',
           },
@@ -147,6 +149,7 @@ describe('portfolio positions states', () => {
             status: 'current',
             lastSuccessfulAt: '2026-09-12T12:01:00.000Z',
             providerObservedAt: null,
+            asOfDate: null,
           },
         }}
       />,
@@ -162,6 +165,32 @@ describe('portfolio positions states', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
+  it('should show the report date separately from the import time', () => {
+    render(
+      <PortfolioPositionsContent
+        data={{
+          positions: [position],
+          freshness: {
+            status: 'current',
+            lastSuccessfulAt: '2026-09-19T06:54:00.000Z',
+            providerObservedAt: null,
+            asOfDate: '2026-09-18',
+          },
+        }}
+      />,
+    );
+
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Imported');
+    expect(status).toHaveTextContent('report as of');
+    expect(
+      status.querySelector('time[datetime="2026-09-18"]'),
+    ).toBeInTheDocument();
+    expect(
+      status.querySelector('time[datetime="2026-09-19T06:54:00.000Z"]'),
+    ).toBeInTheDocument();
+  });
+
   it('should distinguish an empty failed refresh from a valid empty report', () => {
     render(
       <PortfolioPositionsContent
@@ -171,6 +200,7 @@ describe('portfolio positions states', () => {
             status: 'failed',
             lastSuccessfulAt: null,
             providerObservedAt: null,
+            asOfDate: null,
             lastFailedAt: '2026-09-12T12:10:00.000Z',
             errorCode: 'broker-unavailable',
           },

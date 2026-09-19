@@ -173,10 +173,12 @@ session restoration have been verified. Step 7 IBKR paper-account contract
 validation is in progress, and the first Step 8 paper-account Flex Web Service
 authentication and empty-report retrieval proof has succeeded. The empty report
 has also completed the real IBKR-to-database-to-UI integration path locally. A
-whole-share paper position is now available for populated-contract validation,
-but IBKR's available Flex report period still predates the trade. A newer
-request returned the sanitized provider state `1004` (statement incomplete), so
-Flex freshness and non-empty normalization remain open validation gates.
+whole-share paper position has since appeared in a completed Flex report. The
+stock-like summary row is now normalized with exact decimals and broker-reported
+provenance, and one position has synchronized to the local database. Flex report
+availability lag remains an open product concern. The portfolio status now
+shows the statement date separately from the last synchronization time; the
+synced report is not a live quote or intraday position feed.
 
 ## Local development
 
@@ -251,14 +253,14 @@ The portfolio page's **Refresh** and **Try again** buttons refetch that persiste
 state from the Fastify API. They do not contact IBKR or generate a new Flex
 report. Automated scheduled broker synchronization is deferred to Step 9.
 
-The current adapter accepts a structurally valid empty Open Positions report.
-It deliberately rejects a non-empty report until the paper account validates
-the exact field names, decimal representations, nullability, and timestamps.
-Do not use a live account merely to bypass that validation gate.
+The adapter accepts empty reports and the empirically validated stock-like
+summary position shape. It rejects unsupported categories and malformed rows
+without replacing the last valid portfolio state. Flex values are reporting
+data, not live prices; do not use a live account to bypass further validation.
 
 IBKR Client Services confirmed that the paper simulator does not support
-cash-quantity fractional orders. Use a whole-share paper order for the next
-populated-report validation; fractional precision can be tested separately with
+cash-quantity fractional orders. A whole-share paper order supplied the first
+populated-report validation; fractional precision is tested separately with
 synthetic exact-decimal fixtures. This limitation does not apply to the
 developer's previously successful live cash-quantity purchases.
 

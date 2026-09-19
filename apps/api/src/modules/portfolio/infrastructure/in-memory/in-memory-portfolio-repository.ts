@@ -22,6 +22,7 @@ export class InMemoryPortfolioRepository implements PortfolioRepository {
       status: 'current',
       lastSuccessfulAt: refresh.synchronizedAt,
       providerObservedAt: refresh.providerObservedAt,
+      asOfDate: refresh.asOfDate,
     });
     return Promise.resolve();
   }
@@ -40,6 +41,10 @@ export class InMemoryPortfolioRepository implements PortfolioRepository {
       providerObservedAt:
         previous?.status === 'current' || previous?.status === 'failed'
           ? previous.providerObservedAt
+          : null,
+      asOfDate:
+        previous?.status === 'current' || previous?.status === 'failed'
+          ? previous.asOfDate
           : null,
       lastFailedAt: refresh.failedAt,
       errorCode: refresh.errorCode,

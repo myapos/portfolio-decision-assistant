@@ -6,8 +6,9 @@ import type { IbkrFlexClient } from '#modules/brokers/infrastructure/ibkr-flex/i
 describe('IbkrFlexAdapter', () => {
   it('should expose a validated empty paper account without fabricating values', async () => {
     const client = {
-      getEmptyPositionsReport: vi.fn(async () => ({
+      getPositionsReport: vi.fn(async () => ({
         providerAccountIds: ['PAPER-ACCOUNT'],
+        positions: [],
         retrievedAt: '2026-09-12T16:37:52.151Z',
       })),
     } as unknown as IbkrFlexClient;
@@ -26,6 +27,6 @@ describe('IbkrFlexAdapter', () => {
       code: 'AUTHORIZATION',
       retryable: false,
     });
-    expect(client.getEmptyPositionsReport).toHaveBeenCalledOnce();
+    expect(client.getPositionsReport).toHaveBeenCalledOnce();
   });
 });

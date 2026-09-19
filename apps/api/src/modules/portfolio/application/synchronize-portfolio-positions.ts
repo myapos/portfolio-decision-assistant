@@ -38,9 +38,11 @@ export class SynchronizePortfolioPositions {
     providerAccountId: string,
   ): Promise<SynchronizePositionsOutcome> {
     let observations: readonly BrokerPositionObservation[];
+    let asOfDate: string | null;
     try {
       observations = await this.#broker.getPositions(providerAccountId);
       validateObservations(providerAccountId, observations);
+      asOfDate = reportAsOfDate(observations);
     } catch (error) {
       const errorCode =
         error instanceof BrokerIntegrationError
@@ -68,6 +70,7 @@ export class SynchronizePortfolioPositions {
       positions,
       synchronizedAt,
       providerObservedAt: latestProviderObservation(observations),
+      asOfDate,
     });
 
     return { status: 'synchronized', positionCount: positions.length };
@@ -145,4 +148,29 @@ function latestProviderObservation(
     .sort();
 
   return timestamps.at(-1) ?? null;
+}
+
+function reportAsOfDate(
+  observations: readonly BrokerPositionObservation[],
+): string | null {
+  const dates = observations.flatMap((observation) =>
+    observation.asOfDate === undefined ? [] : [observation.asOfDate],
+  );
+  if (dates.length === 0) return null;
+  if (dates.length !== observations.length || new Set(dates).size !== 1) {
+    throw new BrokerIntegrationError(
+      'INVALID_BROKER_DATA',
+      'Broker positions have inconsistent as-of dates',
+      { retryable: false },
+    );
+  }
+  const date = dates[0];
+  if (date === undefined || !/^\d{4}-\d{2}-\d{2}$/u.test(date)) {
+    throw new BrokerIntegrationError(
+      'INVALID_BROKER_DATA',
+      'Broker positions have an invalid as-of date',
+      { retryable: false },
+    );
+  }
+  return date;
 }

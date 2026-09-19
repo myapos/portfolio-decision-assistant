@@ -187,20 +187,21 @@ added to Fastify; this limitation is recorded as Step 8 input.
 
 Status: **in progress**. The paper account can generate the configured Open
 Positions Flex Query, and the isolated backend client has successfully
-authenticated with a Flex token and retrieved the same empty XML report. Token
-and query configuration remains local, ignored, and absent from logs. The
-empty report has now traversed the broker adapter, synchronization use case,
-PostgreSQL, authenticated REST endpoint, generated client, and existing empty
-portfolio view. Non-empty normalization, report semantics, and operational
-suitability still require validation.
+authenticated with a Flex token and retrieved both empty and populated XML
+reports. Token and query configuration remains local, ignored, and absent from
+logs. Both report shapes have traversed the broker adapter and local
+synchronization path. Broader report semantics and operational suitability
+still require validation.
 
-A whole-share paper order has now executed, providing the required real
-position for populated-contract validation. The available manual Flex statement
-still ended before the execution date, while a newer Web Service request
-returned sanitized provider code `1004` because the statement was incomplete.
-This establishes observable reporting lag but not yet its upper bound. Wait for
-a statement whose `toDate` includes the execution date before treating an empty
-`OpenPositions` section as evidence about the current holding.
+A whole-share paper order has executed and appeared in a completed Flex
+statement whose `toDate` includes the execution date. The populated stock-like
+summary row is normalized with exact decimal fields and broker-reported
+provenance; one position has synchronized to the local database. The earlier
+`1004` incomplete response and delayed statement availability establish
+observable reporting lag, but not yet its upper bound. The Flex report date is
+a calendar date, not a precise observation timestamp. It is now stored and
+displayed separately from synchronization time; an acceptable reporting-lag
+policy remains to be decided before production use.
 
 The Step 8 integration is intentionally command-driven: a developer runs
 `npm run portfolio:sync-ibkr-flex -- '<exact-auth0-user-id>'` to import a new
@@ -212,8 +213,8 @@ remains part of Step 9.
   discovery spike.
 - Confirm report coverage, current-position suitability, as-of semantics,
   corrections, availability delay, credential handling, and operational limits.
-- Measure the delay until the executed whole-share position appears in a
-  completed Flex statement and record the statement's effective `toDate`.
+- Continue measuring report availability delay and define an acceptable
+  freshness policy before production use.
 - Compare Flex with the credible alternatives: a user-local CPGW connector,
   operated TWS/IB Gateway, or an approved direct OAuth path.
 - Create an ADR selecting the production access model because this choice
@@ -221,9 +222,9 @@ remains part of Step 9.
 
 ### 9. First real broker integration: IBKR
 
-- Extend the existing fail-closed Flex adapter only after a whole-share paper position
-  validates the non-empty report contract; do not use live holdings as the
-  default fixture or commit a raw report.
+- The whole-share paper position has validated the initial stock-like summary
+  row mapping. Continue to fail closed for other categories or malformed rows;
+  do not use live holdings as the default fixture or commit a raw report.
 - IBKR Client Services confirmed that cash-quantity fractional orders are not
   supported by the paper simulator. Use whole-share paper orders for empirical
   populated-report validation and synthetic exact-decimal fixtures for

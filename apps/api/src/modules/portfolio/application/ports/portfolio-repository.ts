@@ -7,6 +7,7 @@ export interface SuccessfulPositionsRefresh {
   readonly positions: readonly PortfolioPosition[];
   readonly synchronizedAt: string;
   readonly providerObservedAt: string | null;
+  readonly asOfDate: string | null;
 }
 
 export interface FailedPositionsRefresh {

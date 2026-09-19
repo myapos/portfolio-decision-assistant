@@ -35,6 +35,7 @@ describe('SynchronizePortfolioPositions', () => {
       status: 'current',
       lastSuccessfulAt: '2026-08-22T12:01:00.000Z',
       providerObservedAt: '2026-08-22T11:59:55.000Z',
+      asOfDate: null,
     });
   });
 
@@ -70,8 +71,35 @@ describe('SynchronizePortfolioPositions', () => {
       status: 'failed',
       lastSuccessfulAt: '2026-08-22T12:01:00.000Z',
       providerObservedAt: '2026-08-22T11:59:55.000Z',
+      asOfDate: null,
       lastFailedAt: '2026-08-22T12:02:00.000Z',
       errorCode: 'RATE_LIMIT',
+    });
+  });
+
+  it('should preserve a broker report date separately from synchronization time', async () => {
+    const repository = new InMemoryPortfolioRepository();
+    const mock = new MockBrokerAdapter();
+    const observations = (await mock.getPositions(accountId)).map(
+      (position) => ({
+        ...position,
+        asOfDate: '2026-08-21',
+      }),
+    );
+    const synchronize = new SynchronizePortfolioPositions({
+      broker: {
+        getAccounts: () => mock.getAccounts(),
+        getPositions: () => Promise.resolve(observations),
+      },
+      portfolioRepository: repository,
+      now: () => new Date('2026-08-22T12:01:00.000Z'),
+    });
+
+    await synchronize.execute(provider, accountId);
+    const state = await repository.getPositionsState(provider, accountId);
+    expect(state.freshness).toMatchObject({
+      asOfDate: '2026-08-21',
+      lastSuccessfulAt: '2026-08-22T12:01:00.000Z',
     });
   });
 

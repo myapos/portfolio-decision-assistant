@@ -7,14 +7,14 @@ import type {
 import { unavailable } from '#modules/brokers/domain/observed-value';
 import type {
   IbkrFlexClient,
-  IbkrFlexEmptyPositionsReport,
+  IbkrFlexPositionsReport,
 } from '#modules/brokers/infrastructure/ibkr-flex/ibkr-flex-client';
 
 export class IbkrFlexAdapter implements BrokerAdapter {
-  readonly #report: Promise<IbkrFlexEmptyPositionsReport>;
+  readonly #report: Promise<IbkrFlexPositionsReport>;
 
   constructor(client: IbkrFlexClient) {
-    this.#report = client.getEmptyPositionsReport();
+    this.#report = client.getPositionsReport();
   }
 
   async getAccounts(): Promise<readonly BrokerAccountObservation[]> {
@@ -38,6 +38,8 @@ export class IbkrFlexAdapter implements BrokerAdapter {
         { retryable: false },
       );
     }
-    return [];
+    return report.positions.filter(
+      (position) => position.providerAccountId === providerAccountId,
+    );
   }
 }

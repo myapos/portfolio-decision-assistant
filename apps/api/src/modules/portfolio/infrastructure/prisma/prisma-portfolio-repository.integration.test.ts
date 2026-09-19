@@ -50,6 +50,7 @@ describeWithDatabase('PrismaPortfolioRepository', () => {
       status: 'current',
       lastSuccessfulAt: '2026-08-22T12:01:00.000Z',
       providerObservedAt: '2026-08-22T11:59:55.000Z',
+      asOfDate: null,
     });
   });
 });

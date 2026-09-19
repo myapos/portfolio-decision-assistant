@@ -4,13 +4,61 @@ import { BrokerIntegrationError } from '#modules/brokers/domain/broker-integrati
 import { IbkrFlexClient } from '#modules/brokers/infrastructure/ibkr-flex/ibkr-flex-client';
 
 describe('IbkrFlexClient', () => {
+  it('should normalize a populated summary position with exact decimals and provenance', async () => {
+    const responses = [
+      new Response(
+        '<FlexStatementResponse><Status>Success</Status><ReferenceCode>987654</ReferenceCode></FlexStatementResponse>',
+      ),
+      new Response(
+        '<FlexQueryResponse><FlexStatements><FlexStatement accountId="PAPER-ACCOUNT" toDate="20260918"><OpenPositions><OpenPosition accountId="PAPER-ACCOUNT" currency="EUR" assetCategory="STK" symbol="SYNTH" conid="123456789" listingExchange="TESTEX" reportDate="20260918" position="1.000001" markPrice="127.123456" positionValue="127.123583123456" costBasisPrice="126.10" fifoPnlUnrealized="1.023583123456" side="Long" levelOfDetail="SUMMARY" /></OpenPositions></FlexStatement></FlexStatements></FlexQueryResponse>',
+      ),
+    ];
+    const client = new IbkrFlexClient({
+      token: '123456789',
+      queryId: '12345',
+      fetch: vi.fn(async () => {
+        const response = responses.shift();
+        if (response === undefined) throw new Error('Unexpected request');
+        return response;
+      }),
+    });
+
+    const report = await client.getPositionsReport();
+    const position = report.positions[0];
+    expect(report.providerAccountIds).toEqual(['PAPER-ACCOUNT']);
+    expect(position?.providerInstrumentId).toBe('123456789');
+    expect(position?.quantity.toString()).toBe('1.000001');
+    expect(position?.currentPrice).toMatchObject({
+      status: 'available',
+      provenance: 'broker-reported',
+    });
+    expect(
+      position?.currentPrice.status === 'available' &&
+        position.currentPrice.value.toString(),
+    ).toBe('127.123456');
+    expect(
+      position?.marketValue.status === 'available' &&
+        position.marketValue.value.toString(),
+    ).toBe('127.123583123456');
+    expect(
+      position?.unrealizedPnl.status === 'available' &&
+        position.unrealizedPnl.value.toString(),
+    ).toBe('1.023583123456');
+    expect(position?.realizedPnl).toEqual({
+      status: 'unavailable',
+      reason: 'not-reported',
+    });
+    expect(position?.providerObservedAt).toBeNull();
+    expect(position?.asOfDate).toBe('2026-09-18');
+  });
+
   it('should accept an empty account positions section and retain only its identifier', async () => {
     const responses = [
       new Response(
         '<FlexStatementResponse><Status>Success</Status><ReferenceCode>987654</ReferenceCode></FlexStatementResponse>',
       ),
       new Response(
-        '<FlexQueryResponse><FlexStatements><FlexStatement accountId="PAPER-ACCOUNT"><OpenPositions /></FlexStatement></FlexStatements></FlexQueryResponse>',
+        '<FlexQueryResponse><FlexStatements><FlexStatement accountId="PAPER-ACCOUNT" toDate="20260918"><OpenPositions /></FlexStatement></FlexStatements></FlexQueryResponse>',
       ),
     ];
     const client = new IbkrFlexClient({
@@ -23,18 +71,19 @@ describe('IbkrFlexClient', () => {
       }),
     });
 
-    await expect(client.getEmptyPositionsReport()).resolves.toMatchObject({
+    await expect(client.getPositionsReport()).resolves.toMatchObject({
       providerAccountIds: ['PAPER-ACCOUNT'],
+      positions: [],
     });
   });
 
-  it('should fail closed when a report contains an unvalidated position', async () => {
+  it('should fail closed when a position lacks the validated fields', async () => {
     const responses = [
       new Response(
         '<FlexStatementResponse><Status>Success</Status><ReferenceCode>987654</ReferenceCode></FlexStatementResponse>',
       ),
       new Response(
-        '<FlexQueryResponse><FlexStatements><FlexStatement accountId="PAPER-ACCOUNT"><OpenPositions><OpenPosition symbol="SECRET" /></OpenPositions></FlexStatement></FlexStatements></FlexQueryResponse>',
+        '<FlexQueryResponse><FlexStatements><FlexStatement accountId="PAPER-ACCOUNT" toDate="20260918"><OpenPositions><OpenPosition symbol="SECRET" /></OpenPositions></FlexStatement></FlexStatements></FlexQueryResponse>',
       ),
     ];
     const client = new IbkrFlexClient({
@@ -47,11 +96,9 @@ describe('IbkrFlexClient', () => {
       }),
     });
 
-    await expect(client.getEmptyPositionsReport()).rejects.toMatchObject({
+    await expect(client.getPositionsReport()).rejects.toMatchObject({
       code: 'INVALID_BROKER_DATA',
       retryable: false,
-      message:
-        'IBKR Flex non-empty position normalization is not yet validated.',
     });
   });
 

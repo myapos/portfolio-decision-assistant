@@ -13,11 +13,13 @@ export type PositionFreshness =
       status: 'current';
       lastSuccessfulAt: string;
       providerObservedAt: string | null;
+      asOfDate: string | null;
     }
   | {
       status: 'failed';
       lastSuccessfulAt: string | null;
       providerObservedAt: string | null;
+      asOfDate: string | null;
       lastFailedAt: string;
       errorCode: string;
     };
