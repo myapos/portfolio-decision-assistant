@@ -2,6 +2,8 @@ import swagger from '@fastify/swagger';
 import { Type } from '@sinclair/typebox';
 import Fastify, { type FastifyInstance } from 'fastify';
 
+import { brokerConnectionRoutes } from '#modules/brokers/api/broker-connection-routes';
+import type { GetBrokerConnectionStatus } from '#modules/brokers/public';
 import {
   AuthenticationError,
   IdentityProviderUnavailableError,
@@ -9,13 +11,17 @@ import {
 } from '#modules/identity/public';
 import {
   PortfolioAccountAccessDeniedError,
+  type PortfolioAccountAccess,
   type GetPortfolioPositions,
 } from '#modules/portfolio/public';
 import { portfolioRoutes } from '#modules/portfolio/api/portfolio-routes';
 
 export interface BuildAppOptions {
   readonly authenticateUser: AuthenticateUser;
+  readonly getBrokerConnectionStatus: GetBrokerConnectionStatus;
+  readonly ibkrPortfolioProviders?: ReadonlySet<string>;
   readonly getPortfolioPositions: GetPortfolioPositions;
+  readonly portfolioAccountAccess: PortfolioAccountAccess;
 }
 
 export function buildApp(options: BuildAppOptions): FastifyInstance {
@@ -65,6 +71,13 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   void app.register(portfolioRoutes, {
     authenticateUser: options.authenticateUser,
     getPortfolioPositions: options.getPortfolioPositions,
+  });
+
+  void app.register(brokerConnectionRoutes, {
+    authenticateUser: options.authenticateUser,
+    getBrokerConnectionStatus: options.getBrokerConnectionStatus,
+    ibkrPortfolioProviders: options.ibkrPortfolioProviders ?? new Set<string>(),
+    portfolioAccountAccess: options.portfolioAccountAccess,
   });
 
   app.setErrorHandler((error, _request, reply) => {

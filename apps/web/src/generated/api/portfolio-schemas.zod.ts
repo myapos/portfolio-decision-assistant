@@ -162,6 +162,26 @@ export type AuthenticationServiceUnavailable = zod.input<
 export type AuthenticationServiceUnavailableOutput = zod.output<
   typeof AuthenticationServiceUnavailable
 >;
+
+export const BrokerConnectionStatusResponse = zod.object({
+  provider: zod.enum(['ibkr']),
+  state: zod.union([
+    zod.enum(['ready']),
+    zod.enum(['authentication-required']),
+    zod.enum(['reauthentication-required']),
+    zod.enum(['session-disconnected']),
+    zod.enum(['session-conflict']),
+    zod.enum(['unavailable']),
+  ]),
+  checkedAt: zod.iso.datetime({ offset: true }),
+});
+
+export type BrokerConnectionStatusResponse = zod.input<
+  typeof BrokerConnectionStatusResponse
+>;
+export type BrokerConnectionStatusResponseOutput = zod.output<
+  typeof BrokerConnectionStatusResponse
+>;
 /**
  * @summary Get current portfolio positions for a broker account
  */
@@ -172,3 +192,23 @@ export const GetPortfolioPositionsParams = zod.object({
 });
 
 export const GetPortfolioPositionsResponse = PortfolioPositionsResponse;
+
+/**
+ * @summary Check the local IBKR Client Portal Gateway connection
+ */
+export const getIbkrConnectionStatusPathPortfolioProviderMax = 64;
+
+export const getIbkrConnectionStatusPathProviderAccountIdMax = 128;
+
+export const GetIbkrConnectionStatusParams = zod.object({
+  portfolioProvider: zod
+    .string()
+    .min(1)
+    .max(getIbkrConnectionStatusPathPortfolioProviderMax),
+  providerAccountId: zod
+    .string()
+    .min(1)
+    .max(getIbkrConnectionStatusPathProviderAccountIdMax),
+});
+
+export const GetIbkrConnectionStatusResponse = BrokerConnectionStatusResponse;

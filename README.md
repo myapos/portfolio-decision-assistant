@@ -165,20 +165,21 @@ the committed artifact. Repository verification fails when route schemas and
 
 ## Current status
 
-Architecture decisions are accepted through ADR-009. The Auth0 code boundary,
+Architecture decisions are accepted through ADR-011. The Auth0 code boundary,
 external-identity mapping, and application-owned account authorization are
 implemented. Step 6 is complete: the Auth0 tenant, 2FA policy, account
 authorization, memory-only token handling, logout, and trusted local HTTPS
 session restoration have been verified. Step 7 IBKR paper-account contract
-validation is in progress, and the first Step 8 paper-account Flex Web Service
-authentication and empty-report retrieval proof has succeeded. The empty report
-has also completed the real IBKR-to-database-to-UI integration path locally. A
-whole-share paper position has since appeared in a completed Flex report. The
-stock-like summary row is now normalized with exact decimals and broker-reported
-provenance, and one position has synchronized to the local database. Flex report
-availability lag remains an open product concern. The portfolio status now
-shows the statement date separately from the last synchronization time; the
-synced report is not a live quote or intraday position feed.
+validation is complete. Step 8 selects Client Portal Gateway as the primary
+fresh-data path for personal use and Flex Web Service as the unattended delayed
+fallback. The backend now classifies CPGW as ready, login-required,
+reauthentication-required, disconnected, conflicting, or unavailable, and the
+UI provides recovery guidance through the generated API client. A whole-share
+paper position has also traversed the Flex adapter,
+database, API, and UI with exact decimals and broker-reported provenance. Flex
+report availability lag remains an open fallback-policy concern; its report
+date is shown separately from synchronization time and is not presented as a
+live quote.
 
 ## Local development
 
@@ -248,6 +249,28 @@ explicitly selected local Auth0 user access, and writes an ignored
 `.local/ibkr/web.json` containing the selected provider and account resource.
 `dev:ibkr` loads that file and starts the normal API and SPA; it does not add a
 separate testing screen.
+
+To verify the local CPGW connection status, start the provider-supplied Gateway
+from its extracted directory before running `dev:ibkr`:
+
+```bash
+bin/run.sh root/conf.yaml
+```
+
+Open `https://localhost:5000`, accept the certificate warning only for that
+exact local address, and complete the paper-account login on IBKR's page. The
+backend calls CPGW through the separately configured literal-loopback URL in
+`IBKR_CPGW_BASE_URL`; the checked default is
+`https://127.0.0.1:5000/v1/api/`. If CPGW uses another port, update both URLs
+consistently.
+
+After signing in to the application, the portfolio page should report **IBKR
+Gateway connected**. Stopping CPGW and checking again should report that the
+Gateway is unavailable. Restarting it without an active brokerage session may
+report login-required or disconnected guidance, depending on the status CPGW
+returns. The API exposes only canonical connection state and its check time; it
+does not forward CPGW response details. Only explicitly configured IBKR
+portfolio providers can use this account-authorized status route.
 
 The portfolio page's **Refresh** and **Try again** buttons refetch that persisted
 state from the Fastify API. They do not contact IBKR or generate a new Flex

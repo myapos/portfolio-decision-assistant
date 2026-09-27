@@ -233,6 +233,25 @@
           "error": { "type": "string", "enum": ["Service Unavailable"] },
           "message": { "type": "string" }
         }
+      },
+      "BrokerConnectionStatusResponse": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["provider", "state", "checkedAt"],
+        "properties": {
+          "provider": { "type": "string", "enum": ["ibkr"] },
+          "state": {
+            "anyOf": [
+              { "type": "string", "enum": ["ready"] },
+              { "type": "string", "enum": ["authentication-required"] },
+              { "type": "string", "enum": ["reauthentication-required"] },
+              { "type": "string", "enum": ["session-disconnected"] },
+              { "type": "string", "enum": ["session-conflict"] },
+              { "type": "string", "enum": ["unavailable"] }
+            ]
+          },
+          "checkedAt": { "format": "date-time", "type": "string" }
+        }
       }
     }
   },
@@ -298,6 +317,94 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthenticationServiceUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/broker-connections/ibkr/providers/{portfolioProvider}/accounts/{providerAccountId}/status": {
+      "get": {
+        "operationId": "getIbkrConnectionStatus",
+        "summary": "Check the local IBKR Client Portal Gateway connection",
+        "tags": ["Broker connections"],
+        "parameters": [
+          {
+            "schema": { "minLength": 1, "maxLength": 64, "type": "string" },
+            "in": "path",
+            "name": "portfolioProvider",
+            "required": true
+          },
+          {
+            "schema": { "minLength": 1, "maxLength": 128, "type": "string" },
+            "in": "path",
+            "name": "providerAccountId",
+            "required": true
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrokerConnectionStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["statusCode", "error", "message"],
+                  "properties": {
+                    "statusCode": { "type": "number", "enum": [401] },
+                    "error": { "type": "string", "enum": ["Unauthorized"] },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["statusCode", "error", "message"],
+                  "properties": {
+                    "statusCode": { "type": "number", "enum": [403] },
+                    "error": { "type": "string", "enum": ["Forbidden"] },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["statusCode", "error", "message"],
+                  "properties": {
+                    "statusCode": { "type": "number", "enum": [503] },
+                    "error": {
+                      "type": "string",
+                      "enum": ["Service Unavailable"]
+                    },
+                    "message": { "type": "string" }
+                  }
                 }
               }
             }

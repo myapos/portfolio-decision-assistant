@@ -130,9 +130,9 @@ authorization conclusion is superseded by the follow-up evidence.
 This validates a read-only backend-to-local-CPGW path for the paper account.
 It does not validate live price update frequency, market-data entitlements,
 unattended operation, or a hosted production deployment. CPGW still requires a
-locally operated Gateway and interactive reauthentication; Flex remains the
-working unattended reporting path while the production access model is
-evaluated.
+locally operated Gateway and interactive reauthentication. ADR-011 subsequently
+selected CPGW as the primary fresh-data path for this personal-use topology and
+retained Flex as the unattended delayed fallback.
 
 IBKR [documents the uncached positions endpoint](https://www.interactivebrokers.com/docs/web-api/v1/endpoints/portfolio/positions-new)
 as near-real-time and describes its `timestamp` as the epoch time of the
@@ -169,8 +169,8 @@ This confirms that changing intraday valuation data can reach an independent
 backend process through the uncached positions endpoint. It does not establish
 tick-by-tick delivery, a maximum update latency, or whether the underlying
 market data was real-time or delayed by the paper user's entitlements. Those
-questions belong to the production ingestion and market-data decision in Step
-8; the portfolio-request timestamp must not be presented as quote age.
+remaining questions feed the CPGW positions-adapter and market-data policy work
+in Step 8; the portfolio-request timestamp must not be presented as quote age.
 
 ### Step 7 contract and normalization checkpoint
 
@@ -182,11 +182,12 @@ questions belong to the production ingestion and market-data decision in Step
 | Missing versus zero | Synthetic checks accept numeric zero and reject missing or null fields needed for the freshness comparison. This is a probe constraint, not a claim that a missing broker valuation equals zero. | Real null/absent financial-field behavior and canonical unavailable-value mapping. |
 | Completeness and pagination | The uncached endpoint returned one position with `200`; the legacy paginated fallback is exercised with synthetic responses. Failed reads are not translated to an empty portfolio. | Completeness with more than one open position and page-boundary behavior in a real account. |
 | Pacing and sessions | The inspector makes a bounded number of read requests. IBKR [documents Web API pacing](https://www.interactivebrokers.com/campus/ibkr-api-page/webapi-doc/#pacing-limitations) and [daily CPGW reauthentication](https://www.interactivebrokers.com/docs/web-api/authentication/cpgw/client-portal-gateway-faq). | Empirical throttling, idle expiry, and recovery; do not load-test the paper account merely to trigger limits. |
-| Partial failure | Synthetic `403` and `503` checks fail the resource read instead of producing zero positions. | CPGW-specific reconciliation and preservation of persisted prior state, which belongs to a selected production adapter and sync workflow. |
+| Partial failure | Synthetic `403` and `503` checks fail the resource read instead of producing zero positions. | CPGW-specific reconciliation and preservation of persisted prior state in the planned positions adapter and sync workflow. |
 
-These checks validate a narrow stock-like response shape without selecting
-CPGW for production or treating a diagnostic `number` as an exact canonical
-financial value. The production access-model decision remains in Step 8.
+These checks alone validated a narrow stock-like response shape without treating
+a diagnostic `number` as an exact canonical financial value. ADR-011 later
+recorded the production access-model decision; exact CPGW position normalization
+remains part of the next adapter slice.
 
 ### Step 7 outcome
 
@@ -277,9 +278,9 @@ state through the authenticated Fastify endpoint. They do not invoke the Flex
 client. Scheduled unattended synchronization is a Step 9 concern; until then,
 the command-line sync is the explicit broker-ingestion boundary.
 
-The adapter intentionally fails closed when an `OpenPosition` record appears.
-The next validation uses a whole-share paper-account position to capture a sanitized field
-contract and implement exact decimal and unavailable-value mappings. A live
+The empty-report adapter initially failed closed when an `OpenPosition` record
+appeared. The subsequent whole-share validation described below captured its
+sanitized field contract and implemented exact decimal and unavailable-value mappings. A live
 account report is unnecessary for the empty slice and should not be used as a
 shortcut for paper validation.
 
@@ -297,11 +298,10 @@ The developer's previous successful cash-quantity purchases in the live account
 do not imply equivalent paper simulation support. No subscription or permission
 change is justified by this finding.
 
-The populated-report validation remains pending. Use a whole-number share
-quantity in a manually submitted paper order, confirm execution, and confirm
-the Open Positions Flex Query includes the holding before extending the
-fail-closed adapter. The application remains read-only; it must not submit or
-modify broker orders.
+At this checkpoint the populated-report validation remained pending. The later
+whole-share experiment below completed that validation and extended the
+fail-closed adapter. The application remained read-only throughout; it did not
+submit or modify broker orders.
 
 Fractional quantity precision can be covered independently with synthetic
 fixtures containing exact decimal strings. Such fixtures test normalization
@@ -338,9 +338,9 @@ Please try again shortly.` The token and query ID were valid; the failure
 occurred before IBKR issued a report reference. Immediate retries continued to
 return the same provider state.
 
-This is evidence that Flex availability can lag portfolio activity and cannot
-be treated as an intraday or real-time positions source. It does not yet define
-a stable maximum delay. The next validation must wait until Client Portal makes
+This was evidence that Flex availability can lag portfolio activity and cannot
+be treated as an intraday or real-time positions source. It did not define
+a stable maximum delay. The follow-up validation waited until Client Portal made
 a report whose `toDate` is on or after the whole-share execution date, then:
 
 1. run and download the saved query manually;

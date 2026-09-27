@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { buildApp } from '#app';
+import { createTestBrokerConnectionStatus } from '#modules/brokers/infrastructure/testing/test-broker-connection-status';
 import { createTestAuthenticateUser } from '#modules/identity/infrastructure/testing/test-authentication';
 import {
   AuthenticateUser,
@@ -35,6 +36,8 @@ describe('portfolio positions route', () => {
     }).execute('mock', 'MOCK-ACCOUNT-001');
     accountAccess.grant('test-user', 'mock', 'MOCK-ACCOUNT-001');
     app = buildApp({
+      getBrokerConnectionStatus: createTestBrokerConnectionStatus(),
+      portfolioAccountAccess: new InMemoryPortfolioAccountAccess(),
       authenticateUser: createTestAuthenticateUser(),
       getPortfolioPositions: new GetPortfolioPositions(
         repository,
@@ -92,6 +95,8 @@ describe('portfolio positions route', () => {
     const accountAccess = new InMemoryPortfolioAccountAccess();
     accountAccess.grant('test-user', 'mock', 'UNKNOWN');
     app = buildApp({
+      getBrokerConnectionStatus: createTestBrokerConnectionStatus(),
+      portfolioAccountAccess: new InMemoryPortfolioAccountAccess(),
       authenticateUser: createTestAuthenticateUser(),
       getPortfolioPositions: new GetPortfolioPositions(
         repository,
@@ -133,6 +138,8 @@ describe('portfolio positions route', () => {
     }).execute('mock', 'MOCK-ACCOUNT-001');
     accountAccess.grant('test-user', 'mock', 'MOCK-ACCOUNT-001');
     app = buildApp({
+      getBrokerConnectionStatus: createTestBrokerConnectionStatus(),
+      portfolioAccountAccess: new InMemoryPortfolioAccountAccess(),
       authenticateUser: createTestAuthenticateUser(),
       getPortfolioPositions: new GetPortfolioPositions(
         repository,
@@ -161,6 +168,8 @@ describe('portfolio positions route', () => {
 
   it('should publish the route and decimal-string contract in OpenAPI', async () => {
     app = buildApp({
+      getBrokerConnectionStatus: createTestBrokerConnectionStatus(),
+      portfolioAccountAccess: new InMemoryPortfolioAccountAccess(),
       authenticateUser: createTestAuthenticateUser(),
       getPortfolioPositions: new GetPortfolioPositions(
         new InMemoryPortfolioRepository(),
@@ -190,6 +199,8 @@ describe('portfolio positions route', () => {
     const accountAccess = new InMemoryPortfolioAccountAccess();
     accountAccess.grant('test-user', 'mock', 'MOCK-ACCOUNT-001');
     app = buildApp({
+      getBrokerConnectionStatus: createTestBrokerConnectionStatus(),
+      portfolioAccountAccess: new InMemoryPortfolioAccountAccess(),
       authenticateUser: createTestAuthenticateUser(),
       getPortfolioPositions: new GetPortfolioPositions(
         repository,
@@ -212,6 +223,8 @@ describe('portfolio positions route', () => {
 
   it('should reject an authenticated user without account ownership', async () => {
     app = buildApp({
+      getBrokerConnectionStatus: createTestBrokerConnectionStatus(),
+      portfolioAccountAccess: new InMemoryPortfolioAccountAccess(),
       authenticateUser: createTestAuthenticateUser(),
       getPortfolioPositions: new GetPortfolioPositions(
         new InMemoryPortfolioRepository(),
@@ -235,6 +248,8 @@ describe('portfolio positions route', () => {
 
   it('should report an unavailable identity provider as a service failure', async () => {
     app = buildApp({
+      getBrokerConnectionStatus: createTestBrokerConnectionStatus(),
+      portfolioAccountAccess: new InMemoryPortfolioAccountAccess(),
       authenticateUser: new AuthenticateUser(
         {
           verify: () => Promise.reject(new IdentityProviderUnavailableError()),

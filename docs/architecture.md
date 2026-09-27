@@ -156,7 +156,7 @@ Portfolio analysis and decision logic should remain separate from external integ
 
 ## Current state
 
-Architecture decisions are accepted through ADR-009. The workspace foundation,
+Architecture decisions are accepted through ADR-011. The workspace foundation,
 canonical broker observations and deterministic mock adapter, and idempotent
 portfolio position synchronization with Prisma/PostgreSQL persistence are
 implemented. The positions read API, generated OpenAPI contract, generated
@@ -173,5 +173,22 @@ The mock portfolio API remains restricted to loopback interfaces until a
 production Auth0 tenant, 2FA policy, HTTPS, and deployment configuration have
 been verified. ADR-003 remains authoritative; completing the code boundary does
 not by itself authorize remote deployment or use of real financial data.
+
+ADR-011 selects the personal-use IBKR access topology:
+
+```text
+React SPA -> Fastify backend -> local CPGW -> IBKR Web API
+                         \\-> Flex Web Service (delayed fallback)
+```
+
+The backend exposes account-authorized canonical CPGW connection health without
+forwarding provider responses. The route is part of every API composition, while
+the frontend enables it through explicit broker-connection configuration. The
+backend also requires the requested portfolio provider to be explicitly
+associated with IBKR; frontend configuration is not treated as authorization.
+CPGW remains loopback-only and requires the user to sign in on IBKR's page. The
+application never collects IBKR credentials. Third-party
+OAuth is outside the active roadmap unless the product later qualifies for
+IBKR's business and compliance onboarding.
 
 The second real broker integration will be an important test of whether the canonical models, capability interfaces, normalization, and reconciliation behavior are genuinely broker-independent.

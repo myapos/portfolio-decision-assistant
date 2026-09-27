@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { config as loadEnvironment } from 'dotenv';
 
 import { buildApp } from '#app';
+import { GetBrokerConnectionStatus } from '#modules/brokers/public';
+import { IbkrCpgwConnectionProbe } from '#modules/brokers/infrastructure/ibkr-cpgw/ibkr-cpgw-connection-probe';
 import { AuthenticateUser } from '#modules/identity/public';
 import { Auth0TokenVerifier } from '#modules/identity/infrastructure/auth0/auth0-token-verifier';
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
@@ -32,6 +34,7 @@ if (!auth0Domain || !auth0Audience) {
 
 const prisma = createPrismaClient(databaseUrl);
 const portfolioRepository = new PrismaPortfolioRepository(prisma);
+const portfolioAccountAccess = new PrismaPortfolioAccountAccess(prisma);
 const app = buildApp({
   authenticateUser: new AuthenticateUser(
     new Auth0TokenVerifier({ domain: auth0Domain, audience: auth0Audience }),
@@ -39,8 +42,17 @@ const app = buildApp({
   ),
   getPortfolioPositions: new GetPortfolioPositions(
     portfolioRepository,
-    new PrismaPortfolioAccountAccess(prisma),
+    portfolioAccountAccess,
   ),
+  getBrokerConnectionStatus: new GetBrokerConnectionStatus(
+    new IbkrCpgwConnectionProbe({
+      ...(process.env.IBKR_CPGW_BASE_URL === undefined
+        ? {}
+        : { baseUrl: process.env.IBKR_CPGW_BASE_URL }),
+    }),
+  ),
+  ibkrPortfolioProviders: new Set(['ibkr-flex']),
+  portfolioAccountAccess,
 });
 
 app.addHook('onClose', async () => {

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { format } from 'prettier';
 
 import { buildApp } from '#app';
+import { GetBrokerConnectionStatus } from '#modules/brokers/public';
 import { createTestAuthenticateUser } from '#modules/identity/infrastructure/testing/test-authentication';
 import { GetPortfolioPositions } from '#modules/portfolio/public';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
@@ -12,12 +13,22 @@ import { InMemoryPortfolioAccountAccess } from '#modules/portfolio/infrastructur
 const outputPath = fileURLToPath(
   new URL('../openapi/openapi.json', import.meta.url),
 );
+const portfolioAccountAccess = new InMemoryPortfolioAccountAccess();
 const app = buildApp({
   authenticateUser: createTestAuthenticateUser(),
+  getBrokerConnectionStatus: new GetBrokerConnectionStatus({
+    check: () =>
+      Promise.resolve({
+        state: 'ready' as const,
+        checkedAt: '2026-09-27T00:00:00.000Z',
+      }),
+  }),
+  ibkrPortfolioProviders: new Set(['ibkr-flex']),
   getPortfolioPositions: new GetPortfolioPositions(
     new InMemoryPortfolioRepository(),
-    new InMemoryPortfolioAccountAccess(),
+    portfolioAccountAccess,
   ),
+  portfolioAccountAccess,
 });
 
 await app.ready();

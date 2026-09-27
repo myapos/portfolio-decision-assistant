@@ -71,7 +71,11 @@ try {
   });
   await writeFile(
     webConfigPath,
-    `${JSON.stringify({ provider, providerAccountId }, null, 2)}\n`,
+    `${JSON.stringify(
+      { connectionProvider: 'ibkr', provider, providerAccountId },
+      null,
+      2,
+    )}\n`,
     { mode: 0o600 },
   );
 
