@@ -1,3 +1,4 @@
+export type { PortfolioAccountAccess } from '#modules/portfolio/application/ports/portfolio-account-access';
 export type {
   FailedPositionsRefresh,
   PortfolioPositionsState,

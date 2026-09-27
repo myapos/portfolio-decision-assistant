@@ -202,8 +202,13 @@ not reasons to keep the bounded discovery spike open.
 
 ### 8. IBKR production ingestion decision
 
-Status: **in progress**. The paper account can generate the configured Open
-Positions Flex Query, and the isolated backend client has successfully
+Status: **decision complete; first implementation slice in progress**.
+[ADR-011](adr/011-ibkr-production-access-model.md) selects CPGW as the primary
+fresh-data source for this personal-use topology and Flex Web Service as the
+unattended delayed fallback. Third-party OAuth is outside the active roadmap
+unless the project later becomes an eligible business-backed product. The
+paper account can generate the configured Open Positions Flex Query, and the
+isolated backend client has successfully
 authenticated with a Flex token and retrieved both empty and populated XML
 reports. Token and query configuration remains local, ignored, and absent from
 logs. Both report shapes have traversed the broker adapter and local
@@ -220,6 +225,12 @@ a calendar date, not a precise observation timestamp. It is now stored and
 displayed separately from synchronization time; an acceptable reporting-lag
 policy remains to be decided before production use.
 
+The backend now probes CPGW through its authenticated-session status endpoint
+and exposes canonical `ready`, `authentication-required`, `reauthentication-required`,
+`session-disconnected`, `session-conflict`, and `unavailable` states. The account-authorized React UI consumes that contract through the generated client and
+provides state-specific recovery guidance. It never collects IBKR credentials or exposes raw
+Gateway responses. Gateway startup and IBKR browser login remain manual.
+
 The Step 8 integration is intentionally command-driven: a developer runs
 `npm run portfolio:sync-ibkr-flex -- '<exact-auth0-user-id>'` to import a new
 report and explicitly grant its local ownership, while `dev:ibkr` and the SPA's
@@ -231,13 +242,17 @@ remains part of Step 9.
 - Confirm report coverage, current-position suitability, as-of semantics,
   corrections, availability delay, credential handling, and operational limits.
 - Continue measuring report availability delay and define an acceptable
-  freshness policy before production use.
-- Compare Flex with the credible alternatives: a user-local CPGW connector,
-  operated TWS/IB Gateway, or an approved direct OAuth path.
+  fallback freshness policy before production use.
+- Completed: compare Flex with a user-local CPGW connector and approved direct
+  OAuth. CPGW is selected for fresh personal use; OAuth is outside the active
+  roadmap because third-party approval expects a business-backed vendor.
+- Complete the read-only CPGW positions adapter, lossless JSON-number
+  conversion, synchronization orchestration, and prior-state preservation.
+- Decide whether a local launcher is justified after the manual startup and
+  login recovery experience has been exercised through the status UI.
 - ADR-010 records the provider-required Flex token-in-query exception for
   backend-to-backend HTTPS only; its production controls are not yet implemented.
-  A separate ADR must still select the production access model because that
-  choice changes deployment, freshness, and operational trade-offs.
+  ADR-011 records the production access model.
 
 ### 9. First real broker integration: IBKR
 

@@ -22,6 +22,10 @@ import type {
   AuthenticationError,
   AuthenticationServiceUnavailable,
   AuthorizationError,
+  BrokerConnectionStatusResponse,
+  GetIbkrConnectionStatus401,
+  GetIbkrConnectionStatus403,
+  GetIbkrConnectionStatus503,
   PortfolioPositionsResponse,
 } from './models';
 
@@ -310,6 +314,269 @@ export function useGetPortfolioPositions<
 } {
   const queryOptions = getGetPortfolioPositionsQueryOptions(
     provider,
+    providerAccountId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type getIbkrConnectionStatusResponse200 = {
+  data: BrokerConnectionStatusResponse;
+  status: 200;
+};
+
+export type getIbkrConnectionStatusResponse401 = {
+  data: GetIbkrConnectionStatus401;
+  status: 401;
+};
+
+export type getIbkrConnectionStatusResponse403 = {
+  data: GetIbkrConnectionStatus403;
+  status: 403;
+};
+
+export type getIbkrConnectionStatusResponse503 = {
+  data: GetIbkrConnectionStatus503;
+  status: 503;
+};
+
+export type getIbkrConnectionStatusResponseSuccess =
+  getIbkrConnectionStatusResponse200 & {
+    headers: Headers;
+  };
+export type getIbkrConnectionStatusResponseError = (
+  | getIbkrConnectionStatusResponse401
+  | getIbkrConnectionStatusResponse403
+  | getIbkrConnectionStatusResponse503
+) & {
+  headers: Headers;
+};
+
+export type getIbkrConnectionStatusResponse =
+  getIbkrConnectionStatusResponseSuccess | getIbkrConnectionStatusResponseError;
+
+export const getGetIbkrConnectionStatusUrl = (
+  portfolioProvider: string,
+  providerAccountId: string,
+) => {
+  return `/api/broker-connections/ibkr/providers/${encodeURIComponent(String(portfolioProvider))}/accounts/${encodeURIComponent(String(providerAccountId))}/status`;
+};
+
+/**
+ * @summary Check the local IBKR Client Portal Gateway connection
+ */
+export const getIbkrConnectionStatus = async (
+  portfolioProvider: string,
+  providerAccountId: string,
+  options?: RequestInit,
+): Promise<getIbkrConnectionStatusResponse> => {
+  const res = await fetch(
+    getGetIbkrConnectionStatusUrl(portfolioProvider, providerAccountId),
+    {
+      ...options,
+      method: 'GET',
+    },
+  );
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getIbkrConnectionStatusResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getIbkrConnectionStatusResponse;
+};
+
+export const getGetIbkrConnectionStatusQueryKey = (
+  portfolioProvider: string,
+  providerAccountId: string,
+) => {
+  return [
+    `/api/broker-connections/ibkr/providers/${portfolioProvider}/accounts/${providerAccountId}/status`,
+  ] as const;
+};
+
+export const getGetIbkrConnectionStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+  TError =
+    | GetIbkrConnectionStatus401
+    | GetIbkrConnectionStatus403
+    | GetIbkrConnectionStatus503,
+>(
+  portfolioProvider: string,
+  providerAccountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetIbkrConnectionStatusQueryKey(portfolioProvider, providerAccountId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getIbkrConnectionStatus>>
+  > = ({ signal }) =>
+    getIbkrConnectionStatus(portfolioProvider, providerAccountId, {
+      signal,
+      ...fetchOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      portfolioProvider !== null &&
+      portfolioProvider !== undefined &&
+      providerAccountId !== null &&
+      providerAccountId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetIbkrConnectionStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getIbkrConnectionStatus>>
+>;
+export type GetIbkrConnectionStatusQueryError =
+  | GetIbkrConnectionStatus401
+  | GetIbkrConnectionStatus403
+  | GetIbkrConnectionStatus503;
+
+export function useGetIbkrConnectionStatus<
+  TData = Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+  TError =
+    | GetIbkrConnectionStatus401
+    | GetIbkrConnectionStatus403
+    | GetIbkrConnectionStatus503,
+>(
+  portfolioProvider: string,
+  providerAccountId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getIbkrConnectionStatus>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetIbkrConnectionStatus<
+  TData = Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+  TError =
+    | GetIbkrConnectionStatus401
+    | GetIbkrConnectionStatus403
+    | GetIbkrConnectionStatus503,
+>(
+  portfolioProvider: string,
+  providerAccountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getIbkrConnectionStatus>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetIbkrConnectionStatus<
+  TData = Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+  TError =
+    | GetIbkrConnectionStatus401
+    | GetIbkrConnectionStatus403
+    | GetIbkrConnectionStatus503,
+>(
+  portfolioProvider: string,
+  providerAccountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Check the local IBKR Client Portal Gateway connection
+ */
+
+export function useGetIbkrConnectionStatus<
+  TData = Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+  TError =
+    | GetIbkrConnectionStatus401
+    | GetIbkrConnectionStatus403
+    | GetIbkrConnectionStatus503,
+>(
+  portfolioProvider: string,
+  providerAccountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getIbkrConnectionStatus>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetIbkrConnectionStatusQueryOptions(
+    portfolioProvider,
     providerAccountId,
     options,
   );

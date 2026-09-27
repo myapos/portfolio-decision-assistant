@@ -7,6 +7,9 @@ Accepted
 Clarified by [ADR-010](010-ibkr-flex-token-transport.md) for the narrowly
 scoped, provider-required IBKR Flex backend-to-backend token transport.
 
+Clarified by [ADR-011](011-ibkr-production-access-model.md) for the required
+user-local Client Portal Gateway process in the selected personal-use IBKR topology.
+
 ## Context
 
 Portfolio Decision Assistant handles sensitive financial information and integrates with external brokerage accounts.

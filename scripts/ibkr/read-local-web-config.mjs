@@ -9,22 +9,26 @@ export function validateLocalWebConfig(value) {
     throw new Error('The local IBKR web configuration must be an object.');
   }
   const { provider, providerAccountId } = value;
+  const connectionProvider = value.connectionProvider ?? 'ibkr';
   if (
     typeof provider !== 'string' ||
     typeof providerAccountId !== 'string' ||
     !safeValue.test(provider) ||
-    !safeValue.test(providerAccountId)
+    !safeValue.test(providerAccountId) ||
+    connectionProvider !== 'ibkr'
   ) {
     throw new Error('The local IBKR web configuration contains unsafe values.');
   }
-  return { provider, providerAccountId };
+  return { connectionProvider, provider, providerAccountId };
 }
 
 async function main() {
   const config = validateLocalWebConfig(
     JSON.parse(await readFile(configPath, 'utf8')),
   );
-  process.stdout.write(`${config.provider}\n${config.providerAccountId}\n`);
+  process.stdout.write(
+    `${config.provider}\n${config.providerAccountId}\n${config.connectionProvider}\n`,
+  );
 }
 
 const isEntryPoint =
