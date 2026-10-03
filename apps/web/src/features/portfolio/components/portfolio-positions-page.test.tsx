@@ -93,6 +93,7 @@ describe('portfolio positions states', () => {
     );
 
     expect(screen.getByRole('table')).toHaveTextContent('ACME');
+    expect(screen.getByRole('table')).toHaveTextContent('1,250.50 USD');
     expect(
       screen.getByLabelText('Unavailable: not reported'),
     ).toBeInTheDocument();

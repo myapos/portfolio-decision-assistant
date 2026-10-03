@@ -202,7 +202,8 @@ not reasons to keep the bounded discovery spike open.
 
 ### 8. IBKR production ingestion decision
 
-Status: **decision complete; first implementation slice in progress**.
+Status: **decision and command-driven ingestion slice complete; operational
+policy follow-up remains**.
 [ADR-011](adr/011-ibkr-production-access-model.md) selects CPGW as the primary
 fresh-data source for this personal-use topology and Flex Web Service as the
 unattended delayed fallback. Third-party OAuth is outside the active roadmap
@@ -231,6 +232,15 @@ and exposes canonical `ready`, `authentication-required`, `reauthentication-requ
 provides state-specific recovery guidance. It never collects IBKR credentials or exposes raw
 Gateway responses. Gateway startup and IBKR browser login remain manual.
 
+The read-only CPGW adapter now bootstraps account discovery, reads the uncached
+positions resource, preserves JSON numeric lexemes before exact-decimal
+conversion, and normalizes only the empirically validated stock-like shape.
+Resource failures and malformed or unsupported observations fail the positions
+refresh, allowing generic synchronization to record failure while preserving
+prior valid state. A local command selects an explicitly configured account
+when necessary, synchronizes it, grants the selected local Auth0 owner, and
+prepares the existing UI configuration.
+
 The Step 8 integration is intentionally command-driven: a developer runs
 `npm run portfolio:sync-ibkr-flex -- '<exact-auth0-user-id>'` to import a new
 report and explicitly grant its local ownership, while `dev:ibkr` and the SPA's
@@ -246,8 +256,9 @@ remains part of Step 9.
 - Completed: compare Flex with a user-local CPGW connector and approved direct
   OAuth. CPGW is selected for fresh personal use; OAuth is outside the active
   roadmap because third-party approval expects a business-backed vendor.
-- Complete the read-only CPGW positions adapter, lossless JSON-number
-  conversion, synchronization orchestration, and prior-state preservation.
+- Completed: implement the read-only CPGW positions adapter, lossless
+  JSON-number conversion, synchronization orchestration, and prior-state
+  preservation.
 - Decide whether a local launcher is justified after the manual startup and
   login recovery experience has been exercised through the status UI.
 - ADR-010 records the provider-required Flex token-in-query exception for

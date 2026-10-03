@@ -25,6 +25,7 @@
     "ibkr:paper:inspect": "node scripts/ibkr/inspect-paper-contract.mjs",
     "ibkr:paper:freshness": "node scripts/ibkr/inspect-paper-contract.mjs --freshness",
     "portfolio:sync-ibkr-flex": "npm run portfolio:sync-ibkr-flex --workspace @portfolio-decision-assistant/api",
+    "portfolio:sync-ibkr-cpgw": "npm run portfolio:sync-ibkr-cpgw --workspace @portfolio-decision-assistant/api",
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "playwright test",
