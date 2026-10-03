@@ -25,6 +25,7 @@
     "db:deploy": "prisma migrate deploy",
     "dev": "node --conditions=source --import tsx --watch src/server.ts",
     "ibkr:flex:inspect": "node --conditions=source --import tsx scripts/inspect-ibkr-flex.ts",
+    "ibkr:flex:register": "node --conditions=source --import tsx scripts/register-ibkr-flex-credentials.ts",
     "openapi:check": "node --conditions=source --import tsx scripts/generate-openapi.ts --check",
     "openapi:generate": "node --conditions=source --import tsx scripts/generate-openapi.ts",
     "portfolio:sync-mock": "node --conditions=source --import tsx scripts/synchronize-mock-portfolio.ts",

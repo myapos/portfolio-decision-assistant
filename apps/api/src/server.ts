@@ -9,7 +9,7 @@ import { AuthenticateUser } from '#modules/identity/public';
 import { Auth0TokenVerifier } from '#modules/identity/infrastructure/auth0/auth0-token-verifier';
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
 import { GetPortfolioPositions } from '#modules/portfolio/public';
-import { createPrismaClient } from '#modules/portfolio/infrastructure/prisma/prisma-client';
+import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 import { PrismaPortfolioAccountAccess } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-access';
 import { resolveLocalOnlyHost } from '#shared/infrastructure/runtime/listen-host';

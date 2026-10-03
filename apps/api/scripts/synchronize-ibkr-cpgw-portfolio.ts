@@ -6,7 +6,7 @@ import { config as loadEnvironment } from 'dotenv';
 import { IbkrCpgwAdapter } from '#modules/brokers/infrastructure/ibkr-cpgw/ibkr-cpgw-adapter';
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
 import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
-import { createPrismaClient } from '#modules/portfolio/infrastructure/prisma/prisma-client';
+import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 
 const root = new URL('../../../', import.meta.url);

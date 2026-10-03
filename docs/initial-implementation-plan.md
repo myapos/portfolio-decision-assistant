@@ -274,10 +274,13 @@ remains part of Step 9.
   supported by the paper simulator. Use whole-share paper orders for empirical
   populated-report validation and synthetic exact-decimal fixtures for
   fractional precision; do not infer equivalent live/paper execution support.
-- Implement the selected read-only IBKR adapter behind the existing broker
-  capabilities and canonical observation contracts.
-- Add encrypted credential handling, connection ownership, and authorization
-  under the security model established in Step 6.
+- Completed: implement the selected read-only IBKR adapter behind the existing
+  broker capabilities and canonical observation contracts.
+- In progress: add encrypted credential handling, connection ownership, and
+  authorization under the security model established in Step 6. ADR-012 selects
+  versioned AES-256-GCM application-layer encryption; the first slice registers
+  and replaces a user's Flex credential without secret-bearing arguments or
+  output.
 - Add idempotent scheduled synchronization with bounded retries and explicit
   resource freshness; do not introduce a queue until scheduling evidence
   demonstrates that one is needed.

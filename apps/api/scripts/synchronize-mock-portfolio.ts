@@ -7,7 +7,7 @@ import {
   MockBrokerAdapter,
 } from '#modules/brokers/public';
 import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
-import { createPrismaClient } from '#modules/portfolio/infrastructure/prisma/prisma-client';
+import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 
 loadEnvironment({

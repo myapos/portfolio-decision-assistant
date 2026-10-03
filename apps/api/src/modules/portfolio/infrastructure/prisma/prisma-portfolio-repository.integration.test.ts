@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { MockBrokerAdapter } from '#modules/brokers/public';
 import { SynchronizePortfolioPositions } from '#modules/portfolio/application/synchronize-portfolio-positions';
-import { createPrismaClient } from '#modules/portfolio/infrastructure/prisma/prisma-client';
+import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 
 const databaseUrl = process.env.DATABASE_URL;

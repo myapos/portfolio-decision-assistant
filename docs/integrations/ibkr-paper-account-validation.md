@@ -277,21 +277,37 @@ position.
 Run the repeatable local flow with:
 
 ```bash
+npm run db:deploy --workspace @portfolio-decision-assistant/api
+npm run ibkr:flex:register -- '<exact-auth0-user-id>'
 npm run portfolio:sync-ibkr-flex -- '<exact-auth0-user-id>'
 npm run dev:ibkr
 ```
 
-This remains a manual synchronization workflow. Run the first command with the
-same exact Auth0 subject used during local authentication setup whenever a newer
-IBKR Flex report should replace or update the locally persisted portfolio state.
-It is not necessary when merely restarting `dev:ibkr` or reloading the SPA.
+Before registration, set `BROKER_CREDENTIAL_KEY_VERSION=local-v1` and a
+base64-encoded 32-byte `BROKER_CREDENTIAL_KEY_BASE64` in the ignored `.env`.
+Generate a development-only paper-data key with `openssl rand -base64 32`.
+ADR-012 defines the encryption and key-separation boundary. Registration reads
+the token and query ID from the ignored `.local/ibkr/flex.env`; neither secret
+is accepted as a command argument or written to output.
 
-The first command requires the local PostgreSQL container and explicitly maps
-the synchronized IBKR account to the supplied Auth0 identity. It writes only an
-ignored `.local/ibkr/web.json` UI resource selection; the Flex token and query ID
-stay in `.local/ibkr/flex.env`. The second command parses that JSON as inert
-data, validates its values, and starts the same API and SPA used by the mock flow
-while selecting the locally synchronized IBKR resource.
+The current manual Flex synchronization command still reads that ignored file.
+Switching synchronization to the encrypted vault, adding disconnect/audit
+behavior, and scheduling owned connections are subsequent Step 9 slices.
+
+This remains a manual synchronization workflow. Run the synchronization command
+with the same exact Auth0 subject used during local authentication setup whenever
+a newer IBKR Flex report should replace or update the locally persisted
+portfolio state. It is not necessary when merely restarting `dev:ibkr` or
+reloading the SPA.
+
+The synchronization command requires the local PostgreSQL container and
+explicitly maps the synchronized IBKR account to the supplied Auth0 identity.
+It writes only an ignored `.local/ibkr/web.json` UI resource selection. The Flex
+token and query ID remain in `.local/ibkr/flex.env` as the current manual-sync
+input and are additionally stored as authenticated ciphertext in PostgreSQL by
+the registration command. The final `dev:ibkr` command parses the UI selection
+JSON as inert data, validates its values, and starts the same API and SPA used by
+the mock flow while selecting the locally synchronized IBKR resource.
 
 The UI's **Refresh** and **Try again** actions only refetch the latest persisted
 state through the authenticated Fastify endpoint. They do not invoke the Flex

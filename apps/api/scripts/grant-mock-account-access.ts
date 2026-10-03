@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { config as loadEnvironment } from 'dotenv';
 
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
-import { createPrismaClient } from '#modules/portfolio/infrastructure/prisma/prisma-client';
+import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 
 loadEnvironment({
   path: fileURLToPath(new URL('../../../.env', import.meta.url)),

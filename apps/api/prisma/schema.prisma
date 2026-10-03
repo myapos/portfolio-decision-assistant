@@ -9,6 +9,19 @@ model User {
   updatedAt          DateTime                    @updatedAt
   externalIdentities ExternalIdentity[]
   accountOwnerships  PortfolioAccountOwnership[]
+  ibkrFlexCredential IbkrFlexCredential?
+}
+
+model IbkrFlexCredential {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  ciphertext        Bytes
+  nonce             Bytes
+  authenticationTag Bytes
+  keyVersion        String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model ExternalIdentity {
@@ -32,8 +45,8 @@ model PortfolioAccountOwnership {
   createdAt         DateTime @default(now())
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
   @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 datasource db {

@@ -21,6 +21,7 @@
     "format": "prettier --write \"apps/**/*.{ts,tsx,mjs,json,css,html}\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\" \"*.{js,json,ts}\"",
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,mjs,json,css,html}\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\" \"*.{js,json,ts}\"",
     "ibkr:flex:inspect": "npm run ibkr:flex:inspect --workspace @portfolio-decision-assistant/api",
+    "ibkr:flex:register": "npm run ibkr:flex:register --workspace @portfolio-decision-assistant/api",
     "ibkr:flex:setup": "bash scripts/setup-ibkr-flex.sh",
     "ibkr:paper:inspect": "node scripts/ibkr/inspect-paper-contract.mjs",
     "ibkr:paper:freshness": "node scripts/ibkr/inspect-paper-contract.mjs --freshness",

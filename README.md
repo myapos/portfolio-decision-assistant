@@ -165,7 +165,7 @@ the committed artifact. Repository verification fails when route schemas and
 
 ## Current status
 
-Architecture decisions are accepted through ADR-011. The Auth0 code boundary,
+Architecture decisions are accepted through ADR-012. The Auth0 code boundary,
 external-identity mapping, and application-owned account authorization are
 implemented. Step 6 is complete: the Auth0 tenant, 2FA policy, account
 authorization, memory-only token handling, logout, and trusted local HTTPS
@@ -179,7 +179,8 @@ paper position has also traversed the Flex adapter,
 database, API, and UI with exact decimals and broker-reported provenance. Flex
 report availability lag remains an open fallback-policy concern; its report
 date is shown separately from synchronization time and is not presented as a
-live quote.
+live quote. Step 9 has begun with ownership-scoped, AES-256-GCM encrypted Flex
+credential registration for the unattended fallback.
 
 ## Local development
 
@@ -248,7 +249,33 @@ not presented as the age of the underlying market quote.
 
 After completing the secret-safe Flex setup described in
 [`docs/integrations/ibkr-paper-account-validation.md`](docs/integrations/ibkr-paper-account-validation.md),
-synchronize the latest paper-account report and start the application with:
+generate a local paper-data encryption key, add it to the ignored `.env`, and
+register the Flex credential for its owning Auth0 user:
+
+```bash
+openssl rand -base64 32
+```
+
+```dotenv
+BROKER_CREDENTIAL_KEY_VERSION=local-v1
+BROKER_CREDENTIAL_KEY_BASE64=<paste-the-generated-value>
+```
+
+Apply the credential migration and register without putting the Flex token in a
+command argument:
+
+```bash
+npm run db:deploy --workspace @portfolio-decision-assistant/api
+npm run ibkr:flex:register -- '<exact-auth0-user-id>'
+```
+
+The registration command reads the ignored `.local/ibkr/flex.env`, encrypts the
+token and query ID with AES-256-GCM, and stores only ciphertext plus non-secret
+key metadata in PostgreSQL. The key remains outside the database. This local
+`.env` key flow is for paper-account development; a production deployment must
+inject the key through its selected secret manager.
+
+Synchronize the latest paper-account report and start the application with:
 
 ```bash
 npm run portfolio:sync-ibkr-flex -- '<exact-auth0-user-id>'

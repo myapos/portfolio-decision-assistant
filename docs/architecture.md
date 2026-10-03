@@ -156,7 +156,7 @@ Portfolio analysis and decision logic should remain separate from external integ
 
 ## Current state
 
-Architecture decisions are accepted through ADR-011. The workspace foundation,
+Architecture decisions are accepted through ADR-012. The workspace foundation,
 canonical broker observations and deterministic mock adapter, and idempotent
 portfolio position synchronization with Prisma/PostgreSQL persistence are
 implemented. The positions read API, generated OpenAPI contract, generated
@@ -190,5 +190,11 @@ CPGW remains loopback-only and requires the user to sign in on IBKR's page. The
 application never collects IBKR credentials. Third-party
 OAuth is outside the active roadmap unless the product later qualifies for
 IBKR's business and compliance onboarding.
+
+ADR-012 selects application-layer AES-256-GCM for persisted broker secrets,
+with versioned key material injected outside PostgreSQL. The initial
+provider-owned implementation registers and atomically replaces a user's IBKR
+Flex credential while keeping plaintext and encryption keys out of persistence,
+arguments, API responses, and diagnostics.
 
 The second real broker integration will be an important test of whether the canonical models, capability interfaces, normalization, and reconciliation behavior are genuinely broker-independent.
