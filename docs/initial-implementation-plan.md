@@ -278,9 +278,10 @@ remains part of Step 9.
   broker capabilities and canonical observation contracts.
 - In progress: add encrypted credential handling, connection ownership, and
   authorization under the security model established in Step 6. ADR-012 selects
-  versioned AES-256-GCM application-layer encryption; the first slice registers
-  and replaces a user's Flex credential without secret-bearing arguments or
-  output.
+  versioned AES-256-GCM application-layer encryption. Registration replaces a
+  user's Flex credential without secret-bearing arguments or output, and manual
+  synchronization now loads that user's encrypted credential from the vault.
+  Disconnect and audit behavior remain.
 - Add idempotent scheduled synchronization with bounded retries and explicit
   resource freshness; do not introduce a queue until scheduling evidence
   demonstrates that one is needed.

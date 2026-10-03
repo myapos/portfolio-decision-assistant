@@ -1,17 +1,17 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-import { config as loadEnvironment, parse } from 'dotenv';
+import { config as loadEnvironment } from 'dotenv';
 
-import { IbkrFlexAdapter } from '#modules/brokers/infrastructure/ibkr-flex/ibkr-flex-adapter';
-import { IbkrFlexClient } from '#modules/brokers/infrastructure/ibkr-flex/ibkr-flex-client';
+import { IbkrFlexBrokerFactory } from '#modules/brokers/infrastructure/ibkr-flex/ibkr-flex-broker-factory';
+import { IbkrFlexCredentialCipher } from '#modules/brokers/infrastructure/ibkr-flex/ibkr-flex-credential-cipher';
+import { PrismaIbkrFlexCredentialVault } from '#modules/brokers/infrastructure/ibkr-flex/prisma-ibkr-flex-credential-vault';
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
 import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 
 const root = new URL('../../../', import.meta.url);
-const flexConfigPath = fileURLToPath(new URL('.local/ibkr/flex.env', root));
 const webConfigPath = fileURLToPath(new URL('.local/ibkr/web.json', root));
 
 loadEnvironment({
@@ -19,8 +19,7 @@ loadEnvironment({
   quiet: true,
 });
 
-const databaseUrl = process.env.DATABASE_URL;
-if (databaseUrl === undefined) throw new Error('DATABASE_URL is required.');
+const databaseUrl = requireEnvironment('DATABASE_URL');
 assertLocalDatabase(databaseUrl);
 
 const providerSubject = process.argv[2];
@@ -28,13 +27,6 @@ if (providerSubject === undefined || providerSubject.length === 0) {
   throw new Error(
     'Auth0 subject is required: npm run portfolio:sync-ibkr-flex -- <auth0-subject>',
   );
-}
-
-const config = parse(await readFile(flexConfigPath));
-const token = config.IBKR_FLEX_TOKEN;
-const queryId = config.IBKR_FLEX_QUERY_ID;
-if (token === undefined || queryId === undefined) {
-  throw new Error('Run npm run ibkr:flex:setup first.');
 }
 
 const provider = 'ibkr-flex';
@@ -46,7 +38,13 @@ try {
     providerSubject,
   });
 
-  const broker = new IbkrFlexAdapter(new IbkrFlexClient({ token, queryId }));
+  const cipher = new IbkrFlexCredentialCipher({
+    keyBase64: requireEnvironment('BROKER_CREDENTIAL_KEY_BASE64'),
+    keyVersion: requireEnvironment('BROKER_CREDENTIAL_KEY_VERSION'),
+  });
+  const broker = await new IbkrFlexBrokerFactory(
+    new PrismaIbkrFlexCredentialVault(prisma, cipher),
+  ).forUser(user.id);
   const accounts = await broker.getAccounts();
   if (accounts.length !== 1 || accounts[0] === undefined) {
     throw new Error('The Flex spike requires exactly one account statement.');
@@ -88,6 +86,14 @@ try {
 function requireSafeResourceId(value: string): string {
   if (!/^[A-Za-z0-9._:-]+$/.test(value)) {
     throw new Error('IBKR Flex returned an unsafe account identifier.');
+  }
+  return value;
+}
+
+function requireEnvironment(name: string): string {
+  const value = process.env[name];
+  if (value === undefined || value.length === 0) {
+    throw new Error(`${name} is required.`);
   }
   return value;
 }

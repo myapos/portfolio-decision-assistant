@@ -273,7 +273,9 @@ The registration command reads the ignored `.local/ibkr/flex.env`, encrypts the
 token and query ID with AES-256-GCM, and stores only ciphertext plus non-secret
 key metadata in PostgreSQL. The key remains outside the database. This local
 `.env` key flow is for paper-account development; a production deployment must
-inject the key through its selected secret manager.
+inject the key through its selected secret manager. Routine Flex synchronization
+loads and decrypts the credential owned by the selected user from PostgreSQL; it
+does not read `.local/ibkr/flex.env`.
 
 Synchronize the latest paper-account report and start the application with:
 

@@ -290,9 +290,10 @@ ADR-012 defines the encryption and key-separation boundary. Registration reads
 the token and query ID from the ignored `.local/ibkr/flex.env`; neither secret
 is accepted as a command argument or written to output.
 
-The current manual Flex synchronization command still reads that ignored file.
-Switching synchronization to the encrypted vault, adding disconnect/audit
-behavior, and scheduling owned connections are subsequent Step 9 slices.
+The manual Flex synchronization command resolves the selected Auth0 identity,
+loads only that user's encrypted credential, and decrypts it inside the IBKR
+infrastructure boundary. Adding disconnect/audit behavior and scheduling owned
+connections are subsequent Step 9 slices.
 
 This remains a manual synchronization workflow. Run the synchronization command
 with the same exact Auth0 subject used during local authentication setup whenever
@@ -303,11 +304,12 @@ reloading the SPA.
 The synchronization command requires the local PostgreSQL container and
 explicitly maps the synchronized IBKR account to the supplied Auth0 identity.
 It writes only an ignored `.local/ibkr/web.json` UI resource selection. The Flex
-token and query ID remain in `.local/ibkr/flex.env` as the current manual-sync
-input and are additionally stored as authenticated ciphertext in PostgreSQL by
-the registration command. The final `dev:ibkr` command parses the UI selection
-JSON as inert data, validates its values, and starts the same API and SPA used by
-the mock flow while selecting the locally synchronized IBKR resource.
+token and query ID are stored as authenticated ciphertext in PostgreSQL by the
+registration command. `.local/ibkr/flex.env` is only registration input and is
+not read by synchronization; retain it only when it is needed for credential
+replacement. The final `dev:ibkr` command parses the UI selection JSON as inert
+data, validates its values, and starts the same API and SPA used by the mock flow
+while selecting the locally synchronized IBKR resource.
 
 The UI's **Refresh** and **Try again** actions only refetch the latest persisted
 state through the authenticated Fastify endpoint. They do not invoke the Flex
