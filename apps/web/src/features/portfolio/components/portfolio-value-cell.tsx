@@ -1,5 +1,8 @@
 import type { PortfolioValue } from '@/features/portfolio/types/portfolio-types';
-import { humanize } from '@/features/portfolio/utils/portfolio-formatters';
+import {
+  formatPortfolioMoney,
+  humanize,
+} from '@/features/portfolio/utils/portfolio-formatters';
 
 export function PortfolioValueCell({
   currency,
@@ -23,7 +26,7 @@ export function PortfolioValueCell({
   return (
     <td className="table-cell text-right tabular-nums">
       <span className={negative ? 'text-danger' : undefined}>
-        {value.value}{' '}
+        {formatPortfolioMoney(value.value, currency)}{' '}
         <span className="text-xs text-muted-foreground">{currency}</span>
       </span>
       <span className="mt-1 block text-xs text-muted-foreground">

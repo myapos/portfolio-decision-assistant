@@ -40,6 +40,9 @@ describe('IBKR connection status', () => {
   it('should not show a recovery action for a ready session', () => {
     render(<IbkrConnectionStatus {...baseProps} state="ready" />);
     expect(screen.getByRole('status')).toHaveTextContent('connected');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Run the CPGW synchronization command',
+    );
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 

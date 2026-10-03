@@ -33,10 +33,29 @@ files.
 ## Run the first inspection
 
 1. Extract Client Portal Gateway outside the repository.
-2. From the extracted `clientportal.gw` directory, start it on Unix with:
+   On this development machine it is currently extracted at
+   `/home/myros/Downloads/clientportal.gw`. If it is moved, locate the launcher
+   with:
 
    ```bash
-   bin/run.sh root/conf.yaml
+   find "$HOME" -type f -path '*/clientportal.gw/bin/run.sh' 2>/dev/null
+   ```
+
+2. Change to the extracted `clientportal.gw` directory before starting it. The
+   launcher resolves `dist/` and configuration paths relative to the current
+   directory:
+
+   ```bash
+   cd /home/myros/Downloads/clientportal.gw
+   ./bin/run.sh root/conf.yaml
+   ```
+
+   Keep that terminal running. A successful startup listens on the configured
+   HTTPS port; the checked local `root/conf.yaml` uses port `5000`. From another
+   terminal, distinguish a stopped Gateway from an authentication issue with:
+
+   ```bash
+   curl -k https://127.0.0.1:5000/v1/api/iserver/auth/status
    ```
 
 3. Open `https://localhost:5000` in a browser. The certificate warning is
@@ -182,12 +201,13 @@ in Step 8; the portfolio-request timestamp must not be presented as quote age.
 | Missing versus zero | Synthetic checks accept numeric zero and reject missing or null fields needed for the freshness comparison. This is a probe constraint, not a claim that a missing broker valuation equals zero. | Real null/absent financial-field behavior and canonical unavailable-value mapping. |
 | Completeness and pagination | The uncached endpoint returned one position with `200`; the legacy paginated fallback is exercised with synthetic responses. Failed reads are not translated to an empty portfolio. | Completeness with more than one open position and page-boundary behavior in a real account. |
 | Pacing and sessions | The inspector makes a bounded number of read requests. IBKR [documents Web API pacing](https://www.interactivebrokers.com/campus/ibkr-api-page/webapi-doc/#pacing-limitations) and [daily CPGW reauthentication](https://www.interactivebrokers.com/docs/web-api/authentication/cpgw/client-portal-gateway-faq). | Empirical throttling, idle expiry, and recovery; do not load-test the paper account merely to trigger limits. |
-| Partial failure | Synthetic `403` and `503` checks fail the resource read instead of producing zero positions. | CPGW-specific reconciliation and preservation of persisted prior state in the planned positions adapter and sync workflow. |
+| Partial failure | Synthetic `403`, `429`, and `503` checks fail the resource read instead of producing zero positions. The CPGW adapter translates these failures into the canonical taxonomy, and generic synchronization records failure without replacing persisted positions. | Exercise recovery timing against real Gateway session expiry and pacing without load-testing the paper account. |
 
-These checks alone validated a narrow stock-like response shape without treating
-a diagnostic `number` as an exact canonical financial value. ADR-011 later
-recorded the production access-model decision; exact CPGW position normalization
-remains part of the next adapter slice.
+These checks validated a narrow stock-like response shape without treating a
+diagnostic `number` as an exact canonical financial value. ADR-011 later
+recorded the production access-model decision. The production CPGW adapter now
+parses JSON numeric tokens losslessly, converts supported fields to project
+exact decimals, and fails closed for unsupported categories or malformed data.
 
 ### Step 7 outcome
 

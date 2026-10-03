@@ -225,7 +225,26 @@ position reconciliation is idempotent. The checked local defaults are
 development-only credentials. Override `DATABASE_URL` outside local
 development.
 
-### Local IBKR Flex flow
+### Local IBKR CPGW and Flex flow
+
+For the primary fresh-data path, start Client Portal Gateway, sign in through
+its IBKR-hosted browser page, and run:
+
+```bash
+npm run portfolio:sync-ibkr-cpgw -- '<exact-auth0-user-id>'
+npm run dev:ibkr
+```
+
+The CPGW command discovers the signed-in account, reads the uncached positions
+resource, preserves the original JSON decimal tokens before exact-decimal
+normalization, and reconciles the result into PostgreSQL. If the Gateway is
+unavailable, rejects the positions resource, or returns malformed/unsupported
+position data, synchronization records a failed refresh and retains the last
+valid positions. Set
+`IBKR_CPGW_ACCOUNT_ID` when the Gateway exposes more than one account.
+
+The CPGW portfolio timestamp identifies the provider's portfolio request; it is
+not presented as the age of the underlying market quote.
 
 After completing the secret-safe Flex setup described in
 [`docs/integrations/ibkr-paper-account-validation.md`](docs/integrations/ibkr-paper-account-validation.md),
@@ -237,13 +256,15 @@ npm run dev:ibkr
 ```
 
 Synchronization is manual during Step 8. Run
+`npm run portfolio:sync-ibkr-cpgw -- '<exact-auth0-user-id>'` while the local
+Gateway session is ready, or
 `npm run portfolio:sync-ibkr-flex -- '<exact-auth0-user-id>'` only when you want
 to retrieve and persist a new Flex report. Use the same Auth0 subject established
 during the local authentication setup. Restarting the application or reloading
 the browser does not require another synchronization; `npm run dev:ibkr` serves
 the latest state already stored in PostgreSQL.
 
-The synchronization retrieves the report directly from IBKR, normalizes it
+The Flex synchronization retrieves the report directly from IBKR, normalizes it
 behind the broker adapter, reconciles it into local PostgreSQL, grants the
 explicitly selected local Auth0 user access, and writes an ignored
 `.local/ibkr/web.json` containing the selected provider and account resource.
@@ -254,7 +275,24 @@ To verify the local CPGW connection status, start the provider-supplied Gateway
 from its extracted directory before running `dev:ibkr`:
 
 ```bash
-bin/run.sh root/conf.yaml
+cd /home/myros/Downloads/clientportal.gw
+./bin/run.sh root/conf.yaml
+```
+
+That is the currently discovered installation path on this development
+machine. The launcher resolves its `dist/` runtime files relative to the
+current directory, so invoking its absolute path while standing in the project
+directory is not equivalent. If the Gateway is moved, locate it again with:
+
+```bash
+find "$HOME" -type f -path '*/clientportal.gw/bin/run.sh' 2>/dev/null
+```
+
+Keep the Gateway terminal running. In another terminal, verify that it is
+listening before synchronizing:
+
+```bash
+curl -k https://127.0.0.1:5000/v1/api/iserver/auth/status
 ```
 
 Open `https://localhost:5000`, accept the certificate warning only for that

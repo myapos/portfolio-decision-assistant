@@ -51,7 +51,7 @@ const app = buildApp({
         : { baseUrl: process.env.IBKR_CPGW_BASE_URL }),
     }),
   ),
-  ibkrPortfolioProviders: new Set(['ibkr-flex']),
+  ibkrPortfolioProviders: new Set(['ibkr-cpgw', 'ibkr-flex']),
   portfolioAccountAccess,
 });
 
