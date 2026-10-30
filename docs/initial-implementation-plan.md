@@ -293,18 +293,36 @@ remains part of Step 9.
 
 ### 10. Near-real-time delivery evaluation
 
-- Establish a product requirement for update latency before adding streaming.
-- If justified, spike Server-Sent Events (SSE) with deterministic mock updates
-  after authentication and account authorization are available.
-- Prefer small authorized invalidation notifications that cause TanStack Query
-  to refetch through the generated REST client, avoiding a second full portfolio
-  data contract.
-- Evaluate reconnects, heartbeats, event coalescing, stale-state behavior, and
-  connection limits.
-- Treat upstream broker streaming and backend-to-browser SSE as separate
-  concerns. Evaluate the TWS SDK only if scheduled/Flex ingestion cannot meet
-  the demonstrated latency requirement and its gateway operations are
-  acceptable.
+Status: **complete as an evaluation; streaming deferred**. The current product
+does not have a demonstrated requirement for continuous second-level browser
+updates. During local CPGW validation, returning to the application after the
+IBKR-hosted login caused the connection state to refresh promptly. This matches
+the existing TanStack Query behavior: connection data becomes stale after 30
+seconds and is refetched when the application window regains focus. Initial
+page loading, focus refetching, and the explicit Refresh/Check connection
+actions cover the interactive workflow, while scheduled Flex synchronization
+covers the unattended delayed fallback.
+
+The current latency requirement is therefore: refresh persisted portfolio and
+connection state when the user opens or returns to the application, with an
+explicit manual refresh available. The product does not currently require an
+idle, continuously visible page to update within seconds. SSE and upstream IBKR
+streaming remain deferred until user evidence demonstrates that requirement.
+No ADR is needed because no lasting streaming architecture was adopted.
+
+- Completed: establish a product requirement for update latency before adding
+  streaming.
+- Deferred as unjustified: spike Server-Sent Events (SSE) with deterministic
+  mock updates after authentication and account authorization are available.
+- If later justified, prefer small authorized invalidation notifications that
+  cause TanStack Query to refetch through the generated REST client, avoiding a
+  second full portfolio data contract.
+- If later justified, evaluate reconnects, heartbeats, event coalescing,
+  stale-state behavior, and connection limits.
+- Continue to treat upstream broker streaming and backend-to-browser SSE as
+  separate concerns. Evaluate the TWS SDK only if scheduled/Flex ingestion
+  cannot meet the demonstrated latency requirement and its gateway operations
+  are acceptable.
 - Record an ADR before adopting a lasting streaming or gateway deployment
   architecture. This milestone may be deferred while aggregation proceeds if
   scheduled synchronization meets product needs.

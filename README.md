@@ -45,6 +45,25 @@ New environments still need the one-time configuration described in
 
 The project is also a Staff-level engineering learning environment. Architectural choices should be evidence-driven, incremental, and documented when their trade-offs are significant.
 
+## Implementation roadmap
+
+| Step | Milestone                           | Status   | Summary                                                                            |
+| ---: | ----------------------------------- | -------- | ---------------------------------------------------------------------------------- |
+|    1 | Workspace foundation                | Complete | Monorepo, TypeScript tooling, tests, linting, and builds                           |
+|    2 | Canonical positions and mock broker | Complete | Exact decimals, missing-value semantics, provenance, and deterministic broker data |
+|    3 | Portfolio synchronization           | Complete | Idempotent reconciliation, PostgreSQL persistence, and failure preservation        |
+|    4 | Read API and contract               | Complete | Fastify routes and generated OpenAPI contract                                      |
+|    5 | Generated client and portfolio view | Complete | Orval client, TanStack Query, and accessible React states                          |
+|    6 | Authentication and authorization    | Complete | Auth0, 2FA verification, internal identities, and account ownership                |
+|    7 | IBKR paper-account validation       | Complete | CPGW and Flex behavior validated against a paper account                           |
+|    8 | IBKR ingestion decision             | Complete | CPGW selected for fresh reads and Flex for delayed fallback                        |
+|    9 | First real broker integration       | Complete | Encrypted credentials, lifecycle audit, and scheduled Flex synchronization         |
+|   10 | Near-real-time delivery evaluation  | Complete | Current refetch behavior meets the need; SSE is deferred                           |
+|   11 | Second broker and aggregation proof | Next     | Add another provider and validate genuine cross-broker aggregation                 |
+
+See the [initial implementation plan](docs/initial-implementation-plan.md) for
+the detailed scope, evidence, and acceptance criteria for each step.
+
 ## Architecture
 
 The system is a modular monolith with separately deployable frontend and backend applications in one repository:
