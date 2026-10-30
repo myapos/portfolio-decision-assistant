@@ -60,6 +60,13 @@ The project is also a Staff-level engineering learning environment. Architectura
 |    9 | First real broker integration       | Complete | Encrypted credentials, lifecycle audit, and scheduled Flex synchronization         |
 |   10 | Near-real-time delivery evaluation  | Complete | Current refetch behavior meets the need; SSE is deferred                           |
 |   11 | Second broker and aggregation proof | Next     | Add another provider and validate genuine cross-broker aggregation                 |
+|   12 | Portfolio valuation and FX policy   | Planned  | Define trustworthy cross-currency valuation before showing totals                  |
+|   13 | Account balances and cash           | Planned  | Add independently fresh cash and balance resources                                 |
+|   14 | Target allocation and drift         | Planned  | Compare application-owned targets with current allocation                          |
+|   15 | Contribution recommendations        | Planned  | Explain how hypothetical new money could reduce allocation drift                   |
+|   16 | Read-only rebalancing guidance      | Planned  | Produce explainable suggestions without executing trades                           |
+|   17 | Transactions and performance        | Planned  | Add cash flows, coherent snapshots, and documented return calculations             |
+|   18 | Alerts and explainable insights     | Planned  | Add deterministic rules with visible evidence and limitations                      |
 
 See the [initial implementation plan](docs/initial-implementation-plan.md) for
 the detailed scope, evidence, and acceptance criteria for each step.

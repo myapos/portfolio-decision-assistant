@@ -348,6 +348,92 @@ is complete. Supporting one broker behind a broker-agnostic interface proves an
 architecture boundary; supporting at least two providers in one coherent user
 portfolio proves aggregation behavior.
 
+### 12. Portfolio valuation and currency policy
+
+- Select an application reporting currency and define how it is configured per
+  user or portfolio before calculating aggregated totals.
+- Define price, FX-rate, valuation-time, freshness, and provenance policies.
+  Never sum unlike currencies or silently substitute a missing rate with one.
+- Preserve exact-decimal behavior through conversion and make display rounding
+  separate from calculation precision.
+- Expose position-only valuation explicitly until cash and balance coverage is
+  available; do not label an incomplete subtotal as total account value.
+- Add tests for unavailable rates, stale inputs, mixed observation times, and
+  deterministic conversion.
+
+### 13. Account balances and cash
+
+- Add canonical balance and cash capabilities only for semantics validated
+  against both supported providers.
+- Synchronize balances independently from positions so one resource failure
+  retains the other's last valid state and freshness.
+- Preserve currency, source, as-of time, and unavailable-value meaning; never
+  infer absent cash as zero.
+- Extend portfolio valuation to include supported, sufficiently fresh cash and
+  clearly disclose accounts with incomplete totals.
+
+### 14. Target allocation and drift
+
+- Add application-owned target allocations independently of broker-owned
+  holdings.
+- Define the classification source for asset class, geography, sector, and
+  strategy, including explicit user overrides where needed.
+- Calculate current allocation and drift with exact decimals and explicit
+  rounding rules.
+- Surface concentration, missing-classification, stale-valuation, and
+  unavailable-data limitations rather than hiding them in a percentage.
+
+### 15. Contribution recommendations
+
+- Accept an application-owned hypothetical contribution amount without
+  initiating broker transfers or orders.
+- Recommend how new money could reduce allocation drift under explicit
+  constraints such as eligible accounts, currencies, minimum amounts, and
+  unavailable instruments.
+- Keep the algorithm deterministic and return an explanation of the inputs,
+  constraints, and trade-offs behind each suggestion.
+- Distinguish educational decision support from execution instructions and
+  retain the read-only broker boundary.
+
+### 16. Read-only rebalancing guidance
+
+- Produce hypothetical buy/sell guidance against target allocations without
+  placing or preparing executable broker orders.
+- Model fees, taxes, lot constraints, and liquidity only when reliable inputs
+  exist; otherwise mark their impact unavailable instead of assuming zero.
+- Make thresholds and constraints explicit and test that equivalent portfolio
+  state produces equivalent guidance.
+- Explain why each proposed change reduces drift and which limitations could
+  materially change the result.
+
+### 17. Transactions, snapshots, and performance
+
+- Add broker transaction, dividend, fee, deposit, and withdrawal capabilities
+  incrementally based on validated provider support.
+- Create immutable historical snapshots only when ADR-008's coherent valuation
+  input requirements are satisfied.
+- Select and document return methodologies before presenting performance,
+  including treatment of external cash flows, fees, dividends, and FX.
+- Keep broker corrections explicit and retain the provenance and effective time
+  of every historical input.
+
+### 18. Alerts and explainable insights
+
+- Begin with deterministic application-owned rules for allocation drift,
+  concentration, stale data, synchronization failure, and other demonstrated
+  user needs.
+- Make alert evaluation idempotent and prevent duplicate notifications without
+  introducing a queue or generic event bus prematurely.
+- Explain the evidence and threshold behind every insight, including missing or
+  stale inputs that limit confidence.
+- Add delivery channels only after the in-application alert model and user
+  preferences are proven useful.
+
+Steps 12–18 turn the validated aggregation foundation into the intended
+decision-support product. They remain read-only: trading, money movement, and
+automatic order execution require a separate security and architecture
+decision.
+
 ## Verification
 
 The slice is complete when:
