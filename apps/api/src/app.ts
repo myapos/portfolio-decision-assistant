@@ -4,6 +4,12 @@ import Fastify, { type FastifyInstance } from 'fastify';
 
 import { brokerConnectionRoutes } from '#modules/brokers/api/broker-connection-routes';
 import type { GetBrokerConnectionStatus } from '#modules/brokers/public';
+import type {
+  DisconnectIbkrFlexCredential,
+  GetIbkrFlexCredentialStatus,
+  RegisterIbkrFlexCredentials,
+} from '#modules/brokers/public';
+import { BrokerCredentialLifecycleUnavailableError } from '#modules/brokers/public';
 import {
   AuthenticationError,
   IdentityProviderUnavailableError,
@@ -22,6 +28,18 @@ export interface BuildAppOptions {
   readonly ibkrPortfolioProviders?: ReadonlySet<string>;
   readonly getPortfolioPositions: GetPortfolioPositions;
   readonly portfolioAccountAccess: PortfolioAccountAccess;
+  readonly registerIbkrFlexCredentials?: Pick<
+    RegisterIbkrFlexCredentials,
+    'execute'
+  >;
+  readonly disconnectIbkrFlexCredential?: Pick<
+    DisconnectIbkrFlexCredential,
+    'execute'
+  >;
+  readonly getIbkrFlexCredentialStatus?: Pick<
+    GetIbkrFlexCredentialStatus,
+    'execute'
+  >;
 }
 
 export function buildApp(options: BuildAppOptions): FastifyInstance {
@@ -78,6 +96,17 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     getBrokerConnectionStatus: options.getBrokerConnectionStatus,
     ibkrPortfolioProviders: options.ibkrPortfolioProviders ?? new Set<string>(),
     portfolioAccountAccess: options.portfolioAccountAccess,
+    ...(options.registerIbkrFlexCredentials === undefined
+      ? {}
+      : { registerIbkrFlexCredentials: options.registerIbkrFlexCredentials }),
+    ...(options.disconnectIbkrFlexCredential === undefined
+      ? {}
+      : { disconnectIbkrFlexCredential: options.disconnectIbkrFlexCredential }),
+    ...(options.getIbkrFlexCredentialStatus === undefined
+      ? {}
+      : {
+          getIbkrFlexCredentialStatus: options.getIbkrFlexCredentialStatus,
+        }),
   });
 
   app.setErrorHandler((error, _request, reply) => {
@@ -100,6 +129,13 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
         statusCode: 503,
         error: 'Service Unavailable',
         message: 'Authentication service unavailable',
+      });
+    }
+    if (error instanceof BrokerCredentialLifecycleUnavailableError) {
+      return reply.status(503).send({
+        statusCode: 503,
+        error: 'Service Unavailable',
+        message: 'Broker credential service unavailable',
       });
     }
     if (typeof error === 'object' && error !== null && 'validation' in error) {

@@ -17,6 +17,10 @@ export default defineConfig({
         find: /^#shared\/(.*)$/,
         replacement: `${fileURLToPath(new URL('./src/shared', import.meta.url))}/$1.ts`,
       },
+      {
+        find: /^#workflows\/(.*)$/,
+        replacement: `${fileURLToPath(new URL('./src/workflows', import.meta.url))}/$1.ts`,
+      },
     ],
     conditions: ['source'],
   },

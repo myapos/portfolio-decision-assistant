@@ -1,0 +1,37 @@
+import {
+  PortfolioAccountOwnershipConflictError,
+  type PortfolioAccountOwnership,
+} from '#modules/portfolio/application/ports/portfolio-account-ownership';
+import type { PrismaClient } from '#shared/infrastructure/prisma/generated/client';
+
+export class PrismaPortfolioAccountOwnership implements PortfolioAccountOwnership {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async assign(
+    userId: string,
+    provider: string,
+    providerAccountId: string,
+  ): Promise<void> {
+    const ownership = await this.prisma.portfolioAccountOwnership.upsert({
+      where: { provider_providerAccountId: { provider, providerAccountId } },
+      create: { userId, provider, providerAccountId },
+      update: {},
+      select: { userId: true },
+    });
+    if (ownership.userId !== userId) {
+      throw new PortfolioAccountOwnershipConflictError();
+    }
+  }
+
+  async listOwnedAccountIds(
+    userId: string,
+    provider: string,
+  ): Promise<readonly string[]> {
+    const ownerships = await this.prisma.portfolioAccountOwnership.findMany({
+      where: { userId, provider },
+      select: { providerAccountId: true },
+      orderBy: { providerAccountId: 'asc' },
+    });
+    return ownerships.map(({ providerAccountId }) => providerAccountId);
+  }
+}

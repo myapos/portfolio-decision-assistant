@@ -15,6 +15,10 @@
     "#shared/*": {
       "source": "./src/shared/*.ts",
       "default": "./dist/shared/*.js"
+    },
+    "#workflows/*": {
+      "source": "./src/workflows/*.ts",
+      "default": "./dist/workflows/*.js"
     }
   },
   "scripts": {
@@ -25,6 +29,7 @@
     "db:deploy": "prisma migrate deploy",
     "dev": "node --conditions=source --import tsx --watch src/server.ts",
     "ibkr:flex:inspect": "node --conditions=source --import tsx scripts/inspect-ibkr-flex.ts",
+    "ibkr:flex:disconnect": "node --conditions=source --import tsx scripts/disconnect-ibkr-flex-credential.ts",
     "ibkr:flex:register": "node --conditions=source --import tsx scripts/register-ibkr-flex-credentials.ts",
     "openapi:check": "node --conditions=source --import tsx scripts/generate-openapi.ts --check",
     "openapi:generate": "node --conditions=source --import tsx scripts/generate-openapi.ts",

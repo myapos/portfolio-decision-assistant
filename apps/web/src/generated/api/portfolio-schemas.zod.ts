@@ -182,6 +182,29 @@ export type BrokerConnectionStatusResponse = zod.input<
 export type BrokerConnectionStatusResponseOutput = zod.output<
   typeof BrokerConnectionStatusResponse
 >;
+
+export const IbkrFlexCredentialStatusResponse = zod.object({
+  registered: zod.boolean(),
+});
+
+export type IbkrFlexCredentialStatusResponse = zod.input<
+  typeof IbkrFlexCredentialStatusResponse
+>;
+export type IbkrFlexCredentialStatusResponseOutput = zod.output<
+  typeof IbkrFlexCredentialStatusResponse
+>;
+
+export const DisconnectIbkrFlexCredentialResponse = zod.object({
+  disconnected: zod.boolean(),
+  providerRevocationRequired: zod.literal(true),
+});
+
+export type DisconnectIbkrFlexCredentialResponse = zod.input<
+  typeof DisconnectIbkrFlexCredentialResponse
+>;
+export type DisconnectIbkrFlexCredentialResponseOutput = zod.output<
+  typeof DisconnectIbkrFlexCredentialResponse
+>;
 /**
  * @summary Get current portfolio positions for a broker account
  */
@@ -212,3 +235,33 @@ export const GetIbkrConnectionStatusParams = zod.object({
 });
 
 export const GetIbkrConnectionStatusResponse = BrokerConnectionStatusResponse;
+
+/**
+ * @summary Check whether the current user registered IBKR Flex access
+ */
+export const GetIbkrFlexCredentialStatusResponse =
+  IbkrFlexCredentialStatusResponse;
+
+/**
+ * @summary Register or replace the current user IBKR Flex credential
+ */
+
+export const registerIbkrFlexCredentialBodyTokenRegExp = new RegExp('^\\d+$');
+
+export const registerIbkrFlexCredentialBodyQueryIdRegExp = new RegExp('^\\d+$');
+
+export const RegisterIbkrFlexCredentialBody = zod.object({
+  token: zod.string().min(1).regex(registerIbkrFlexCredentialBodyTokenRegExp),
+  queryId: zod
+    .string()
+    .min(1)
+    .regex(registerIbkrFlexCredentialBodyQueryIdRegExp),
+});
+
+export const RegisterIbkrFlexCredentialResponse = zod.void();
+
+/**
+ * @summary Disconnect the current user from IBKR Flex
+ */
+export const DisconnectIbkrFlexCredentialResponseSchema =
+  DisconnectIbkrFlexCredentialResponse;
