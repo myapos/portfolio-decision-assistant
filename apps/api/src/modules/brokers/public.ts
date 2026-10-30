@@ -5,6 +5,10 @@ export type {
   BrokerConnectionState,
 } from '#modules/brokers/application/ports/broker-connection-probe';
 export { GetBrokerConnectionStatus } from '#modules/brokers/application/get-broker-connection-status';
+export { BrokerCredentialLifecycleUnavailableError } from '#modules/brokers/application/broker-credential-lifecycle-unavailable-error';
+export { DisconnectIbkrFlexCredential } from '#modules/brokers/application/disconnect-ibkr-flex-credential';
+export { GetIbkrFlexCredentialStatus } from '#modules/brokers/application/get-ibkr-flex-credential-status';
+export { RegisterIbkrFlexCredentials } from '#modules/brokers/application/register-ibkr-flex-credentials';
 export {
   BrokerIntegrationError,
   type BrokerErrorCode,

@@ -193,8 +193,11 @@ IBKR's business and compliance onboarding.
 
 ADR-012 selects application-layer AES-256-GCM for persisted broker secrets,
 with versioned key material injected outside PostgreSQL. The initial
-provider-owned implementation registers and atomically replaces a user's IBKR
-Flex credential while keeping plaintext and encryption keys out of persistence,
-arguments, API responses, and diagnostics.
+provider-owned implementation registers, atomically replaces, and disconnects
+a user's IBKR Flex credential while keeping plaintext and encryption keys out
+of persistence, arguments, API responses, audits, and diagnostics. An opt-in
+single-process scheduler synchronizes registered owners sequentially with
+bounded canonical-error retries and overlap prevention. Cross-module scheduled
+orchestration uses public broker and portfolio contracts.
 
 The second real broker integration will be an important test of whether the canonical models, capability interfaces, normalization, and reconciliation behavior are genuinely broker-independent.

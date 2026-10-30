@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { buildApp } from '#app';
 import { GetBrokerConnectionStatus } from '#modules/brokers/public';
@@ -82,7 +82,117 @@ describe('broker connection status route', () => {
   });
 });
 
-function createApp(accountAccess: InMemoryPortfolioAccountAccess) {
+describe('IBKR Flex credential lifecycle routes', () => {
+  it('returns service unavailable when credential encryption is not configured', async () => {
+    app = createApp(new InMemoryPortfolioAccountAccess());
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/broker-connections/ibkr-flex/credential',
+      headers: { authorization: 'Bearer test-token' },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      statusCode: 503,
+      error: 'Service Unavailable',
+      message: 'Broker credential service unavailable',
+    });
+  });
+
+  it('registers a credential only for the authenticated application user', async () => {
+    const execute = vi.fn(() => Promise.resolve());
+    app = createApp(new InMemoryPortfolioAccountAccess(), {
+      registerIbkrFlexCredentials: { execute },
+    });
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/api/broker-connections/ibkr-flex/credential',
+      headers: { authorization: 'Bearer test-token' },
+      payload: { token: '123456', queryId: '7890' },
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(execute).toHaveBeenCalledWith('test-user', {
+      token: '123456',
+      queryId: '7890',
+    });
+    expect(response.body).toBe('');
+  });
+
+  it('rejects malformed credentials before the use case', async () => {
+    const execute = vi.fn(() => Promise.resolve());
+    app = createApp(new InMemoryPortfolioAccountAccess(), {
+      registerIbkrFlexCredentials: { execute },
+    });
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/api/broker-connections/ibkr-flex/credential',
+      headers: { authorization: 'Bearer test-token' },
+      payload: { token: 'not-a-token', queryId: '7890' },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('returns status without decrypting or returning the credential', async () => {
+    app = createApp(new InMemoryPortfolioAccountAccess(), {
+      getIbkrFlexCredentialStatus: {
+        execute: () => Promise.resolve({ registered: true }),
+      },
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/broker-connections/ibkr-flex/credential',
+      headers: { authorization: 'Bearer test-token' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ registered: true });
+  });
+
+  it('disconnects idempotently and requires provider revocation', async () => {
+    const execute = vi.fn(() => Promise.resolve({ disconnected: true }));
+    app = createApp(new InMemoryPortfolioAccountAccess(), {
+      disconnectIbkrFlexCredential: { execute },
+    });
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: '/api/broker-connections/ibkr-flex/credential',
+      headers: { authorization: 'Bearer test-token' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(execute).toHaveBeenCalledWith('test-user');
+    expect(response.json()).toEqual({
+      disconnected: true,
+      providerRevocationRequired: true,
+    });
+  });
+});
+
+function createApp(
+  accountAccess: InMemoryPortfolioAccountAccess,
+  lifecycle: {
+    registerIbkrFlexCredentials?: {
+      execute: (
+        userId: string,
+        input: { token: string; queryId: string },
+      ) => Promise<void>;
+    };
+    disconnectIbkrFlexCredential?: {
+      execute: (userId: string) => Promise<{ disconnected: boolean }>;
+    };
+    getIbkrFlexCredentialStatus?: {
+      execute: (userId: string) => Promise<{ registered: boolean }>;
+    };
+  } = {},
+) {
   return buildApp({
     authenticateUser: createTestAuthenticateUser(),
     getBrokerConnectionStatus: new GetBrokerConnectionStatus({
@@ -98,5 +208,6 @@ function createApp(accountAccess: InMemoryPortfolioAccountAccess) {
       accountAccess,
     ),
     portfolioAccountAccess: accountAccess,
+    ...lifecycle,
   });
 }

@@ -2,6 +2,38 @@
 
 A read-only, broker-agnostic portfolio monitoring and decision-support platform focused on portfolio analysis, allocation, rebalancing, and investment insights.
 
+## Quick run
+
+For normal development with deterministic mock portfolio data:
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Start PostgreSQL, the API, and the SPA
+npm run dev:mock
+```
+
+For an already-configured local IBKR paper account, use two terminals:
+
+```bash
+# Terminal 1: start Client Portal Gateway, then sign in at https://localhost:5000
+cd /home/myros/Downloads/clientportal.gw
+./bin/run.sh root/conf.yaml
+```
+
+```bash
+# Terminal 2: start the application and enable the delayed Flex fallback
+cd /home/myros/projects/portfolio-decision-assistant
+IBKR_FLEX_SYNC_INTERVAL_MINUTES=15 npm run dev:ibkr
+```
+
+The IBKR command runs the first scheduled Flex synchronization immediately.
+New environments still need the one-time configuration described in
+[Local development](#local-development),
+[Local IBKR CPGW and Flex flow](#local-ibkr-cpgw-and-flex-flow), and
+[Auth0 local setup](#auth0-local-setup).
+
 ## Goals
 
 - Aggregate portfolio data from multiple brokers.
@@ -177,10 +209,11 @@ reauthentication-required, disconnected, conflicting, or unavailable, and the
 UI provides recovery guidance through the generated API client. A whole-share
 paper position has also traversed the Flex adapter,
 database, API, and UI with exact decimals and broker-reported provenance. Flex
-report availability lag remains an open fallback-policy concern; its report
-date is shown separately from synchronization time and is not presented as a
-live quote. Step 9 has begun with ownership-scoped, AES-256-GCM encrypted Flex
-credential registration for the unattended fallback.
+report availability lag remains visible: its report date is shown separately
+from synchronization time and is not presented as a live quote. Step 9 is
+complete with ownership-scoped AES-256-GCM credential lifecycle, non-secret
+audit events, authenticated registration and disconnection, and opt-in
+unattended Flex synchronization with bounded retries.
 
 ## Local development
 
@@ -235,6 +268,37 @@ its IBKR-hosted browser page, and run:
 npm run portfolio:sync-ibkr-cpgw -- '<exact-auth0-user-id>'
 npm run dev:ibkr
 ```
+
+Enable unattended delayed-fallback synchronization by setting an interval of
+at least 15 minutes before starting the API:
+
+```dotenv
+IBKR_FLEX_SYNC_INTERVAL_MINUTES=60
+```
+
+The scheduler runs once after API startup and then at the configured interval.
+It processes registered owners sequentially, prevents overlap, and makes at
+most three attempts for canonical retryable broker failures. Non-retryable
+failures preserve the last valid positions and update resource freshness. Flex
+remains the explicitly labeled delayed fallback; this does not contact or
+silently replace the fresh CPGW path.
+
+Scheduled diagnostics contain aggregate owner, success, and failure counts
+only. Registration, replacement, disconnection, and provider authentication
+failure create non-secret audit events. The authenticated credential lifecycle
+API at `/api/broker-connections/ibkr-flex/credential` never returns a stored
+credential.
+
+Local paper-account operators may disconnect with:
+
+```bash
+npm run ibkr:flex:disconnect -- '<exact-auth0-user-id>'
+```
+
+Disconnection is idempotent and stops future Flex synchronization while
+preserving the last valid portfolio state. It removes only the application's
+encrypted copy; delete or regenerate the token in IBKR Client Portal to revoke
+it at the provider.
 
 The CPGW command discovers the signed-in account, reads the uncached positions
 resource, preserves the original JSON decimal tokens before exact-decimal
@@ -341,7 +405,9 @@ portfolio providers can use this account-authorized status route.
 
 The portfolio page's **Refresh** and **Try again** buttons refetch that persisted
 state from the Fastify API. They do not contact IBKR or generate a new Flex
-report. Automated scheduled broker synchronization is deferred to Step 9.
+report. Automated Flex synchronization is enabled only when
+`IBKR_FLEX_SYNC_INTERVAL_MINUTES` is configured; these buttons never initiate
+broker ingestion directly.
 
 The adapter accepts empty reports and the empirically validated stock-like
 summary position shape. It rejects unsupported categories and malformed rows

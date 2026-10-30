@@ -24,6 +24,15 @@ model IbkrFlexCredential {
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+model IbkrFlexCredentialAuditEvent {
+  id         String   @id @default(cuid())
+  userId     String
+  action     String
+  occurredAt DateTime @default(now())
+
+  @@index([userId, occurredAt])
+}
+
 model ExternalIdentity {
   id              String   @id @default(cuid())
   provider        String

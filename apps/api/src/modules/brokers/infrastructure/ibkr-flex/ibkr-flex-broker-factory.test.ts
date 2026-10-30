@@ -14,7 +14,7 @@ describe('IbkrFlexBrokerFactory', () => {
     const createBroker = vi.fn(() => broker);
 
     const result = await new IbkrFlexBrokerFactory(
-      { load, replace: () => Promise.resolve() },
+      vault({ load }),
       createBroker,
     ).forUser('user-1');
 
@@ -25,13 +25,7 @@ describe('IbkrFlexBrokerFactory', () => {
 
   it('fails safely when the user has no registered credential', async () => {
     const createBroker = vi.fn();
-    const factory = new IbkrFlexBrokerFactory(
-      {
-        load: () => Promise.resolve(null),
-        replace: () => Promise.resolve(),
-      },
-      createBroker,
-    );
+    const factory = new IbkrFlexBrokerFactory(vault(), createBroker);
 
     await expect(factory.forUser('user-1')).rejects.toThrow(
       'No IBKR Flex credential is registered for this user.',
@@ -39,3 +33,17 @@ describe('IbkrFlexBrokerFactory', () => {
     expect(createBroker).not.toHaveBeenCalled();
   });
 });
+
+function vault(
+  overrides: Partial<IbkrFlexCredentialVault> = {},
+): IbkrFlexCredentialVault {
+  return {
+    replace: () => Promise.resolve(),
+    load: () => Promise.resolve(null),
+    has: () => Promise.resolve(false),
+    disconnect: () => Promise.resolve(false),
+    listOwnerUserIds: () => Promise.resolve([]),
+    recordAuthenticationFailure: () => Promise.resolve(),
+    ...overrides,
+  };
+}

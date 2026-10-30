@@ -9,6 +9,10 @@ describe('RegisterIbkrFlexCredentials', () => {
     const register = new RegisterIbkrFlexCredentials({
       replace,
       load: () => Promise.resolve(null),
+      has: () => Promise.resolve(false),
+      disconnect: () => Promise.resolve(false),
+      listOwnerUserIds: () => Promise.resolve([]),
+      recordAuthenticationFailure: () => Promise.resolve(),
     });
 
     await register.execute('user-1', { token: '123456', queryId: '7890' });
@@ -30,6 +34,10 @@ describe('RegisterIbkrFlexCredentials', () => {
       const register = new RegisterIbkrFlexCredentials({
         replace,
         load: () => Promise.resolve(null),
+        has: () => Promise.resolve(false),
+        disconnect: () => Promise.resolve(false),
+        listOwnerUserIds: () => Promise.resolve([]),
+        recordAuthenticationFailure: () => Promise.resolve(),
       });
 
       await expect(register.execute('user-1', input)).rejects.toThrow(message);

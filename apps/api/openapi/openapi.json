@@ -252,6 +252,21 @@
           },
           "checkedAt": { "format": "date-time", "type": "string" }
         }
+      },
+      "IbkrFlexCredentialStatusResponse": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["registered"],
+        "properties": { "registered": { "type": "boolean" } }
+      },
+      "DisconnectIbkrFlexCredentialResponse": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["disconnected", "providerRevocationRequired"],
+        "properties": {
+          "disconnected": { "type": "boolean" },
+          "providerRevocationRequired": { "type": "boolean", "enum": [true] }
+        }
       }
     }
   },
@@ -383,6 +398,200 @@
                   "properties": {
                     "statusCode": { "type": "number", "enum": [403] },
                     "error": { "type": "string", "enum": ["Forbidden"] },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["statusCode", "error", "message"],
+                  "properties": {
+                    "statusCode": { "type": "number", "enum": [503] },
+                    "error": {
+                      "type": "string",
+                      "enum": ["Service Unavailable"]
+                    },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/broker-connections/ibkr-flex/credential": {
+      "get": {
+        "operationId": "getIbkrFlexCredentialStatus",
+        "summary": "Check whether the current user registered IBKR Flex access",
+        "tags": ["Broker connections"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IbkrFlexCredentialStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["statusCode", "error", "message"],
+                  "properties": {
+                    "statusCode": { "type": "number", "enum": [401] },
+                    "error": { "type": "string", "enum": ["Unauthorized"] },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["statusCode", "error", "message"],
+                  "properties": {
+                    "statusCode": { "type": "number", "enum": [503] },
+                    "error": {
+                      "type": "string",
+                      "enum": ["Service Unavailable"]
+                    },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "registerIbkrFlexCredential",
+        "summary": "Register or replace the current user IBKR Flex credential",
+        "tags": ["Broker connections"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": ["token", "queryId"],
+                "properties": {
+                  "token": {
+                    "pattern": "^\\d+$",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "queryId": {
+                    "pattern": "^\\d+$",
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "204": { "description": "Default Response" },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["statusCode", "error", "message"],
+                  "properties": {
+                    "statusCode": { "type": "number", "enum": [401] },
+                    "error": { "type": "string", "enum": ["Unauthorized"] },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["statusCode", "error", "message"],
+                  "properties": {
+                    "statusCode": { "type": "number", "enum": [503] },
+                    "error": {
+                      "type": "string",
+                      "enum": ["Service Unavailable"]
+                    },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "disconnectIbkrFlexCredential",
+        "summary": "Disconnect the current user from IBKR Flex",
+        "tags": ["Broker connections"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisconnectIbkrFlexCredentialResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["statusCode", "error", "message"],
+                  "properties": {
+                    "statusCode": { "type": "number", "enum": [401] },
+                    "error": { "type": "string", "enum": ["Unauthorized"] },
                     "message": { "type": "string" }
                   }
                 }

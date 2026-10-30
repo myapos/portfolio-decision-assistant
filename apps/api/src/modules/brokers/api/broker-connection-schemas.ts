@@ -15,3 +15,16 @@ export const brokerConnectionStatusResponseSchema = Type.Object(
   },
   { $id: 'BrokerConnectionStatusResponse', additionalProperties: false },
 );
+
+export const ibkrFlexCredentialStatusResponseSchema = Type.Object(
+  { registered: Type.Boolean() },
+  { $id: 'IbkrFlexCredentialStatusResponse', additionalProperties: false },
+);
+
+export const disconnectIbkrFlexCredentialResponseSchema = Type.Object(
+  {
+    disconnected: Type.Boolean(),
+    providerRevocationRequired: Type.Literal(true),
+  },
+  { $id: 'DisconnectIbkrFlexCredentialResponse', additionalProperties: false },
+);

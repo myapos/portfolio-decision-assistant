@@ -4,15 +4,18 @@
  * Portfolio Decision Assistant API
  * OpenAPI spec version: 0.0.0
  */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query';
@@ -23,10 +26,20 @@ import type {
   AuthenticationServiceUnavailable,
   AuthorizationError,
   BrokerConnectionStatusResponse,
+  DisconnectIbkrFlexCredential401,
+  DisconnectIbkrFlexCredential503,
+  DisconnectIbkrFlexCredentialResponse,
   GetIbkrConnectionStatus401,
   GetIbkrConnectionStatus403,
   GetIbkrConnectionStatus503,
+  GetIbkrFlexCredentialStatus401,
+  GetIbkrFlexCredentialStatus503,
+  IbkrFlexCredentialStatusResponse,
   PortfolioPositionsResponse,
+  RegisterIbkrFlexCredential400,
+  RegisterIbkrFlexCredential401,
+  RegisterIbkrFlexCredential503,
+  RegisterIbkrFlexCredentialBody,
 } from './models';
 
 type AwaitedInput<T> = PromiseLike<T> | T;
@@ -588,3 +601,493 @@ export function useGetIbkrConnectionStatus<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export type getIbkrFlexCredentialStatusResponse200 = {
+  data: IbkrFlexCredentialStatusResponse;
+  status: 200;
+};
+
+export type getIbkrFlexCredentialStatusResponse401 = {
+  data: GetIbkrFlexCredentialStatus401;
+  status: 401;
+};
+
+export type getIbkrFlexCredentialStatusResponse503 = {
+  data: GetIbkrFlexCredentialStatus503;
+  status: 503;
+};
+
+export type getIbkrFlexCredentialStatusResponseSuccess =
+  getIbkrFlexCredentialStatusResponse200 & {
+    headers: Headers;
+  };
+export type getIbkrFlexCredentialStatusResponseError = (
+  | getIbkrFlexCredentialStatusResponse401
+  | getIbkrFlexCredentialStatusResponse503
+) & {
+  headers: Headers;
+};
+
+export type getIbkrFlexCredentialStatusResponse =
+  | getIbkrFlexCredentialStatusResponseSuccess
+  | getIbkrFlexCredentialStatusResponseError;
+
+export const getGetIbkrFlexCredentialStatusUrl = () => {
+  return `/api/broker-connections/ibkr-flex/credential`;
+};
+
+/**
+ * @summary Check whether the current user registered IBKR Flex access
+ */
+export const getIbkrFlexCredentialStatus = async (
+  options?: RequestInit,
+): Promise<getIbkrFlexCredentialStatusResponse> => {
+  const res = await fetch(getGetIbkrFlexCredentialStatusUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getIbkrFlexCredentialStatusResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getIbkrFlexCredentialStatusResponse;
+};
+
+export const getGetIbkrFlexCredentialStatusQueryKey = () => {
+  return [`/api/broker-connections/ibkr-flex/credential`] as const;
+};
+
+export const getGetIbkrFlexCredentialStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+  TError = GetIbkrFlexCredentialStatus401 | GetIbkrFlexCredentialStatus503,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+      TError,
+      TData
+    >
+  >;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetIbkrFlexCredentialStatusQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>
+  > = ({ signal }) => getIbkrFlexCredentialStatus({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetIbkrFlexCredentialStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>
+>;
+export type GetIbkrFlexCredentialStatusQueryError =
+  GetIbkrFlexCredentialStatus401 | GetIbkrFlexCredentialStatus503;
+
+export function useGetIbkrFlexCredentialStatus<
+  TData = Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+  TError = GetIbkrFlexCredentialStatus401 | GetIbkrFlexCredentialStatus503,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetIbkrFlexCredentialStatus<
+  TData = Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+  TError = GetIbkrFlexCredentialStatus401 | GetIbkrFlexCredentialStatus503,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetIbkrFlexCredentialStatus<
+  TData = Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+  TError = GetIbkrFlexCredentialStatus401 | GetIbkrFlexCredentialStatus503,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Check whether the current user registered IBKR Flex access
+ */
+
+export function useGetIbkrFlexCredentialStatus<
+  TData = Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+  TError = GetIbkrFlexCredentialStatus401 | GetIbkrFlexCredentialStatus503,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getIbkrFlexCredentialStatus>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetIbkrFlexCredentialStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type registerIbkrFlexCredentialResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type registerIbkrFlexCredentialResponse400 = {
+  data: RegisterIbkrFlexCredential400;
+  status: 400;
+};
+
+export type registerIbkrFlexCredentialResponse401 = {
+  data: RegisterIbkrFlexCredential401;
+  status: 401;
+};
+
+export type registerIbkrFlexCredentialResponse503 = {
+  data: RegisterIbkrFlexCredential503;
+  status: 503;
+};
+
+export type registerIbkrFlexCredentialResponseSuccess =
+  registerIbkrFlexCredentialResponse204 & {
+    headers: Headers;
+  };
+export type registerIbkrFlexCredentialResponseError = (
+  | registerIbkrFlexCredentialResponse400
+  | registerIbkrFlexCredentialResponse401
+  | registerIbkrFlexCredentialResponse503
+) & {
+  headers: Headers;
+};
+
+export type registerIbkrFlexCredentialResponse =
+  | registerIbkrFlexCredentialResponseSuccess
+  | registerIbkrFlexCredentialResponseError;
+
+export const getRegisterIbkrFlexCredentialUrl = () => {
+  return `/api/broker-connections/ibkr-flex/credential`;
+};
+
+/**
+ * @summary Register or replace the current user IBKR Flex credential
+ */
+export const registerIbkrFlexCredential = async (
+  registerIbkrFlexCredentialBody: RegisterIbkrFlexCredentialBody,
+  options?: RequestInit,
+): Promise<registerIbkrFlexCredentialResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit['headers']>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+  const res = await fetch(getRegisterIbkrFlexCredentialUrl(), {
+    ...options,
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(registerIbkrFlexCredentialBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: registerIbkrFlexCredentialResponse['data'] = body
+    ? JSON.parse(body)
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as registerIbkrFlexCredentialResponse;
+};
+
+export const getRegisterIbkrFlexCredentialMutationOptions = <
+  TError =
+    | RegisterIbkrFlexCredential400
+    | RegisterIbkrFlexCredential401
+    | RegisterIbkrFlexCredential503,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerIbkrFlexCredential>>,
+    TError,
+    RegisterIbkrFlexCredentialMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof registerIbkrFlexCredential>>,
+  TError,
+  RegisterIbkrFlexCredentialMutationVariables,
+  TContext
+> => {
+  const mutationKey = ['registerIbkrFlexCredential'];
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof registerIbkrFlexCredential>>,
+    RegisterIbkrFlexCredentialMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return registerIbkrFlexCredential(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegisterIbkrFlexCredentialMutationResult = NonNullable<
+  Awaited<ReturnType<typeof registerIbkrFlexCredential>>
+>;
+export type RegisterIbkrFlexCredentialMutationBody =
+  RegisterIbkrFlexCredentialBody;
+export type RegisterIbkrFlexCredentialMutationError =
+  | RegisterIbkrFlexCredential400
+  | RegisterIbkrFlexCredential401
+  | RegisterIbkrFlexCredential503;
+export type RegisterIbkrFlexCredentialMutationVariables = {
+  data: RegisterIbkrFlexCredentialBody;
+};
+
+/**
+ * @summary Register or replace the current user IBKR Flex credential
+ */
+export const useRegisterIbkrFlexCredential = <
+  TError =
+    | RegisterIbkrFlexCredential400
+    | RegisterIbkrFlexCredential401
+    | RegisterIbkrFlexCredential503,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof registerIbkrFlexCredential>>,
+      TError,
+      RegisterIbkrFlexCredentialMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof registerIbkrFlexCredential>>,
+  TError,
+  RegisterIbkrFlexCredentialMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRegisterIbkrFlexCredentialMutationOptions(options),
+    queryClient,
+  );
+};
+
+export type disconnectIbkrFlexCredentialResponse200 = {
+  data: DisconnectIbkrFlexCredentialResponse;
+  status: 200;
+};
+
+export type disconnectIbkrFlexCredentialResponse401 = {
+  data: DisconnectIbkrFlexCredential401;
+  status: 401;
+};
+
+export type disconnectIbkrFlexCredentialResponse503 = {
+  data: DisconnectIbkrFlexCredential503;
+  status: 503;
+};
+
+export type disconnectIbkrFlexCredentialResponseSuccess =
+  disconnectIbkrFlexCredentialResponse200 & {
+    headers: Headers;
+  };
+export type disconnectIbkrFlexCredentialResponseError = (
+  | disconnectIbkrFlexCredentialResponse401
+  | disconnectIbkrFlexCredentialResponse503
+) & {
+  headers: Headers;
+};
+
+export type disconnectIbkrFlexCredentialResponse =
+  | disconnectIbkrFlexCredentialResponseSuccess
+  | disconnectIbkrFlexCredentialResponseError;
+
+export const getDisconnectIbkrFlexCredentialUrl = () => {
+  return `/api/broker-connections/ibkr-flex/credential`;
+};
+
+/**
+ * @summary Disconnect the current user from IBKR Flex
+ */
+export const disconnectIbkrFlexCredential = async (
+  options?: RequestInit,
+): Promise<disconnectIbkrFlexCredentialResponse> => {
+  const res = await fetch(getDisconnectIbkrFlexCredentialUrl(), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: disconnectIbkrFlexCredentialResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as disconnectIbkrFlexCredentialResponse;
+};
+
+export const getDisconnectIbkrFlexCredentialMutationOptions = <
+  TError = DisconnectIbkrFlexCredential401 | DisconnectIbkrFlexCredential503,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof disconnectIbkrFlexCredential>>,
+    TError,
+    void,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof disconnectIbkrFlexCredential>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ['disconnectIbkrFlexCredential'];
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof disconnectIbkrFlexCredential>>,
+    void
+  > = () => {
+    return disconnectIbkrFlexCredential(fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DisconnectIbkrFlexCredentialMutationResult = NonNullable<
+  Awaited<ReturnType<typeof disconnectIbkrFlexCredential>>
+>;
+
+export type DisconnectIbkrFlexCredentialMutationError =
+  DisconnectIbkrFlexCredential401 | DisconnectIbkrFlexCredential503;
+
+/**
+ * @summary Disconnect the current user from IBKR Flex
+ */
+export const useDisconnectIbkrFlexCredential = <
+  TError = DisconnectIbkrFlexCredential401 | DisconnectIbkrFlexCredential503,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof disconnectIbkrFlexCredential>>,
+      TError,
+      void,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof disconnectIbkrFlexCredential>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getDisconnectIbkrFlexCredentialMutationOptions(options),
+    queryClient,
+  );
+};

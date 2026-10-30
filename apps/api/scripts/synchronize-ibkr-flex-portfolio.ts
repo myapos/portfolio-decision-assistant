@@ -10,6 +10,7 @@ import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/p
 import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
+import { PrismaPortfolioAccountOwnership } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-ownership';
 
 const root = new URL('../../../', import.meta.url);
 const webConfigPath = fileURLToPath(new URL('.local/ibkr/web.json', root));
@@ -62,11 +63,11 @@ try {
     throw new Error(`IBKR Flex synchronization failed: ${outcome.errorCode}`);
   }
 
-  await prisma.portfolioAccountOwnership.upsert({
-    where: { provider_providerAccountId: { provider, providerAccountId } },
-    create: { userId: user.id, provider, providerAccountId },
-    update: { userId: user.id },
-  });
+  await new PrismaPortfolioAccountOwnership(prisma).assign(
+    user.id,
+    provider,
+    providerAccountId,
+  );
   await writeFile(
     webConfigPath,
     `${JSON.stringify(

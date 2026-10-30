@@ -292,8 +292,8 @@ is accepted as a command argument or written to output.
 
 The manual Flex synchronization command resolves the selected Auth0 identity,
 loads only that user's encrypted credential, and decrypts it inside the IBKR
-infrastructure boundary. Adding disconnect/audit behavior and scheduling owned
-connections are subsequent Step 9 slices.
+infrastructure boundary. Step 9 adds authenticated lifecycle operations,
+non-secret audit events, and scheduled synchronization for credential owners.
 
 This remains a manual synchronization workflow. Run the synchronization command
 with the same exact Auth0 subject used during local authentication setup whenever
@@ -313,8 +313,17 @@ while selecting the locally synchronized IBKR resource.
 
 The UI's **Refresh** and **Try again** actions only refetch the latest persisted
 state through the authenticated Fastify endpoint. They do not invoke the Flex
-client. Scheduled unattended synchronization is a Step 9 concern; until then,
-the command-line sync is the explicit broker-ingestion boundary.
+client. Set `IBKR_FLEX_SYNC_INTERVAL_MINUTES` to at least 15 to enable the Step
+9 unattended fallback; the command-line sync remains an explicit ingestion
+boundary.
+
+Credential status reveals only whether the authenticated user has registered
+access. Disconnection deletes the encrypted application copy idempotently,
+preserves the last valid portfolio state, and requires separate token
+revocation in IBKR Client Portal. Scheduled runs process owners sequentially,
+prevent overlap, retry only canonical retryable failures, and log aggregate
+counts without credentials, user IDs, account IDs, request URLs, or provider
+payloads.
 
 The empty-report adapter initially failed closed when an `OpenPosition` record
 appeared. The subsequent whole-share validation described below captured its
