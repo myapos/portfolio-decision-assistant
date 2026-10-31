@@ -59,14 +59,15 @@ The project is also a Staff-level engineering learning environment. Architectura
 |    8 | IBKR ingestion decision             | Complete | CPGW selected for fresh reads and Flex for delayed fallback                        |
 |    9 | First real broker integration       | Complete | Encrypted credentials, lifecycle audit, and scheduled Flex synchronization         |
 |   10 | Near-real-time delivery evaluation  | Complete | Current refetch behavior meets the need; SSE is deferred                           |
-|   11 | Second broker and aggregation proof | Next     | Add another provider and validate genuine cross-broker aggregation                 |
-|   12 | Portfolio valuation and FX policy   | Planned  | Define trustworthy cross-currency valuation before showing totals                  |
-|   13 | Account balances and cash           | Planned  | Add independently fresh cash and balance resources                                 |
-|   14 | Target allocation and drift         | Planned  | Compare application-owned targets with current allocation                          |
-|   15 | Contribution recommendations        | Planned  | Explain how hypothetical new money could reduce allocation drift                   |
-|   16 | Read-only rebalancing guidance      | Planned  | Produce explainable suggestions without executing trades                           |
-|   17 | Transactions and performance        | Planned  | Add cash flows, coherent snapshots, and documented return calculations             |
-|   18 | Alerts and explainable insights     | Planned  | Add deterministic rules with visible evidence and limitations                      |
+|   11 | Second broker and aggregation proof | Complete | IBKR Flex and Alpaca paper positions verified together in the multi-account view   |
+|   12 | Automated portfolio synchronization | Next     | Refresh connected brokers after login and periodically without blocking the UI     |
+|   13 | Portfolio valuation and FX policy   | Planned  | Define trustworthy cross-currency valuation before showing totals                  |
+|   14 | Account balances and cash           | Planned  | Add independently fresh cash and balance resources                                 |
+|   15 | Target allocation and drift         | Planned  | Compare application-owned targets with current allocation                          |
+|   16 | Contribution recommendations        | Planned  | Explain how hypothetical new money could reduce allocation drift                   |
+|   17 | Read-only rebalancing guidance      | Planned  | Produce explainable suggestions without executing trades                           |
+|   18 | Transactions and performance        | Planned  | Add cash flows, coherent snapshots, and documented return calculations             |
+|   19 | Alerts and explainable insights     | Planned  | Add deterministic rules with visible evidence and limitations                      |
 
 See the [initial implementation plan](docs/initial-implementation-plan.md) for
 the detailed scope, evidence, and acceptance criteria for each step.
@@ -241,6 +242,25 @@ complete with ownership-scoped AES-256-GCM credential lifecycle, non-secret
 audit events, authenticated registration and disconnection, and opt-in
 unattended Flex synchronization with bounded retries.
 
+Step 11 is complete. A standalone Saxo OpenAPI simulation account
+successfully exposed read-only accounts and balances, but Saxo support confirmed
+that stock and ETF market data in SIM requires linking a funded live Saxo
+account. The unlinked developer account is limited to Forex, so Saxo is not a
+suitable second-provider proof under the no-live-account constraint. An Alpaca
+paper-only account has now returned a populated BTC/USD position through the
+official paper positions API. The response preserves an explicit crypto asset
+class, fractional quantity, and exact financial values encoded as decimal
+strings. Account metadata, stable asset identity, authentication failure, and
+rate-limit semantics have also been validated. Alpaca paper-only is selected
+for the bounded Step 11 implementation proof; live Alpaca integration remains
+out of scope. The read-only adapter, encrypted paper-credential lifecycle,
+position synchronization, and multi-account portfolio view are implemented.
+Local acceptance verified one current Alpaca paper position alongside one
+current IBKR Flex position. IBKR CPGW was independently unavailable during its
+maintenance window; that does not invalidate the persisted cross-broker proof.
+No broker credential, account identifier, or raw response payload is stored in
+the repository.
+
 ## Local development
 
 Prerequisites:
@@ -263,7 +283,9 @@ npm run dev:mock
 
 This starts PostgreSQL, creates `.env` from `.env.example` only when needed,
 applies migrations, synchronizes the deterministic mock portfolio, and runs
-the API and web development servers together. Press `Ctrl+C` to stop both
+the API and web development servers together. Mock accounts are hidden by
+default and are exposed to the aggregate API only by this explicit mock-mode
+command. Real-broker development commands never enable them. Press `Ctrl+C` to stop both
 application servers; the PostgreSQL container remains available for later
 runs.
 
@@ -451,6 +473,40 @@ application-owned account access. It remains deliberately restricted to
 loopback interfaces until a production Auth0 tenant, 2FA policy, HTTPS, and
 deployment configuration have been verified. Do not use it with real financial
 data or expose it to a network before those controls are in place.
+
+### Local Alpaca paper flow
+
+Create the ignored credential file `.local/alpaca/paper.env` and restrict its
+permissions:
+
+```dotenv
+ALPACA_PAPER_KEY_ID=<paper-key-id>
+ALPACA_PAPER_SECRET_KEY=<paper-secret-key>
+```
+
+```bash
+chmod 600 .local/alpaca/paper.env
+npm run db:deploy --workspace @portfolio-decision-assistant/api
+npm run alpaca:paper:register -- '<exact-auth0-user-id>'
+npm run portfolio:sync-alpaca-paper -- '<exact-auth0-user-id>'
+npm run dev:ibkr
+```
+
+Registration encrypts the paper credential with the existing
+`BROKER_CREDENTIAL_KEY_BASE64` configuration. Synchronization calls only the
+Alpaca paper host with GET requests, stores canonical positions, and grants the
+selected user ownership of the synchronized account. The portfolio page lists
+Alpaca and IBKR accounts separately, including their own freshness and
+provenance. It deliberately shows no combined cross-currency total.
+
+To remove the application's encrypted credential copy:
+
+```bash
+npm run alpaca:paper:disconnect -- '<exact-auth0-user-id>'
+```
+
+This is idempotent and preserves the last valid portfolio state. Delete the API
+key in Alpaca's paper dashboard as well to revoke it at the provider.
 
 ### Auth0 local setup
 

@@ -12,6 +12,7 @@ import {
   MockBrokerAdapter,
 } from '#modules/brokers/public';
 import {
+  GetOwnedPortfolioPositions,
   GetPortfolioPositions,
   SynchronizePortfolioPositions,
 } from '#modules/portfolio/public';
@@ -26,6 +27,70 @@ afterEach(async () => {
 });
 
 describe('portfolio positions route', () => {
+  it('returns positions grouped by every account owned by the user', async () => {
+    const repository = new InMemoryPortfolioRepository();
+    await new SynchronizePortfolioPositions({
+      broker: new MockBrokerAdapter(),
+      portfolioRepository: repository,
+      now: () => new Date('2026-10-31T12:00:00.000Z'),
+    }).execute('ibkr-flex', 'MOCK-ACCOUNT-001');
+    await new SynchronizePortfolioPositions({
+      broker: new MockBrokerAdapter(),
+      portfolioRepository: repository,
+      now: () => new Date('2026-10-31T12:01:00.000Z'),
+    }).execute('alpaca-paper', 'MOCK-ACCOUNT-001');
+    const ownership = {
+      assign: () => Promise.resolve(),
+      listOwnedAccountIds: () => Promise.resolve([]),
+      listOwnedAccounts: () =>
+        Promise.resolve([
+          {
+            provider: 'alpaca-paper',
+            providerAccountId: 'MOCK-ACCOUNT-001',
+          },
+          {
+            provider: 'ibkr-flex',
+            providerAccountId: 'MOCK-ACCOUNT-001',
+          },
+        ]),
+    };
+    app = buildApp({
+      getBrokerConnectionStatus: createTestBrokerConnectionStatus(),
+      portfolioAccountAccess: new InMemoryPortfolioAccountAccess(),
+      authenticateUser: createTestAuthenticateUser(),
+      getPortfolioPositions: new GetPortfolioPositions(
+        repository,
+        new InMemoryPortfolioAccountAccess(),
+      ),
+      getOwnedPortfolioPositions: new GetOwnedPortfolioPositions(
+        repository,
+        ownership,
+      ),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/portfolio/accounts/positions',
+      headers: { authorization: 'Bearer test-token' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      accounts: [
+        {
+          provider: 'alpaca-paper',
+          positions: [{}, {}],
+          freshness: { lastSuccessfulAt: '2026-10-31T12:01:00.000Z' },
+        },
+        {
+          provider: 'ibkr-flex',
+          positions: [{}, {}],
+          freshness: { lastSuccessfulAt: '2026-10-31T12:00:00.000Z' },
+        },
+      ],
+    });
+  });
+
   it('should serialize exact values, provenance, unavailable data, and freshness', async () => {
     const repository = new InMemoryPortfolioRepository();
     const accountAccess = new InMemoryPortfolioAccountAccess();

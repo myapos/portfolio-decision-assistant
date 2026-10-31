@@ -18,6 +18,7 @@ import {
 import {
   PortfolioAccountAccessDeniedError,
   type PortfolioAccountAccess,
+  type GetOwnedPortfolioPositions,
   type GetPortfolioPositions,
 } from '#modules/portfolio/public';
 import { portfolioRoutes } from '#modules/portfolio/api/portfolio-routes';
@@ -27,6 +28,7 @@ export interface BuildAppOptions {
   readonly getBrokerConnectionStatus: GetBrokerConnectionStatus;
   readonly ibkrPortfolioProviders?: ReadonlySet<string>;
   readonly getPortfolioPositions: GetPortfolioPositions;
+  readonly getOwnedPortfolioPositions?: GetOwnedPortfolioPositions;
   readonly portfolioAccountAccess: PortfolioAccountAccess;
   readonly registerIbkrFlexCredentials?: Pick<
     RegisterIbkrFlexCredentials,
@@ -89,6 +91,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   void app.register(portfolioRoutes, {
     authenticateUser: options.authenticateUser,
     getPortfolioPositions: options.getPortfolioPositions,
+    ...(options.getOwnedPortfolioPositions === undefined
+      ? {}
+      : { getOwnedPortfolioPositions: options.getOwnedPortfolioPositions }),
   });
 
   void app.register(brokerConnectionRoutes, {

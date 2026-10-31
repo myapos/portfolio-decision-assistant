@@ -4,6 +4,7 @@ import { config as loadEnvironment } from 'dotenv';
 
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
+import { loopbackHostnames } from '#shared/infrastructure/runtime/loopback-hostnames';
 
 loadEnvironment({
   path: fileURLToPath(new URL('../../../.env', import.meta.url)),
@@ -43,7 +44,7 @@ try {
 
 function assertLocalDatabase(databaseUrl: string): void {
   const { hostname } = new URL(databaseUrl);
-  if (!['127.0.0.1', 'localhost', '::1'].includes(hostname)) {
+  if (!loopbackHostnames.includes(hostname)) {
     throw new Error(
       'Mock account access can only be granted in a local database',
     );

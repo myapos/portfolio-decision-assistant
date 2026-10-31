@@ -42,6 +42,8 @@ export * from './getIbkrFlexCredentialStatus503';
 export * from './getIbkrFlexCredentialStatus503Error';
 export * from './getIbkrFlexCredentialStatus503StatusCode';
 export * from './ibkrFlexCredentialStatusResponse';
+export * from './ownedPortfolioPositionsAccount';
+export * from './ownedPortfolioPositionsResponse';
 export * from './portfolioPosition';
 export * from './portfolioPositionSecurityType';
 export * from './portfolioPositionsResponse';

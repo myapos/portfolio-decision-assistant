@@ -3,6 +3,7 @@ import { Type } from '@sinclair/typebox';
 
 import type { AuthenticateUser } from '#modules/identity/public';
 import type { GetPortfolioPositions } from '#modules/portfolio/application/get-portfolio-positions';
+import type { GetOwnedPortfolioPositions } from '#modules/portfolio/application/get-owned-portfolio-positions';
 import type {
   PortfolioPosition,
   PortfolioValue,
@@ -11,6 +12,7 @@ import {
   portfolioApiSchemas,
   portfolioPositionsParamsSchema,
   portfolioPositionsResponseSchema,
+  ownedPortfolioPositionsResponseSchema,
   validationErrorResponseSchema,
   authenticationErrorResponseSchema,
   authorizationErrorResponseSchema,
@@ -21,6 +23,7 @@ import type { ExactDecimal } from '#shared/domain/exact-decimal';
 export interface PortfolioRoutesOptions {
   readonly authenticateUser: AuthenticateUser;
   readonly getPortfolioPositions: GetPortfolioPositions;
+  readonly getOwnedPortfolioPositions?: GetOwnedPortfolioPositions;
 }
 
 export const portfolioRoutes: FastifyPluginAsyncTypebox<
@@ -28,6 +31,41 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
 > = async (app, options) => {
   for (const schema of portfolioApiSchemas) {
     app.addSchema(schema);
+  }
+
+  if (options.getOwnedPortfolioPositions !== undefined) {
+    app.get(
+      '/api/portfolio/accounts/positions',
+      {
+        schema: {
+          operationId: 'getOwnedPortfolioPositions',
+          tags: ['Portfolio'],
+          summary: 'Get current positions across owned broker accounts',
+          response: {
+            200: Type.Ref(ownedPortfolioPositionsResponseSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        const accounts = await options.getOwnedPortfolioPositions?.execute(
+          user.id,
+        );
+        return {
+          accounts: (accounts ?? []).map((account) => ({
+            provider: account.provider,
+            providerAccountId: account.providerAccountId,
+            positions: account.positions.map(toResponsePosition),
+            freshness: account.freshness,
+          })),
+        };
+      },
+    );
   }
 
   app.get(

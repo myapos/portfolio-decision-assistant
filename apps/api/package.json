@@ -24,6 +24,8 @@
   "scripts": {
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "auth:grant-mock": "node --conditions=source --import tsx scripts/grant-mock-account-access.ts",
+    "alpaca:paper:disconnect": "node --conditions=source --import tsx scripts/disconnect-alpaca-paper-credential.ts",
+    "alpaca:paper:register": "node --conditions=source --import tsx scripts/register-alpaca-paper-credentials.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
@@ -34,6 +36,7 @@
     "openapi:check": "node --conditions=source --import tsx scripts/generate-openapi.ts --check",
     "openapi:generate": "node --conditions=source --import tsx scripts/generate-openapi.ts",
     "portfolio:sync-mock": "node --conditions=source --import tsx scripts/synchronize-mock-portfolio.ts",
+    "portfolio:sync-alpaca-paper": "node --conditions=source --import tsx scripts/synchronize-alpaca-paper-portfolio.ts",
     "portfolio:sync-ibkr-flex": "node --conditions=source --import tsx scripts/synchronize-ibkr-flex-portfolio.ts",
     "portfolio:sync-ibkr-cpgw": "node --conditions=source --import tsx scripts/synchronize-ibkr-cpgw-portfolio.ts",
     "start": "node dist/server.js",

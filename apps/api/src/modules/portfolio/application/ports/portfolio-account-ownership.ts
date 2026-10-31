@@ -8,6 +8,12 @@ export interface PortfolioAccountOwnership {
     userId: string,
     provider: string,
   ): Promise<readonly string[]>;
+  listOwnedAccounts(userId: string): Promise<readonly OwnedPortfolioAccount[]>;
+}
+
+export interface OwnedPortfolioAccount {
+  readonly provider: string;
+  readonly providerAccountId: string;
 }
 
 export class PortfolioAccountOwnershipConflictError extends Error {

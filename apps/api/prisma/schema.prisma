@@ -4,12 +4,34 @@ generator client {
 }
 
 model User {
-  id                 String                      @id @default(cuid())
-  createdAt          DateTime                    @default(now())
-  updatedAt          DateTime                    @updatedAt
-  externalIdentities ExternalIdentity[]
-  accountOwnerships  PortfolioAccountOwnership[]
-  ibkrFlexCredential IbkrFlexCredential?
+  id                    String                      @id @default(cuid())
+  createdAt             DateTime                    @default(now())
+  updatedAt             DateTime                    @updatedAt
+  externalIdentities    ExternalIdentity[]
+  accountOwnerships     PortfolioAccountOwnership[]
+  ibkrFlexCredential    IbkrFlexCredential?
+  alpacaPaperCredential AlpacaPaperCredential?
+}
+
+model AlpacaPaperCredential {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  ciphertext        Bytes
+  nonce             Bytes
+  authenticationTag Bytes
+  keyVersion        String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AlpacaPaperCredentialAuditEvent {
+  id         String   @id @default(cuid())
+  userId     String
+  action     String
+  occurredAt DateTime @default(now())
+
+  @@index([userId, occurredAt])
 }
 
 model IbkrFlexCredential {

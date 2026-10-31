@@ -17,4 +17,14 @@ export VITE_PORTFOLIO_PROVIDER="${portfolio_config[0]}"
 export VITE_PORTFOLIO_ACCOUNT_ID="${portfolio_config[1]}"
 export VITE_BROKER_CONNECTION_PROVIDER="${portfolio_config[2]}"
 
-bash scripts/dev-mock.sh
+docker compose up -d postgres
+
+if [[ ! -f .env ]]; then
+  cp .env.example .env
+  echo 'Created .env from .env.example.'
+else
+  echo 'Using the existing .env file.'
+fi
+
+npm run db:deploy --workspace @portfolio-decision-assistant/api
+bash scripts/dev-app.sh

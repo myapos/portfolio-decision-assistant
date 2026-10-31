@@ -1,8 +1,13 @@
 export type { PortfolioAccountAccess } from '#modules/portfolio/application/ports/portfolio-account-access';
 export {
   PortfolioAccountOwnershipConflictError,
+  type OwnedPortfolioAccount,
   type PortfolioAccountOwnership,
 } from '#modules/portfolio/application/ports/portfolio-account-ownership';
+export {
+  GetOwnedPortfolioPositions,
+  type OwnedPortfolioPositionsAccount,
+} from '#modules/portfolio/application/get-owned-portfolio-positions';
 export type {
   FailedPositionsRefresh,
   PortfolioPositionsState,

@@ -329,6 +329,101 @@ No ADR is needed because no lasting streaming architecture was adopted.
 
 ### 11. Second broker integration and aggregation proof
 
+Status: **complete**. Alpaca paper-only is selected for the bounded Step 11
+aggregation proof. This decision does not select or authorize a live Alpaca
+integration.
+
+Discovery recorded on 2026-10-30:
+
+- Trading 212 has an official positions API, paper environment, permission-scoped
+  read-only keys, and IP restrictions. Its paper API nevertheless requires a
+  fully registered brokerage profile with identity and tax verification. It
+  remains technically feasible but was not chosen for this discovery because
+  opening another regulated brokerage profile solely for development was not
+  justified.
+- DEGIRO explicitly provides no supported retail API and disallows unofficial
+  wrappers or custom scripts that connect to an account. File import was
+  considered and rejected as a product experience, so DEGIRO is not a Step 11
+  automatic-integration candidate unless the provider introduces a supported
+  API.
+- A free Saxo OpenAPI simulation account was created without live brokerage
+  onboarding or funding. A 24-hour SIM token successfully called
+  `GET /port/v1/accounts/me` and `GET /port/v1/balances/me`; the simulated
+  account currency is EUR and `OpenPositionsCount` was zero.
+- SaxoTraderGO SIM exposes Stocks and ETFs in its product-selection UI and can
+  discover the EUR-listed VUAA instrument. A one-share virtual limit order was
+  rejected because the trial account had no commission configuration for that
+  instrument.
+- Saxo OpenAPI support confirmed that stock and ETF market data in SIM requires
+  connecting a funded live Saxo account; otherwise the standalone developer
+  simulation account is limited to Forex instruments. Opening and funding a
+  live account solely for this proof is not justified, so Saxo is blocked under
+  the current no-live-account constraint.
+- Alpaca documents that anyone globally can create a paper-only account using
+  an email address, without opening a live brokerage account. Its separate
+  paper API supports simulated US stocks and ETFs and is the next discovery
+  candidate.
+- An Alpaca paper-only account was created with MFA and no live brokerage
+  onboarding. A small simulated BTC/USD position filled while equity markets
+  were closed, and `GET https://paper-api.alpaca.markets/v2/positions`
+  successfully returned it. The sanitized response established `BTCUSD` as the
+  provider symbol, `crypto` as the explicit asset class, `long` as the side,
+  fractional quantity support, and decimal-string encoding for quantity,
+  average entry price, current price, market value, and unrealized profit/loss.
+  No financial values or provider identifiers are retained in this document.
+- The crypto observation is sufficient to validate transport, authentication,
+  provider classification, exact-value parsing, and the basic positions
+  capability. It must remain crypto in the canonical model and must not be
+  presented as an ETF. Cross-currency aggregation remains deferred to Step 13.
+- `GET /v2/account` reported an active USD paper account with crypto active and
+  no account, trading, transfer, or user-suspension blocks. Account and provider
+  identifiers were excluded from the observation.
+- `GET /v2/assets/BTCUSD` reported the display symbol `BTC/USD`, active crypto
+  classification, the `CRYPTO` venue, fractional support, and exact decimal
+  strings for minimum order size, trade increment, and price increment.
+- Invalid paper credentials returned HTTP `401`. Successful position requests
+  returned explicit limit, remaining, and Unix-reset rate-limit headers; the
+  observed request limit was 200.
+- The populated position shape exposes stable asset identity, asset class,
+  exchange, side, exact quantity, entry price, current and prior price, cost
+  basis, market value, and unrealized P&L fields. It does not expose a position
+  currency or provider observation timestamp. The adapter must not invent
+  either: account-calculated monetary values use the independently retrieved
+  account currency, while application synchronization time remains distinct
+  from broker-reported freshness.
+- Alpaca paper credentials are isolated from live credentials and the adapter
+  will pin its base URL to `https://paper-api.alpaca.markets`. The public adapter
+  will expose only read capabilities and its HTTP client must not implement
+  order methods. Live Alpaca credentials, live-account onboarding, and order
+  execution are outside this proof.
+- Tokens, account keys, account IDs, and raw provider responses remain local
+  and must not be copied into documentation, source control, logs, screenshots,
+  or chat. The application integration remains read-only even though Saxo's SIM
+  platform itself supports virtual order placement.
+
+Implement the Alpaca paper-only proof:
+
+1. Define the smallest Alpaca paper client and provider DTO boundary for the
+   validated account, asset, and positions reads; do not add order operations.
+2. Pin the client to the paper host and contain paper credentials using the
+   existing secret-handling and ownership boundaries without logging them.
+3. Normalize the validated crypto observation explicitly, extending canonical
+   asset classification only where the evidence requires it.
+4. Add boundary tests for decimal strings, absent position currency and
+   timestamp, `401`, rate limits, malformed data, and prior-state preservation.
+5. Synchronize the Alpaca paper account alongside IBKR and show both positions
+   with provider provenance and independent freshness, without calculating a
+   cross-currency total.
+
+The implementation includes all five items above: a GET-only paper-host adapter,
+encrypted provider-specific credential lifecycle, explicit crypto
+normalization, boundary coverage, and an ownership-scoped multi-account API and
+UI. Local acceptance verified a current Alpaca paper position and a current
+IBKR Flex position through synchronization, persistence, the aggregate API, and
+the portfolio UI. A concurrent IBKR CPGW maintenance window affected only the
+optional fresh-session path and did not affect the Flex-backed aggregation
+proof.
+
 - Select a second broker based on target-user demand and API feasibility rather
   than adapting the canonical model specifically around IBKR.
 - Run a focused discovery and paper/sandbox validation before implementation.
@@ -348,7 +443,67 @@ is complete. Supporting one broker behind a broker-agnostic interface proves an
 architecture boundary; supporting at least two providers in one coherent user
 portfolio proves aggregation behavior.
 
-### 12. Portfolio valuation and currency policy
+#### Future broker-integration extensibility
+
+The IBKR and Alpaca implementations demonstrate repeated integration concerns
+that may justify a small broker-integration kit as additional providers are
+added. Prefer a typed, code-owned manifest and registry describing stable
+metadata such as provider identity, environments, capabilities, credential
+kind, synchronization policy, and adapter factory. Complement it with shared
+credential-encryption infrastructure, bounded HTTP utilities, and reusable
+adapter conformance tests where the semantics are genuinely identical.
+
+Provider response validation, authentication mechanics, pagination, error
+translation, exact-decimal parsing, missing-value meaning, asset
+classification, identity, and freshness must remain explicit tested adapter
+code. Do not introduce a generic JSON/XML field-mapping or normalization engine
+that hides those financial semantics behind configuration.
+
+Reconsider a generic provider-and-environment credential envelope after another
+credential-based broker demonstrates the same storage lifecycle. Consider an
+external runtime plugin format only if integrations must be installed without
+rebuilding the application; that would materially change the security and
+architecture boundaries and requires a new ADR.
+
+### 12. Automated portfolio synchronization
+
+Status: **next**. Manual synchronization commands were deliberately retained
+through broker discovery and the first cross-provider proof so authentication,
+normalization, persistence, and failure semantics could be validated without
+also introducing scheduling and concurrency behavior. They remain useful
+operator tools, but routine users should not need them.
+
+- Add an authenticated portfolio-synchronization command endpoint. Return
+  `202 Accepted` and perform broker reads asynchronously so sign-in and
+  portfolio rendering never wait for an external provider.
+- After authentication, show the last valid persisted portfolio immediately,
+  request synchronization once, and refetch aggregate positions as individual
+  accounts finish.
+- Coalesce concurrent requests per user and broker account, enforce a minimum
+  refresh interval, and prevent overlapping periodic runs. Do not introduce a
+  queue or distributed coordination before deployment topology demonstrates
+  that need.
+- Synchronize Alpaca using its encrypted paper credentials. Synchronize IBKR
+  CPGW only when the local Gateway has an authenticated session, and retain
+  scheduled Flex as the explicitly delayed fallback.
+- Support startup and configurable periodic synchronization for unattended
+  freshness. Keep provider-specific cadence and retry behavior inside the
+  relevant integration workflow rather than creating a generic broker engine.
+- Report per-account progress, success, failure, and freshness without hiding
+  prior valid positions. One unavailable broker must not prevent another from
+  synchronizing.
+- Keep all broker access read-only, apply bounded retries only to canonical
+  retryable failures, respect provider rate limits, and never log credentials
+  or raw authentication responses.
+- Add application tests for login-triggered scheduling, coalescing, minimum
+  intervals, partial broker failure, and stale-state preservation; add API and
+  frontend tests for the accepted/progress/completion flow.
+
+Acceptance requires a login to render persisted data immediately, trigger at
+most one eligible background refresh per account, and update Alpaca and
+available IBKR data without manual commands or loss of prior state on failure.
+
+### 13. Portfolio valuation and currency policy
 
 - Select an application reporting currency and define how it is configured per
   user or portfolio before calculating aggregated totals.
@@ -361,7 +516,7 @@ portfolio proves aggregation behavior.
 - Add tests for unavailable rates, stale inputs, mixed observation times, and
   deterministic conversion.
 
-### 13. Account balances and cash
+### 14. Account balances and cash
 
 - Add canonical balance and cash capabilities only for semantics validated
   against both supported providers.
@@ -372,7 +527,7 @@ portfolio proves aggregation behavior.
 - Extend portfolio valuation to include supported, sufficiently fresh cash and
   clearly disclose accounts with incomplete totals.
 
-### 14. Target allocation and drift
+### 15. Target allocation and drift
 
 - Add application-owned target allocations independently of broker-owned
   holdings.
@@ -383,7 +538,7 @@ portfolio proves aggregation behavior.
 - Surface concentration, missing-classification, stale-valuation, and
   unavailable-data limitations rather than hiding them in a percentage.
 
-### 15. Contribution recommendations
+### 16. Contribution recommendations
 
 - Accept an application-owned hypothetical contribution amount without
   initiating broker transfers or orders.
@@ -395,7 +550,7 @@ portfolio proves aggregation behavior.
 - Distinguish educational decision support from execution instructions and
   retain the read-only broker boundary.
 
-### 16. Read-only rebalancing guidance
+### 17. Read-only rebalancing guidance
 
 - Produce hypothetical buy/sell guidance against target allocations without
   placing or preparing executable broker orders.
@@ -406,7 +561,7 @@ portfolio proves aggregation behavior.
 - Explain why each proposed change reduces drift and which limitations could
   materially change the result.
 
-### 17. Transactions, snapshots, and performance
+### 18. Transactions, snapshots, and performance
 
 - Add broker transaction, dividend, fee, deposit, and withdrawal capabilities
   incrementally based on validated provider support.
@@ -417,7 +572,7 @@ portfolio proves aggregation behavior.
 - Keep broker corrections explicit and retain the provenance and effective time
   of every historical input.
 
-### 18. Alerts and explainable insights
+### 19. Alerts and explainable insights
 
 - Begin with deterministic application-owned rules for allocation drift,
   concentration, stale data, synchronization failure, and other demonstrated

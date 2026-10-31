@@ -16,7 +16,10 @@ import { PrismaIbkrFlexCredentialVault } from '#modules/brokers/infrastructure/i
 import { AuthenticateUser } from '#modules/identity/public';
 import { Auth0TokenVerifier } from '#modules/identity/infrastructure/auth0/auth0-token-verifier';
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
-import { GetPortfolioPositions } from '#modules/portfolio/public';
+import {
+  GetOwnedPortfolioPositions,
+  GetPortfolioPositions,
+} from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 import { PrismaPortfolioAccountAccess } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-access';
@@ -65,6 +68,15 @@ const app = buildApp({
   getPortfolioPositions: new GetPortfolioPositions(
     portfolioRepository,
     portfolioAccountAccess,
+  ),
+  getOwnedPortfolioPositions: new GetOwnedPortfolioPositions(
+    portfolioRepository,
+    new PrismaPortfolioAccountOwnership(prisma),
+    {
+      isProviderVisible: (provider) =>
+        provider !== 'mock' || process.env.PDA_ENABLE_MOCK_BROKER === 'true',
+      equivalentProviderPrecedence: [['ibkr-cpgw', 'ibkr-flex']],
+    },
   ),
   getBrokerConnectionStatus: new GetBrokerConnectionStatus(
     new IbkrCpgwConnectionProbe({

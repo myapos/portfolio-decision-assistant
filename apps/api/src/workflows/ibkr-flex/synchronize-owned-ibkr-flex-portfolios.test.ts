@@ -18,7 +18,11 @@ describe('SynchronizeOwnedIbkrFlexPortfolios', () => {
       owners: ['user-1'],
       createBroker: () => Promise.resolve(broker),
       repository: repository({ reconcilePositions }),
-      ownership: { assign, listOwnedAccountIds: () => Promise.resolve([]) },
+      ownership: {
+        assign,
+        listOwnedAccountIds: () => Promise.resolve([]),
+        listOwnedAccounts: () => Promise.resolve([]),
+      },
     });
 
     await expect(workflow.execute()).resolves.toEqual({
@@ -79,6 +83,7 @@ describe('SynchronizeOwnedIbkrFlexPortfolios', () => {
       ownership: {
         assign: () => Promise.resolve(),
         listOwnedAccountIds: () => Promise.resolve(['account-1']),
+        listOwnedAccounts: () => Promise.resolve([]),
       },
     });
 
@@ -114,6 +119,7 @@ function workflowWith(options: {
     portfolioAccountOwnership: options.ownership ?? {
       assign: () => Promise.resolve(),
       listOwnedAccountIds: () => Promise.resolve([]),
+      listOwnedAccounts: () => Promise.resolve([]),
     },
     maxAttempts: 2,
     retryDelayMs: 5,

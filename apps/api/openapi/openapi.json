@@ -194,6 +194,33 @@
           "freshness": { "$ref": "#/components/schemas/PositionFreshness" }
         }
       },
+      "OwnedPortfolioPositionsAccount": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["provider", "providerAccountId", "positions", "freshness"],
+        "properties": {
+          "provider": { "type": "string" },
+          "providerAccountId": { "type": "string" },
+          "positions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PortfolioPosition" }
+          },
+          "freshness": { "$ref": "#/components/schemas/PositionFreshness" }
+        }
+      },
+      "OwnedPortfolioPositionsResponse": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["accounts"],
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnedPortfolioPositionsAccount"
+            }
+          }
+        }
+      },
       "ApiValidationError": {
         "additionalProperties": false,
         "type": "object",
@@ -271,6 +298,44 @@
     }
   },
   "paths": {
+    "/api/portfolio/accounts/positions": {
+      "get": {
+        "operationId": "getOwnedPortfolioPositions",
+        "summary": "Get current positions across owned broker accounts",
+        "tags": ["Portfolio"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedPortfolioPositionsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthenticationError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationServiceUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/portfolio/providers/{provider}/accounts/{providerAccountId}/positions": {
       "get": {
         "operationId": "getPortfolioPositions",
