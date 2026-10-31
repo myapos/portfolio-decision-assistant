@@ -155,6 +155,21 @@ verified at `https://portfolio-assistant.test:5173` without persisting Auth0
 tokens in browser storage. Certificates and private keys remain ignored and
 must not be committed.
 
+#### Authentication session-restoration follow-up completed
+
+On 2026-10-31, local session restoration was rechecked after page reloads began
+requiring another authenticator code. The Auth0 tenant allowed users to skip MFA
+on trusted browsers, but **Remember browser by default** was disabled. Enabling
+that setting, completing MFA once, and reloading the trusted
+`https://portfolio-assistant.test:5173` origin restored the existing session
+without another authenticator challenge.
+
+The SPA continues to use its in-memory token cache; no access or refresh token
+was moved to `localStorage`. Keep the trusted-browser setting and its deliberate
+idle and maximum lifetimes in the Auth0 setup checklist. Recheck blocked
+third-party cookies, tenant session lifetime, and Post-Login MFA Actions if the
+behavior regresses in another supported browser.
+
 Step 7 may now begin.
 
 ## Post-slice roadmap

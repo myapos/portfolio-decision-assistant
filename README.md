@@ -528,6 +528,13 @@ configuration and must match the same Auth0 tenant and audience; they are not
 client secrets. Configure the tenant's required 2FA policy before treating the
 setup as production-ready.
 
+Under **Security > Multi-factor Auth**, enable **Allow Users to Skip MFA on
+Trusted Browsers** and **Remember browser by default**, then select deliberate
+idle and maximum trusted-browser lifetimes. This still requires MFA for a fresh
+or expired session, but prevents every silent session restoration after a page
+reload from requesting another authenticator code. If a Post-Login Action
+enables MFA separately, ensure it does not override trusted-browser remembrance.
+
 Before starting the authenticated local application for the first time, install
 `mkcert` and `libnss3-tools`. On Ubuntu/Debian:
 
@@ -636,6 +643,24 @@ is absent. With the local database running, include them with:
 ```bash
 DATABASE_URL=postgresql://portfolio:portfolio@127.0.0.1:5432/portfolio npm run test --workspace @portfolio-decision-assistant/api
 ```
+
+### Local development FAQ
+
+#### Why does refreshing the application ask for another authenticator code?
+
+Auth0 may be allowed to remember trusted browsers without selecting that option
+for new sessions. In **Security > Multi-factor Auth**, enable both **Allow Users
+to Skip MFA on Trusted Browsers** and **Remember browser by default**, choose
+appropriate idle and maximum lifetimes, save the settings, then sign out and
+complete MFA once more. A reload on
+`https://portfolio-assistant.test:5173` should then restore the unexpired
+session without another challenge.
+
+If the prompt continues, check whether a Post-Login Action overrides trusted
+browser remembrance and whether the browser blocks the Auth0 tenant's
+third-party session cookie. Do not work around either problem by moving tokens
+to `localStorage`; see [Auth0 local setup](#auth0-local-setup) for the intended
+memory-only configuration.
 
 ### Browser end-to-end tests
 
