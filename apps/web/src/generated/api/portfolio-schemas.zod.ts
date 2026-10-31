@@ -123,6 +123,31 @@ export type PortfolioPositionsResponseOutput = zod.output<
   typeof PortfolioPositionsResponse
 >;
 
+export const OwnedPortfolioPositionsAccount = zod.object({
+  provider: zod.string(),
+  providerAccountId: zod.string(),
+  positions: zod.array(PortfolioPosition),
+  freshness: PositionFreshness,
+});
+
+export type OwnedPortfolioPositionsAccount = zod.input<
+  typeof OwnedPortfolioPositionsAccount
+>;
+export type OwnedPortfolioPositionsAccountOutput = zod.output<
+  typeof OwnedPortfolioPositionsAccount
+>;
+
+export const OwnedPortfolioPositionsResponse = zod.object({
+  accounts: zod.array(OwnedPortfolioPositionsAccount),
+});
+
+export type OwnedPortfolioPositionsResponse = zod.input<
+  typeof OwnedPortfolioPositionsResponse
+>;
+export type OwnedPortfolioPositionsResponseOutput = zod.output<
+  typeof OwnedPortfolioPositionsResponse
+>;
+
 export const ApiValidationError = zod.object({
   statusCode: zod.literal(400),
   error: zod.string(),
@@ -205,6 +230,12 @@ export type DisconnectIbkrFlexCredentialResponse = zod.input<
 export type DisconnectIbkrFlexCredentialResponseOutput = zod.output<
   typeof DisconnectIbkrFlexCredentialResponse
 >;
+/**
+ * @summary Get current positions across owned broker accounts
+ */
+export const GetOwnedPortfolioPositionsResponse =
+  OwnedPortfolioPositionsResponse;
+
 /**
  * @summary Get current portfolio positions for a broker account
  */

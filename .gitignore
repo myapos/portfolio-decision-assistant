@@ -10,6 +10,7 @@ apps/api/src/modules/portfolio/infrastructure/prisma/generated/
 *.log
 .local-certs/
 .local/ibkr/
+.local/alpaca/
 playwright-report/
 test-results/
 .DS_Store

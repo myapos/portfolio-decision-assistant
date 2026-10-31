@@ -12,6 +12,8 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
+    "alpaca:paper:disconnect": "npm run alpaca:paper:disconnect --workspace @portfolio-decision-assistant/api",
+    "alpaca:paper:register": "npm run alpaca:paper:register --workspace @portfolio-decision-assistant/api",
     "dev:api": "npm run dev --workspace @portfolio-decision-assistant/api",
     "dev:ibkr": "bash scripts/dev-ibkr.sh",
     "dev:mock": "bash scripts/dev-mock.sh",
@@ -27,6 +29,7 @@
     "ibkr:paper:inspect": "node scripts/ibkr/inspect-paper-contract.mjs",
     "ibkr:paper:freshness": "node scripts/ibkr/inspect-paper-contract.mjs --freshness",
     "portfolio:sync-ibkr-flex": "npm run portfolio:sync-ibkr-flex --workspace @portfolio-decision-assistant/api",
+    "portfolio:sync-alpaca-paper": "npm run portfolio:sync-alpaca-paper --workspace @portfolio-decision-assistant/api",
     "portfolio:sync-ibkr-cpgw": "npm run portfolio:sync-ibkr-cpgw --workspace @portfolio-decision-assistant/api",
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present",

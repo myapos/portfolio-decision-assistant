@@ -121,6 +121,21 @@ export const portfolioPositionsResponseSchema = Type.Object(
   { $id: 'PortfolioPositionsResponse', additionalProperties: false },
 );
 
+export const ownedPortfolioPositionsAccountSchema = Type.Object(
+  {
+    provider: Type.String(),
+    providerAccountId: Type.String(),
+    positions: Type.Array(Type.Ref(portfolioPositionSchema)),
+    freshness: Type.Ref(positionFreshnessSchema),
+  },
+  { $id: 'OwnedPortfolioPositionsAccount', additionalProperties: false },
+);
+
+export const ownedPortfolioPositionsResponseSchema = Type.Object(
+  { accounts: Type.Array(Type.Ref(ownedPortfolioPositionsAccountSchema)) },
+  { $id: 'OwnedPortfolioPositionsResponse', additionalProperties: false },
+);
+
 export const validationErrorResponseSchema = Type.Object(
   {
     statusCode: Type.Literal(400),
@@ -162,6 +177,8 @@ export const portfolioApiSchemas = [
   portfolioPositionSchema,
   positionFreshnessSchema,
   portfolioPositionsResponseSchema,
+  ownedPortfolioPositionsAccountSchema,
+  ownedPortfolioPositionsResponseSchema,
   validationErrorResponseSchema,
   authenticationErrorResponseSchema,
   authorizationErrorResponseSchema,

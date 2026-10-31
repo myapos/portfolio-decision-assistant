@@ -35,6 +35,7 @@ import type {
   GetIbkrFlexCredentialStatus401,
   GetIbkrFlexCredentialStatus503,
   IbkrFlexCredentialStatusResponse,
+  OwnedPortfolioPositionsResponse,
   PortfolioPositionsResponse,
   RegisterIbkrFlexCredential400,
   RegisterIbkrFlexCredential401,
@@ -63,6 +64,203 @@ const withQueryKey = <T extends object, K>(
   }
   return result;
 };
+
+export type getOwnedPortfolioPositionsResponse200 = {
+  data: OwnedPortfolioPositionsResponse;
+  status: 200;
+};
+
+export type getOwnedPortfolioPositionsResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type getOwnedPortfolioPositionsResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type getOwnedPortfolioPositionsResponseSuccess =
+  getOwnedPortfolioPositionsResponse200 & {
+    headers: Headers;
+  };
+export type getOwnedPortfolioPositionsResponseError = (
+  getOwnedPortfolioPositionsResponse401 | getOwnedPortfolioPositionsResponse503
+) & {
+  headers: Headers;
+};
+
+export type getOwnedPortfolioPositionsResponse =
+  | getOwnedPortfolioPositionsResponseSuccess
+  | getOwnedPortfolioPositionsResponseError;
+
+export const getGetOwnedPortfolioPositionsUrl = () => {
+  return `/api/portfolio/accounts/positions`;
+};
+
+/**
+ * @summary Get current positions across owned broker accounts
+ */
+export const getOwnedPortfolioPositions = async (
+  options?: RequestInit,
+): Promise<getOwnedPortfolioPositionsResponse> => {
+  const res = await fetch(getGetOwnedPortfolioPositionsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getOwnedPortfolioPositionsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getOwnedPortfolioPositionsResponse;
+};
+
+export const getGetOwnedPortfolioPositionsQueryKey = () => {
+  return [`/api/portfolio/accounts/positions`] as const;
+};
+
+export const getGetOwnedPortfolioPositionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+      TError,
+      TData
+    >
+  >;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetOwnedPortfolioPositionsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getOwnedPortfolioPositions>>
+  > = ({ signal }) => getOwnedPortfolioPositions({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetOwnedPortfolioPositionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOwnedPortfolioPositions>>
+>;
+export type GetOwnedPortfolioPositionsQueryError =
+  AuthenticationError | AuthenticationServiceUnavailable;
+
+export function useGetOwnedPortfolioPositions<
+  TData = Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+          TError,
+          Awaited<ReturnType<typeof getOwnedPortfolioPositions>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetOwnedPortfolioPositions<
+  TData = Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+          TError,
+          Awaited<ReturnType<typeof getOwnedPortfolioPositions>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetOwnedPortfolioPositions<
+  TData = Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Get current positions across owned broker accounts
+ */
+
+export function useGetOwnedPortfolioPositions<
+  TData = Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOwnedPortfolioPositions>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetOwnedPortfolioPositionsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export type getPortfolioPositionsResponse200 = {
   data: PortfolioPositionsResponse;

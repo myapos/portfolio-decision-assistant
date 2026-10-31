@@ -34,4 +34,12 @@ export class PrismaPortfolioAccountOwnership implements PortfolioAccountOwnershi
     });
     return ownerships.map(({ providerAccountId }) => providerAccountId);
   }
+
+  async listOwnedAccounts(userId: string) {
+    return this.prisma.portfolioAccountOwnership.findMany({
+      where: { userId },
+      select: { provider: true, providerAccountId: true },
+      orderBy: [{ provider: 'asc' }, { providerAccountId: 'asc' }],
+    });
+  }
 }

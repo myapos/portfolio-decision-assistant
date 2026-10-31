@@ -9,6 +9,7 @@ import { PrismaIbkrFlexCredentialVault } from '#modules/brokers/infrastructure/i
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
 import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
+import { loopbackHostnames } from '#shared/infrastructure/runtime/loopback-hostnames';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 import { PrismaPortfolioAccountOwnership } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-ownership';
 
@@ -101,7 +102,7 @@ function requireEnvironment(name: string): string {
 
 function assertLocalDatabase(value: string): void {
   const { hostname } = new URL(value);
-  if (!['127.0.0.1', 'localhost', '::1'].includes(hostname)) {
+  if (!loopbackHostnames.includes(hostname)) {
     throw new Error(
       'The IBKR Flex spike can synchronize only to a local database.',
     );
