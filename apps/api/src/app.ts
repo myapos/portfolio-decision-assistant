@@ -21,7 +21,10 @@ import {
   type GetOwnedPortfolioPositions,
   type GetPortfolioPositions,
 } from '#modules/portfolio/public';
-import { portfolioRoutes } from '#modules/portfolio/api/portfolio-routes';
+import {
+  portfolioRoutes,
+  type PortfolioRoutesOptions,
+} from '#modules/portfolio/api/portfolio-routes';
 
 export interface BuildAppOptions {
   readonly authenticateUser: AuthenticateUser;
@@ -29,6 +32,7 @@ export interface BuildAppOptions {
   readonly ibkrPortfolioProviders?: ReadonlySet<string>;
   readonly getPortfolioPositions: GetPortfolioPositions;
   readonly getOwnedPortfolioPositions?: GetOwnedPortfolioPositions;
+  readonly portfolioSynchronization?: PortfolioRoutesOptions['portfolioSynchronization'];
   readonly portfolioAccountAccess: PortfolioAccountAccess;
   readonly registerIbkrFlexCredentials?: Pick<
     RegisterIbkrFlexCredentials,
@@ -94,6 +98,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     ...(options.getOwnedPortfolioPositions === undefined
       ? {}
       : { getOwnedPortfolioPositions: options.getOwnedPortfolioPositions }),
+    ...(options.portfolioSynchronization === undefined
+      ? {}
+      : { portfolioSynchronization: options.portfolioSynchronization }),
   });
 
   void app.register(brokerConnectionRoutes, {

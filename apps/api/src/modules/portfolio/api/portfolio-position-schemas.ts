@@ -136,6 +136,87 @@ export const ownedPortfolioPositionsResponseSchema = Type.Object(
   { $id: 'OwnedPortfolioPositionsResponse', additionalProperties: false },
 );
 
+const portfolioSynchronizationResultSchema = Type.Union([
+  Type.Object(
+    {
+      provider: Type.String(),
+      providerAccountId: Type.String(),
+      status: Type.Literal('synchronized'),
+      positionCount: Type.Integer({ minimum: 0 }),
+    },
+    { additionalProperties: false },
+  ),
+  Type.Object(
+    {
+      provider: Type.String(),
+      providerAccountId: Type.Optional(Type.String()),
+      status: Type.Literal('failed'),
+      errorCode: Type.String(),
+    },
+    { additionalProperties: false },
+  ),
+  Type.Object(
+    {
+      provider: Type.String(),
+      status: Type.Literal('skipped'),
+      reason: Type.String(),
+    },
+    { additionalProperties: false },
+  ),
+]);
+
+export const portfolioSynchronizationStatusSchema = Type.Union(
+  [
+    Type.Object(
+      { state: Type.Literal('idle') },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      {
+        state: Type.Literal('running'),
+        startedAt: Type.String({ format: 'date-time' }),
+      },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      {
+        state: Type.Literal('completed'),
+        startedAt: Type.String({ format: 'date-time' }),
+        completedAt: Type.String({ format: 'date-time' }),
+        results: Type.Array(portfolioSynchronizationResultSchema),
+      },
+      { additionalProperties: false },
+    ),
+  ],
+  { $id: 'PortfolioSynchronizationStatus' },
+);
+
+export const portfolioSynchronizationRequestResponseSchema = Type.Object(
+  {
+    disposition: Type.Union([
+      Type.Literal('started'),
+      Type.Literal('already-running'),
+      Type.Literal('not-due'),
+    ]),
+    retryAfterSeconds: Type.Optional(Type.Integer({ minimum: 0 })),
+    status: Type.Ref(portfolioSynchronizationStatusSchema),
+  },
+  {
+    $id: 'PortfolioSynchronizationRequestResponse',
+    additionalProperties: false,
+  },
+);
+
+export const portfolioSynchronizationRequestSchema = Type.Object(
+  {
+    mode: Type.Union([Type.Literal('automatic'), Type.Literal('manual')]),
+  },
+  {
+    $id: 'PortfolioSynchronizationRequest',
+    additionalProperties: false,
+  },
+);
+
 export const validationErrorResponseSchema = Type.Object(
   {
     statusCode: Type.Literal(400),
@@ -179,6 +260,9 @@ export const portfolioApiSchemas = [
   portfolioPositionsResponseSchema,
   ownedPortfolioPositionsAccountSchema,
   ownedPortfolioPositionsResponseSchema,
+  portfolioSynchronizationStatusSchema,
+  portfolioSynchronizationRequestSchema,
+  portfolioSynchronizationRequestResponseSchema,
   validationErrorResponseSchema,
   authenticationErrorResponseSchema,
   authorizationErrorResponseSchema,

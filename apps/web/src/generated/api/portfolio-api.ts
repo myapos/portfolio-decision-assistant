@@ -37,6 +37,9 @@ import type {
   IbkrFlexCredentialStatusResponse,
   OwnedPortfolioPositionsResponse,
   PortfolioPositionsResponse,
+  PortfolioSynchronizationRequest,
+  PortfolioSynchronizationRequestResponse,
+  PortfolioSynchronizationStatus,
   RegisterIbkrFlexCredential400,
   RegisterIbkrFlexCredential401,
   RegisterIbkrFlexCredential503,
@@ -253,6 +256,355 @@ export function useGetOwnedPortfolioPositions<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getGetOwnedPortfolioPositionsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type requestPortfolioSynchronizationResponse202 = {
+  data: PortfolioSynchronizationRequestResponse;
+  status: 202;
+};
+
+export type requestPortfolioSynchronizationResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type requestPortfolioSynchronizationResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type requestPortfolioSynchronizationResponseSuccess =
+  requestPortfolioSynchronizationResponse202 & {
+    headers: Headers;
+  };
+export type requestPortfolioSynchronizationResponseError = (
+  | requestPortfolioSynchronizationResponse401
+  | requestPortfolioSynchronizationResponse503
+) & {
+  headers: Headers;
+};
+
+export type requestPortfolioSynchronizationResponse =
+  | requestPortfolioSynchronizationResponseSuccess
+  | requestPortfolioSynchronizationResponseError;
+
+export const getRequestPortfolioSynchronizationUrl = () => {
+  return `/api/portfolio/synchronization`;
+};
+
+/**
+ * @summary Request a background refresh of connected broker accounts
+ */
+export const requestPortfolioSynchronization = async (
+  portfolioSynchronizationRequest: PortfolioSynchronizationRequest,
+  options?: RequestInit,
+): Promise<requestPortfolioSynchronizationResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit['headers']>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+  const res = await fetch(getRequestPortfolioSynchronizationUrl(), {
+    ...options,
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(portfolioSynchronizationRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: requestPortfolioSynchronizationResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as requestPortfolioSynchronizationResponse;
+};
+
+export const getRequestPortfolioSynchronizationMutationOptions = <
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestPortfolioSynchronization>>,
+    TError,
+    RequestPortfolioSynchronizationMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof requestPortfolioSynchronization>>,
+  TError,
+  RequestPortfolioSynchronizationMutationVariables,
+  TContext
+> => {
+  const mutationKey = ['requestPortfolioSynchronization'];
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof requestPortfolioSynchronization>>,
+    RequestPortfolioSynchronizationMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return requestPortfolioSynchronization(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RequestPortfolioSynchronizationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestPortfolioSynchronization>>
+>;
+export type RequestPortfolioSynchronizationMutationBody =
+  PortfolioSynchronizationRequest;
+export type RequestPortfolioSynchronizationMutationError =
+  AuthenticationError | AuthenticationServiceUnavailable;
+export type RequestPortfolioSynchronizationMutationVariables = {
+  data: PortfolioSynchronizationRequest;
+};
+
+/**
+ * @summary Request a background refresh of connected broker accounts
+ */
+export const useRequestPortfolioSynchronization = <
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof requestPortfolioSynchronization>>,
+      TError,
+      RequestPortfolioSynchronizationMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof requestPortfolioSynchronization>>,
+  TError,
+  RequestPortfolioSynchronizationMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRequestPortfolioSynchronizationMutationOptions(options),
+    queryClient,
+  );
+};
+
+export type getPortfolioSynchronizationStatusResponse200 = {
+  data: PortfolioSynchronizationStatus;
+  status: 200;
+};
+
+export type getPortfolioSynchronizationStatusResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type getPortfolioSynchronizationStatusResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type getPortfolioSynchronizationStatusResponseSuccess =
+  getPortfolioSynchronizationStatusResponse200 & {
+    headers: Headers;
+  };
+export type getPortfolioSynchronizationStatusResponseError = (
+  | getPortfolioSynchronizationStatusResponse401
+  | getPortfolioSynchronizationStatusResponse503
+) & {
+  headers: Headers;
+};
+
+export type getPortfolioSynchronizationStatusResponse =
+  | getPortfolioSynchronizationStatusResponseSuccess
+  | getPortfolioSynchronizationStatusResponseError;
+
+export const getGetPortfolioSynchronizationStatusUrl = () => {
+  return `/api/portfolio/synchronization`;
+};
+
+/**
+ * @summary Get the current background portfolio refresh status
+ */
+export const getPortfolioSynchronizationStatus = async (
+  options?: RequestInit,
+): Promise<getPortfolioSynchronizationStatusResponse> => {
+  const res = await fetch(getGetPortfolioSynchronizationStatusUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getPortfolioSynchronizationStatusResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getPortfolioSynchronizationStatusResponse;
+};
+
+export const getGetPortfolioSynchronizationStatusQueryKey = () => {
+  return [`/api/portfolio/synchronization`] as const;
+};
+
+export const getGetPortfolioSynchronizationStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+      TError,
+      TData
+    >
+  >;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPortfolioSynchronizationStatusQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>
+  > = ({ signal }) =>
+    getPortfolioSynchronizationStatus({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPortfolioSynchronizationStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>
+>;
+export type GetPortfolioSynchronizationStatusQueryError =
+  AuthenticationError | AuthenticationServiceUnavailable;
+
+export function useGetPortfolioSynchronizationStatus<
+  TData = Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioSynchronizationStatus<
+  TData = Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioSynchronizationStatus<
+  TData = Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Get the current background portfolio refresh status
+ */
+
+export function useGetPortfolioSynchronizationStatus<
+  TData = Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioSynchronizationStatus>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getGetPortfolioSynchronizationStatusQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,

@@ -10,6 +10,10 @@ import {
   RegisterIbkrFlexCredentials,
 } from '#modules/brokers/public';
 import { IbkrCpgwConnectionProbe } from '#modules/brokers/infrastructure/ibkr-cpgw/ibkr-cpgw-connection-probe';
+import { IbkrCpgwAdapter } from '#modules/brokers/infrastructure/ibkr-cpgw/ibkr-cpgw-adapter';
+import { AlpacaPaperAdapter } from '#modules/brokers/infrastructure/alpaca-paper/alpaca-paper-adapter';
+import { AlpacaPaperCredentialCipher } from '#modules/brokers/infrastructure/alpaca-paper/alpaca-paper-credential-cipher';
+import { PrismaAlpacaPaperCredentialVault } from '#modules/brokers/infrastructure/alpaca-paper/prisma-alpaca-paper-credential-vault';
 import { IbkrFlexBrokerFactory } from '#modules/brokers/infrastructure/ibkr-flex/ibkr-flex-broker-factory';
 import { IbkrFlexCredentialCipher } from '#modules/brokers/infrastructure/ibkr-flex/ibkr-flex-credential-cipher';
 import { PrismaIbkrFlexCredentialVault } from '#modules/brokers/infrastructure/ibkr-flex/prisma-ibkr-flex-credential-vault';
@@ -30,6 +34,12 @@ import {
   parseIbkrFlexSyncInterval,
 } from '#workflows/ibkr-flex/ibkr-flex-scheduler';
 import { SynchronizeOwnedIbkrFlexPortfolios } from '#workflows/ibkr-flex/synchronize-owned-ibkr-flex-portfolios';
+import { PortfolioSynchronizationCoordinator } from '#workflows/portfolio-sync/portfolio-synchronization-coordinator';
+import { SynchronizeOwnedPortfolioAccounts } from '#workflows/portfolio-sync/synchronize-owned-portfolio-accounts';
+import {
+  parsePortfolioSyncInterval,
+  PortfolioSynchronizationScheduler,
+} from '#workflows/portfolio-sync/portfolio-synchronization-scheduler';
 
 loadEnvironment({
   path: fileURLToPath(new URL('../../../.env', import.meta.url)),
@@ -52,7 +62,59 @@ if (!auth0Domain || !auth0Audience) {
 const prisma = createPrismaClient(databaseUrl);
 const portfolioRepository = new PrismaPortfolioRepository(prisma);
 const portfolioAccountAccess = new PrismaPortfolioAccountAccess(prisma);
-const configuredCredentialVault = createConfiguredCredentialVault();
+const portfolioAccountOwnership = new PrismaPortfolioAccountOwnership(prisma);
+const ibkrCpgwConnectionProbe = new IbkrCpgwConnectionProbe({
+  ...(process.env.IBKR_CPGW_BASE_URL === undefined
+    ? {}
+    : { baseUrl: process.env.IBKR_CPGW_BASE_URL }),
+});
+const configuredCredentialVaults = createConfiguredCredentialVaults();
+const portfolioSynchronization = new PortfolioSynchronizationCoordinator(
+  (userId) =>
+    new SynchronizeOwnedPortfolioAccounts({
+      alpacaCredentialVault: configuredCredentialVaults?.alpaca ?? {
+        load: () => Promise.resolve(null),
+      },
+      createAlpacaBroker: (credentials) =>
+        new AlpacaPaperAdapter({ credentials }),
+      ibkrCpgwConnectionProbe,
+      createIbkrCpgwBroker: () =>
+        new IbkrCpgwAdapter({
+          ...(process.env.IBKR_CPGW_BASE_URL === undefined
+            ? {}
+            : { baseUrl: process.env.IBKR_CPGW_BASE_URL }),
+        }),
+      portfolioRepository,
+      portfolioAccountOwnership,
+    }).execute(userId),
+  {
+    minimumIntervalMs: parseMinimumSyncInterval(
+      process.env.PORTFOLIO_SYNC_MIN_INTERVAL_SECONDS,
+    ),
+  },
+);
+const portfolioSyncSchedule = parsePortfolioSyncInterval(
+  process.env.PORTFOLIO_SYNC_INTERVAL_MINUTES,
+);
+const portfolioSyncScheduler =
+  portfolioSyncSchedule.enabled === false
+    ? undefined
+    : new PortfolioSynchronizationScheduler(
+        portfolioAccountOwnership,
+        portfolioSynchronization,
+        portfolioSyncSchedule.intervalMs,
+        {
+          info: (ownerCount) => {
+            console.info(
+              'Periodic portfolio synchronization requested',
+              JSON.stringify({ ownerCount }),
+            );
+          },
+          error: () => {
+            console.error('Periodic portfolio synchronization failed');
+          },
+        },
+      );
 const flexSchedule = parseIbkrFlexSyncInterval(
   process.env.IBKR_FLEX_SYNC_INTERVAL_MINUTES,
 );
@@ -71,7 +133,7 @@ const app = buildApp({
   ),
   getOwnedPortfolioPositions: new GetOwnedPortfolioPositions(
     portfolioRepository,
-    new PrismaPortfolioAccountOwnership(prisma),
+    portfolioAccountOwnership,
     {
       isProviderVisible: (provider) =>
         provider !== 'mock' || process.env.PDA_ENABLE_MOCK_BROKER === 'true',
@@ -79,31 +141,30 @@ const app = buildApp({
     },
   ),
   getBrokerConnectionStatus: new GetBrokerConnectionStatus(
-    new IbkrCpgwConnectionProbe({
-      ...(process.env.IBKR_CPGW_BASE_URL === undefined
-        ? {}
-        : { baseUrl: process.env.IBKR_CPGW_BASE_URL }),
-    }),
+    ibkrCpgwConnectionProbe,
   ),
+  portfolioSynchronization,
   ibkrPortfolioProviders: new Set(['ibkr-cpgw', 'ibkr-flex']),
   portfolioAccountAccess,
-  ...(configuredCredentialVault === undefined
+  ...(configuredCredentialVaults === undefined
     ? {}
     : {
         registerIbkrFlexCredentials: new RegisterIbkrFlexCredentials(
-          configuredCredentialVault,
+          configuredCredentialVaults.ibkrFlex,
         ),
         disconnectIbkrFlexCredential: new DisconnectIbkrFlexCredential(
-          configuredCredentialVault,
+          configuredCredentialVaults.ibkrFlex,
         ),
         getIbkrFlexCredentialStatus: new GetIbkrFlexCredentialStatus(
-          configuredCredentialVault,
+          configuredCredentialVaults.ibkrFlex,
         ),
       }),
 });
 
 app.addHook('onClose', async () => {
   await flexScheduler?.stop();
+  await portfolioSyncScheduler?.stop();
+  await portfolioSynchronization.stop();
   await prisma.$disconnect();
 });
 
@@ -113,6 +174,7 @@ try {
     port: Number(process.env.PORT ?? 3000),
   });
   flexScheduler?.start();
+  portfolioSyncScheduler?.start();
 } catch (error) {
   app.log.error(error);
   await app.close();
@@ -120,7 +182,7 @@ try {
 }
 
 function createFlexScheduler(intervalMs: number): IbkrFlexScheduler {
-  const credentialVault = configuredCredentialVault;
+  const credentialVault = configuredCredentialVaults?.ibkrFlex;
   if (credentialVault === undefined) {
     throw new Error(
       'Broker credential encryption must be configured when Flex scheduling is enabled.',
@@ -130,7 +192,7 @@ function createFlexScheduler(intervalMs: number): IbkrFlexScheduler {
     credentialVault,
     brokerFactory: new IbkrFlexBrokerFactory(credentialVault),
     portfolioRepository,
-    portfolioAccountOwnership: new PrismaPortfolioAccountOwnership(prisma),
+    portfolioAccountOwnership,
   });
   return new IbkrFlexScheduler(() => workflow.execute(), intervalMs, {
     info: (summary) => {
@@ -149,8 +211,12 @@ function createFlexScheduler(intervalMs: number): IbkrFlexScheduler {
   });
 }
 
-function createConfiguredCredentialVault():
-  PrismaIbkrFlexCredentialVault | undefined {
+function createConfiguredCredentialVaults():
+  | {
+      readonly ibkrFlex: PrismaIbkrFlexCredentialVault;
+      readonly alpaca: PrismaAlpacaPaperCredentialVault;
+    }
+  | undefined {
   const keyBase64 = process.env.BROKER_CREDENTIAL_KEY_BASE64;
   const keyVersion = process.env.BROKER_CREDENTIAL_KEY_VERSION;
   if (
@@ -160,8 +226,30 @@ function createConfiguredCredentialVault():
   ) {
     return undefined;
   }
-  return new PrismaIbkrFlexCredentialVault(
-    prisma,
-    new IbkrFlexCredentialCipher({ keyBase64, keyVersion }),
-  );
+  return {
+    ibkrFlex: new PrismaIbkrFlexCredentialVault(
+      prisma,
+      new IbkrFlexCredentialCipher({ keyBase64, keyVersion }),
+    ),
+    alpaca: new PrismaAlpacaPaperCredentialVault(
+      prisma,
+      new AlpacaPaperCredentialCipher({ keyBase64, keyVersion }),
+    ),
+  };
+}
+
+function parseMinimumSyncInterval(value: string | undefined): number {
+  if (value === undefined || value.length === 0) return 60_000;
+  if (!/^\d+$/u.test(value)) {
+    throw new TypeError(
+      'PORTFOLIO_SYNC_MIN_INTERVAL_SECONDS must be an integer.',
+    );
+  }
+  const seconds = Number(value);
+  if (!Number.isSafeInteger(seconds) || seconds < 30) {
+    throw new TypeError(
+      'PORTFOLIO_SYNC_MIN_INTERVAL_SECONDS must be at least 30.',
+    );
+  }
+  return seconds * 1_000;
 }

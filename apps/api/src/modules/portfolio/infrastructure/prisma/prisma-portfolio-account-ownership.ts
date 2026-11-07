@@ -3,8 +3,11 @@ import {
   type PortfolioAccountOwnership,
 } from '#modules/portfolio/application/ports/portfolio-account-ownership';
 import type { PrismaClient } from '#shared/infrastructure/prisma/generated/client';
+import type { PortfolioSynchronizationAudience } from '#modules/portfolio/application/ports/portfolio-synchronization-audience';
 
-export class PrismaPortfolioAccountOwnership implements PortfolioAccountOwnership {
+export class PrismaPortfolioAccountOwnership
+  implements PortfolioAccountOwnership, PortfolioSynchronizationAudience
+{
   constructor(private readonly prisma: PrismaClient) {}
 
   async assign(
@@ -41,5 +44,14 @@ export class PrismaPortfolioAccountOwnership implements PortfolioAccountOwnershi
       select: { provider: true, providerAccountId: true },
       orderBy: [{ provider: 'asc' }, { providerAccountId: 'asc' }],
     });
+  }
+
+  async listOwnerUserIds(): Promise<readonly string[]> {
+    const ownerships = await this.prisma.portfolioAccountOwnership.findMany({
+      distinct: ['userId'],
+      select: { userId: true },
+      orderBy: { userId: 'asc' },
+    });
+    return ownerships.map(({ userId }) => userId);
   }
 }

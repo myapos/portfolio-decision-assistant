@@ -148,6 +148,88 @@ export type OwnedPortfolioPositionsResponseOutput = zod.output<
   typeof OwnedPortfolioPositionsResponse
 >;
 
+export const portfolioSynchronizationStatusThreeResultsItemOnePositionCountMin = 0;
+
+export const PortfolioSynchronizationStatus = zod.union([
+  zod.object({
+    state: zod.enum(['idle']),
+  }),
+  zod.object({
+    state: zod.enum(['running']),
+    startedAt: zod.iso.datetime({ offset: true }),
+  }),
+  zod.object({
+    state: zod.enum(['completed']),
+    startedAt: zod.iso.datetime({ offset: true }),
+    completedAt: zod.iso.datetime({ offset: true }),
+    results: zod.array(
+      zod.union([
+        zod.object({
+          provider: zod.string(),
+          providerAccountId: zod.string(),
+          status: zod.enum(['synchronized']),
+          positionCount: zod
+            .int()
+            .min(
+              portfolioSynchronizationStatusThreeResultsItemOnePositionCountMin,
+            ),
+        }),
+        zod.object({
+          provider: zod.string(),
+          providerAccountId: zod.string().optional(),
+          status: zod.enum(['failed']),
+          errorCode: zod.string(),
+        }),
+        zod.object({
+          provider: zod.string(),
+          status: zod.enum(['skipped']),
+          reason: zod.string(),
+        }),
+      ]),
+    ),
+  }),
+]);
+
+export type PortfolioSynchronizationStatus = zod.input<
+  typeof PortfolioSynchronizationStatus
+>;
+export type PortfolioSynchronizationStatusOutput = zod.output<
+  typeof PortfolioSynchronizationStatus
+>;
+
+export const PortfolioSynchronizationRequest = zod.object({
+  mode: zod.union([zod.enum(['automatic']), zod.enum(['manual'])]),
+});
+
+export type PortfolioSynchronizationRequest = zod.input<
+  typeof PortfolioSynchronizationRequest
+>;
+export type PortfolioSynchronizationRequestOutput = zod.output<
+  typeof PortfolioSynchronizationRequest
+>;
+
+export const portfolioSynchronizationRequestResponseRetryAfterSecondsMin = 0;
+
+export const PortfolioSynchronizationRequestResponse = zod.object({
+  disposition: zod.union([
+    zod.enum(['started']),
+    zod.enum(['already-running']),
+    zod.enum(['not-due']),
+  ]),
+  retryAfterSeconds: zod
+    .int()
+    .min(portfolioSynchronizationRequestResponseRetryAfterSecondsMin)
+    .optional(),
+  status: PortfolioSynchronizationStatus,
+});
+
+export type PortfolioSynchronizationRequestResponse = zod.input<
+  typeof PortfolioSynchronizationRequestResponse
+>;
+export type PortfolioSynchronizationRequestResponseOutput = zod.output<
+  typeof PortfolioSynchronizationRequestResponse
+>;
+
 export const ApiValidationError = zod.object({
   statusCode: zod.literal(400),
   error: zod.string(),
@@ -235,6 +317,21 @@ export type DisconnectIbkrFlexCredentialResponseOutput = zod.output<
  */
 export const GetOwnedPortfolioPositionsResponse =
   OwnedPortfolioPositionsResponse;
+
+/**
+ * @summary Request a background refresh of connected broker accounts
+ */
+export const RequestPortfolioSynchronizationBody =
+  PortfolioSynchronizationRequest;
+
+export const RequestPortfolioSynchronizationResponse =
+  PortfolioSynchronizationRequestResponse;
+
+/**
+ * @summary Get the current background portfolio refresh status
+ */
+export const GetPortfolioSynchronizationStatusResponse =
+  PortfolioSynchronizationStatus;
 
 /**
  * @summary Get current portfolio positions for a broker account

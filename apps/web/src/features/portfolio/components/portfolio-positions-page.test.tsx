@@ -159,7 +159,9 @@ describe('portfolio positions states', () => {
     expect(
       screen.getByRole('heading', { name: 'No open positions' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Imported');
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Imported');
+    expect(status).toHaveClass('status-current');
     expect(
       screen.getByText(/latest imported broker report/i),
     ).toBeInTheDocument();

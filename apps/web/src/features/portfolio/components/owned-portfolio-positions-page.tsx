@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { IbkrConnectionStatus } from '@/features/broker-connections/components/ibkr-connection-status';
 import { getBrokerConnectionErrorKind } from '@/features/broker-connections/queries/broker-connection-request-error';
 import { useIbkrConnectionStatus } from '@/features/broker-connections/queries/use-ibkr-connection-status';
@@ -6,10 +8,15 @@ import { PortfolioErrorState } from '@/features/portfolio/components/portfolio-e
 import { PortfolioFreshnessNotice } from '@/features/portfolio/components/portfolio-freshness-notice';
 import { PortfolioLoadingState } from '@/features/portfolio/components/portfolio-loading-state';
 import { PortfolioPositionsTable } from '@/features/portfolio/components/portfolio-positions-table';
+import { PortfolioSynchronizationNotice } from '@/features/portfolio/components/portfolio-synchronization-notice';
+import { portfolioRefreshButtonLabel } from '@/features/portfolio/content/portfolio-synchronization-content';
 import { useOwnedPortfolioPositions } from '@/features/portfolio/queries/use-owned-portfolio-positions';
+import { usePortfolioSynchronization } from '@/features/portfolio/queries/use-portfolio-synchronization';
 
 export function OwnedPortfolioPositionsPage() {
   const query = useOwnedPortfolioPositions();
+  const synchronization = usePortfolioSynchronization();
+  const lastConnectionRefresh = useRef<string | undefined>(undefined);
   const ibkrAccount = query.data?.accounts.find((account) =>
     account.provider.startsWith('ibkr-'),
   );
@@ -18,6 +25,17 @@ export function OwnedPortfolioPositionsPage() {
     ibkrAccount?.providerAccountId ?? '',
     ibkrAccount !== undefined,
   );
+
+  useEffect(() => {
+    if (
+      synchronization.status?.state !== 'completed' ||
+      lastConnectionRefresh.current === synchronization.status.completedAt
+    ) {
+      return;
+    }
+    lastConnectionRefresh.current = synchronization.status.completedAt;
+    if (ibkrAccount !== undefined) void connectionQuery.refetch();
+  }, [connectionQuery, ibkrAccount, synchronization.status]);
 
   return (
     <section aria-labelledby="positions-title" className="space-y-7">
@@ -39,16 +57,30 @@ export function OwnedPortfolioPositionsPage() {
         </div>
         <button
           className="button-secondary self-start sm:self-auto"
-          disabled={query.isFetching}
+          disabled={
+            synchronization.isRequesting ||
+            synchronization.status?.state === 'running'
+          }
           onClick={() => {
-            void query.refetch();
+            synchronization.request();
             if (ibkrAccount !== undefined) void connectionQuery.refetch();
           }}
           type="button"
         >
-          {query.isFetching && !query.isPending ? 'Refreshing…' : 'Refresh'}
+          {portfolioRefreshButtonLabel({
+            isRequesting: synchronization.isRequesting,
+            isRunning: synchronization.status?.state === 'running',
+            queuedRetrySeconds: synchronization.queuedRetrySeconds,
+          })}
         </button>
       </div>
+
+      <PortfolioSynchronizationNotice
+        error={synchronization.error}
+        isRequesting={synchronization.isRequesting}
+        queuedRetrySeconds={synchronization.queuedRetrySeconds}
+        status={synchronization.status}
+      />
 
       {query.isPending ? <PortfolioLoadingState /> : null}
       {ibkrAccount !== undefined ? (

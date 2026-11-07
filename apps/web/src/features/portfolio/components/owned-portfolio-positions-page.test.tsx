@@ -1,7 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { OwnedPortfolioPositionsPage } from '@/features/portfolio/components/owned-portfolio-positions-page';
+
+const { connectionRefetch, synchronizationRequest } = vi.hoisted(() => ({
+  connectionRefetch: vi.fn(),
+  synchronizationRequest: vi.fn(),
+}));
 
 vi.mock('@/features/portfolio/queries/use-owned-portfolio-positions', () => ({
   useOwnedPortfolioPositions: () => ({
@@ -46,10 +51,20 @@ vi.mock(
       isError: false,
       isFetching: false,
       isPending: false,
-      refetch: vi.fn(),
+      refetch: connectionRefetch,
     }),
   }),
 );
+
+vi.mock('@/features/portfolio/queries/use-portfolio-synchronization', () => ({
+  usePortfolioSynchronization: () => ({
+    error: null,
+    isRequesting: false,
+    queuedRetrySeconds: undefined,
+    request: synchronizationRequest,
+    status: { state: 'idle' },
+  }),
+}));
 
 describe('OwnedPortfolioPositionsPage', () => {
   it('shows accounts separately without presenting a combined total', () => {
@@ -64,6 +79,17 @@ describe('OwnedPortfolioPositionsPage', () => {
       screen.getByText(/different currencies are not combined/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/portfolio total/i)).not.toBeInTheDocument();
+  });
+
+  it('requests broker synchronization from the refresh action', () => {
+    connectionRefetch.mockReset();
+    synchronizationRequest.mockReset();
+    render(<OwnedPortfolioPositionsPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+
+    expect(synchronizationRequest).toHaveBeenCalledOnce();
+    expect(connectionRefetch).toHaveBeenCalledOnce();
   });
 });
 
