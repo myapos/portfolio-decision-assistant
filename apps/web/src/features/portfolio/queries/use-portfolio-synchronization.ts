@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAccessToken } from '@/features/auth/use-access-token';
 import {
   getGetOwnedPortfolioPositionsQueryKey,
+  getGetPortfolioValuationQueryKey,
   getGetPortfolioSynchronizationStatusQueryKey,
   getPortfolioSynchronizationStatus,
   requestPortfolioSynchronization,
@@ -78,6 +79,9 @@ export function usePortfolioSynchronization() {
         void queryClient.invalidateQueries({
           queryKey: getGetOwnedPortfolioPositionsQueryKey(),
         });
+        void queryClient.invalidateQueries({
+          queryKey: getGetPortfolioValuationQueryKey(),
+        });
       }
     },
     onError: () => setRetryAt(undefined),
@@ -122,6 +126,9 @@ export function usePortfolioSynchronization() {
     setMonitorStatus(false);
     void queryClient.invalidateQueries({
       queryKey: getGetOwnedPortfolioPositionsQueryKey(),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: getGetPortfolioValuationQueryKey(),
     });
   }, [queryClient, statusQuery.data]);
 

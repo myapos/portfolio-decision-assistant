@@ -449,7 +449,7 @@ proof.
   values, and account-level failure isolation.
 - Define currency conversion and valuation-time policy before calculating
   cross-currency totals; never sum unlike currencies or silently substitute
-  missing FX data.
+  missing foreign exchange (FX) data.
 - Re-run reconciliation and contract tests against both providers to identify
   assumptions that were accidentally IBKR-specific.
 
@@ -543,9 +543,17 @@ freshness after reconnecting CPGW.
 
 ### 13. Portfolio valuation and currency policy
 
+Status: **implemented; local acceptance pending**. ADR-013 selects a persisted
+per-user reporting currency (EUR by default), European Central Bank (ECB) daily
+reference rates, exact cross-rate conversion, and explicit coherence/failure
+semantics. The aggregate portfolio API and UI expose a clearly named position
+subtotal, applied-rate and observation metadata, stale/mixed-time warnings, and
+unavailable reasons. Cash and balances remain excluded until Step 14.
+
 - Select an application reporting currency and define how it is configured per
   user or portfolio before calculating aggregated totals.
-- Define price, FX-rate, valuation-time, freshness, and provenance policies.
+- Define price, foreign-exchange (FX) rate, valuation-time, freshness, and
+  provenance policies.
   Never sum unlike currencies or silently substitute a missing rate with one.
 - Preserve exact-decimal behavior through conversion and make display rounding
   separate from calculation precision.

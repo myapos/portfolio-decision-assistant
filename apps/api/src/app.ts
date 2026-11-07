@@ -18,8 +18,10 @@ import {
 import {
   PortfolioAccountAccessDeniedError,
   type PortfolioAccountAccess,
+  type GetOwnedPortfolioOverview,
   type GetOwnedPortfolioPositions,
   type GetPortfolioPositions,
+  type SetPortfolioReportingCurrency,
 } from '#modules/portfolio/public';
 import {
   portfolioRoutes,
@@ -31,7 +33,9 @@ export interface BuildAppOptions {
   readonly getBrokerConnectionStatus: GetBrokerConnectionStatus;
   readonly ibkrPortfolioProviders?: ReadonlySet<string>;
   readonly getPortfolioPositions: GetPortfolioPositions;
+  readonly getOwnedPortfolioOverview?: GetOwnedPortfolioOverview;
   readonly getOwnedPortfolioPositions?: GetOwnedPortfolioPositions;
+  readonly setPortfolioReportingCurrency?: SetPortfolioReportingCurrency;
   readonly portfolioSynchronization?: PortfolioRoutesOptions['portfolioSynchronization'];
   readonly portfolioAccountAccess: PortfolioAccountAccess;
   readonly registerIbkrFlexCredentials?: Pick<
@@ -95,9 +99,17 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   void app.register(portfolioRoutes, {
     authenticateUser: options.authenticateUser,
     getPortfolioPositions: options.getPortfolioPositions,
+    ...(options.getOwnedPortfolioOverview === undefined
+      ? {}
+      : { getOwnedPortfolioOverview: options.getOwnedPortfolioOverview }),
     ...(options.getOwnedPortfolioPositions === undefined
       ? {}
       : { getOwnedPortfolioPositions: options.getOwnedPortfolioPositions }),
+    ...(options.setPortfolioReportingCurrency === undefined
+      ? {}
+      : {
+          setPortfolioReportingCurrency: options.setPortfolioReportingCurrency,
+        }),
     ...(options.portfolioSynchronization === undefined
       ? {}
       : { portfolioSynchronization: options.portfolioSynchronization }),

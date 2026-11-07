@@ -148,6 +148,122 @@ export type OwnedPortfolioPositionsResponseOutput = zod.output<
   typeof OwnedPortfolioPositionsResponse
 >;
 
+export const portfolioValuationResponseReportingCurrencyRegExp = new RegExp(
+  '^[A-Z]{3}$',
+);
+export const portfolioValuationResponsePositionSubtotalOneValueRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioValuationResponsePositionSubtotalOneCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+export const portfolioValuationResponsePositionSubtotalOneExchangeRatesItemFromCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+export const portfolioValuationResponsePositionSubtotalOneExchangeRatesItemToCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+export const portfolioValuationResponsePositionSubtotalOneExchangeRatesItemRateRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioValuationResponsePositionSubtotalTwoCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+
+export const PortfolioValuationResponse = zod.object({
+  reportingCurrency: zod
+    .string()
+    .regex(portfolioValuationResponseReportingCurrencyRegExp),
+  positionSubtotal: zod.union([
+    zod.object({
+      availability: zod.enum(['available']),
+      value: zod
+        .string()
+        .regex(portfolioValuationResponsePositionSubtotalOneValueRegExp)
+        .describe('Exact base-10 value in canonical plain-decimal notation'),
+      currency: zod
+        .string()
+        .regex(portfolioValuationResponsePositionSubtotalOneCurrencyRegExp),
+      provenance: zod.enum(['derived']),
+      calculatedAt: zod.iso.datetime({ offset: true }),
+      earliestInputAt: zod.union([
+        zod.iso.datetime({ offset: true }),
+        zod.null(),
+      ]),
+      latestInputAt: zod.union([
+        zod.iso.datetime({ offset: true }),
+        zod.null(),
+      ]),
+      warnings: zod.array(
+        zod.union([
+          zod.enum(['stale-position-data']),
+          zod.enum(['mixed-observation-times']),
+        ]),
+      ),
+      exchangeRates: zod.array(
+        zod.object({
+          fromCurrency: zod
+            .string()
+            .regex(
+              portfolioValuationResponsePositionSubtotalOneExchangeRatesItemFromCurrencyRegExp,
+            ),
+          toCurrency: zod
+            .string()
+            .regex(
+              portfolioValuationResponsePositionSubtotalOneExchangeRatesItemToCurrencyRegExp,
+            ),
+          rate: zod
+            .string()
+            .regex(
+              portfolioValuationResponsePositionSubtotalOneExchangeRatesItemRateRegExp,
+            )
+            .describe(
+              'Exact base-10 value in canonical plain-decimal notation',
+            ),
+          observedOn: zod.iso.date(),
+          source: zod.enum(['ecb-reference-rates']),
+        }),
+      ),
+    }),
+    zod.object({
+      availability: zod.enum(['unavailable']),
+      currency: zod
+        .string()
+        .regex(portfolioValuationResponsePositionSubtotalTwoCurrencyRegExp),
+      calculatedAt: zod.iso.datetime({ offset: true }),
+      reasons: zod
+        .array(
+          zod.union([
+            zod.enum(['positions-unavailable']),
+            zod.enum(['market-value-unavailable']),
+            zod.enum(['exchange-rate-unavailable']),
+            zod.enum(['exchange-rate-stale']),
+            zod.enum(['exchange-rate-source-unavailable']),
+          ]),
+        )
+        .min(1),
+    }),
+  ]),
+});
+
+export type PortfolioValuationResponse = zod.input<
+  typeof PortfolioValuationResponse
+>;
+export type PortfolioValuationResponseOutput = zod.output<
+  typeof PortfolioValuationResponse
+>;
+
+export const portfolioReportingCurrencyReportingCurrencyRegExp = new RegExp(
+  '^[A-Z]{3}$',
+);
+
+export const PortfolioReportingCurrency = zod.object({
+  reportingCurrency: zod
+    .string()
+    .regex(portfolioReportingCurrencyReportingCurrencyRegExp),
+});
+
+export type PortfolioReportingCurrency = zod.input<
+  typeof PortfolioReportingCurrency
+>;
+export type PortfolioReportingCurrencyOutput = zod.output<
+  typeof PortfolioReportingCurrency
+>;
+
 export const portfolioSynchronizationStatusThreeResultsItemOnePositionCountMin = 0;
 
 export const PortfolioSynchronizationStatus = zod.union([
@@ -317,6 +433,18 @@ export type DisconnectIbkrFlexCredentialResponseOutput = zod.output<
  */
 export const GetOwnedPortfolioPositionsResponse =
   OwnedPortfolioPositionsResponse;
+
+/**
+ * @summary Get the current position-only portfolio valuation
+ */
+export const GetPortfolioValuationResponse = PortfolioValuationResponse;
+
+/**
+ * @summary Set the reporting currency used for portfolio valuation
+ */
+export const SetPortfolioReportingCurrencyBody = PortfolioReportingCurrency;
+
+export const SetPortfolioReportingCurrencyResponse = PortfolioReportingCurrency;
 
 /**
  * @summary Request a background refresh of connected broker accounts

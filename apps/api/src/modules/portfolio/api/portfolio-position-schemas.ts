@@ -131,9 +131,71 @@ export const ownedPortfolioPositionsAccountSchema = Type.Object(
   { $id: 'OwnedPortfolioPositionsAccount', additionalProperties: false },
 );
 
+export const portfolioValuationResponseSchema = Type.Object(
+  {
+    reportingCurrency: Type.String({ pattern: '^[A-Z]{3}$' }),
+    positionSubtotal: Type.Union([
+      Type.Object(
+        {
+          availability: Type.Literal('available'),
+          value: exactDecimalSchema,
+          currency: Type.String({ pattern: '^[A-Z]{3}$' }),
+          provenance: Type.Literal('derived'),
+          calculatedAt: Type.String({ format: 'date-time' }),
+          earliestInputAt: nullableTimestampSchema,
+          latestInputAt: nullableTimestampSchema,
+          warnings: Type.Array(
+            Type.Union([
+              Type.Literal('stale-position-data'),
+              Type.Literal('mixed-observation-times'),
+            ]),
+          ),
+          exchangeRates: Type.Array(
+            Type.Object(
+              {
+                fromCurrency: Type.String({ pattern: '^[A-Z]{3}$' }),
+                toCurrency: Type.String({ pattern: '^[A-Z]{3}$' }),
+                rate: exactDecimalSchema,
+                observedOn: Type.String({ format: 'date' }),
+                source: Type.Literal('ecb-reference-rates'),
+              },
+              { additionalProperties: false },
+            ),
+          ),
+        },
+        { additionalProperties: false },
+      ),
+      Type.Object(
+        {
+          availability: Type.Literal('unavailable'),
+          currency: Type.String({ pattern: '^[A-Z]{3}$' }),
+          calculatedAt: Type.String({ format: 'date-time' }),
+          reasons: Type.Array(
+            Type.Union([
+              Type.Literal('positions-unavailable'),
+              Type.Literal('market-value-unavailable'),
+              Type.Literal('exchange-rate-unavailable'),
+              Type.Literal('exchange-rate-stale'),
+              Type.Literal('exchange-rate-source-unavailable'),
+            ]),
+            { minItems: 1 },
+          ),
+        },
+        { additionalProperties: false },
+      ),
+    ]),
+  },
+  { $id: 'PortfolioValuationResponse', additionalProperties: false },
+);
+
 export const ownedPortfolioPositionsResponseSchema = Type.Object(
   { accounts: Type.Array(Type.Ref(ownedPortfolioPositionsAccountSchema)) },
   { $id: 'OwnedPortfolioPositionsResponse', additionalProperties: false },
+);
+
+export const portfolioReportingCurrencySchema = Type.Object(
+  { reportingCurrency: Type.String({ pattern: '^[A-Z]{3}$' }) },
+  { $id: 'PortfolioReportingCurrency', additionalProperties: false },
 );
 
 const portfolioSynchronizationResultSchema = Type.Union([
@@ -260,6 +322,8 @@ export const portfolioApiSchemas = [
   portfolioPositionsResponseSchema,
   ownedPortfolioPositionsAccountSchema,
   ownedPortfolioPositionsResponseSchema,
+  portfolioValuationResponseSchema,
+  portfolioReportingCurrencySchema,
   portfolioSynchronizationStatusSchema,
   portfolioSynchronizationRequestSchema,
   portfolioSynchronizationRequestResponseSchema,

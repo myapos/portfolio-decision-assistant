@@ -9,17 +9,23 @@ import { PortfolioFreshnessNotice } from '@/features/portfolio/components/portfo
 import { PortfolioLoadingState } from '@/features/portfolio/components/portfolio-loading-state';
 import { PortfolioPositionsTable } from '@/features/portfolio/components/portfolio-positions-table';
 import { PortfolioSynchronizationNotice } from '@/features/portfolio/components/portfolio-synchronization-notice';
+import { PortfolioValuationSummary } from '@/features/portfolio/components/portfolio-valuation-summary';
 import { portfolioRefreshButtonLabel } from '@/features/portfolio/content/portfolio-synchronization-content';
 import { useOwnedPortfolioPositions } from '@/features/portfolio/queries/use-owned-portfolio-positions';
 import { usePortfolioSynchronization } from '@/features/portfolio/queries/use-portfolio-synchronization';
+import { usePortfolioValuation } from '@/features/portfolio/queries/use-portfolio-valuation';
+import { useSetPortfolioReportingCurrency } from '@/features/portfolio/queries/use-set-portfolio-reporting-currency';
 
 export function OwnedPortfolioPositionsPage() {
   const query = useOwnedPortfolioPositions();
   const synchronization = usePortfolioSynchronization();
+  const valuation = usePortfolioValuation();
+  const reportingCurrency = useSetPortfolioReportingCurrency();
   const lastConnectionRefresh = useRef<string | undefined>(undefined);
   const ibkrAccount = query.data?.accounts.find((account) =>
     account.provider.startsWith('ibkr-'),
   );
+  const hasAccounts = (query.data?.accounts.length ?? 0) > 0;
   const connectionQuery = useIbkrConnectionStatus(
     ibkrAccount?.provider ?? '',
     ibkrAccount?.providerAccountId ?? '',
@@ -52,7 +58,7 @@ export function OwnedPortfolioPositionsPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">
             Broker-normalized holdings with account-level freshness and data
-            provenance. Values in different currencies are not combined.
+            provenance.
           </p>
         </div>
         <button
@@ -107,6 +113,28 @@ export function OwnedPortfolioPositionsPage() {
         <div className="panel p-6 text-muted-foreground" role="status">
           No connected portfolio accounts are available.
         </div>
+      ) : null}
+      {query.isSuccess && hasAccounts && valuation.isPending ? (
+        <div className="panel p-5 text-muted-foreground" role="status">
+          Calculating the estimated value of all positions…
+        </div>
+      ) : null}
+      {query.isSuccess && hasAccounts && valuation.isError ? (
+        <div className="panel p-5 text-warning" role="status">
+          Position valuation is temporarily unavailable. Existing positions are
+          still shown below.
+        </div>
+      ) : null}
+      {query.isSuccess && hasAccounts && valuation.isSuccess ? (
+        <PortfolioValuationSummary
+          accounts={query.data.accounts}
+          isUpdatingCurrency={reportingCurrency.isPending}
+          reportingCurrencyError={reportingCurrency.isError}
+          valuation={valuation.data}
+          onReportingCurrencyChange={(currency) =>
+            reportingCurrency.mutate(currency)
+          }
+        />
       ) : null}
       {query.isSuccess
         ? query.data.accounts.map((account) => {

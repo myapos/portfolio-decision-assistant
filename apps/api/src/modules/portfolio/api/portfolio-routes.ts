@@ -3,7 +3,9 @@ import { Type, type Static } from '@sinclair/typebox';
 
 import type { AuthenticateUser } from '#modules/identity/public';
 import type { GetPortfolioPositions } from '#modules/portfolio/application/get-portfolio-positions';
+import type { GetOwnedPortfolioOverview } from '#modules/portfolio/application/get-owned-portfolio-overview';
 import type { GetOwnedPortfolioPositions } from '#modules/portfolio/application/get-owned-portfolio-positions';
+import type { SetPortfolioReportingCurrency } from '#modules/portfolio/application/set-portfolio-reporting-currency';
 import type {
   PortfolioPosition,
   PortfolioValue,
@@ -13,6 +15,8 @@ import {
   portfolioPositionsParamsSchema,
   portfolioPositionsResponseSchema,
   ownedPortfolioPositionsResponseSchema,
+  portfolioReportingCurrencySchema,
+  portfolioValuationResponseSchema,
   portfolioSynchronizationStatusSchema,
   portfolioSynchronizationRequestSchema,
   portfolioSynchronizationRequestResponseSchema,
@@ -26,7 +30,9 @@ import type { ExactDecimal } from '#shared/domain/exact-decimal';
 export interface PortfolioRoutesOptions {
   readonly authenticateUser: AuthenticateUser;
   readonly getPortfolioPositions: GetPortfolioPositions;
+  readonly getOwnedPortfolioOverview?: GetOwnedPortfolioOverview;
   readonly getOwnedPortfolioPositions?: GetOwnedPortfolioPositions;
+  readonly setPortfolioReportingCurrency?: SetPortfolioReportingCurrency;
   readonly portfolioSynchronization?: {
     request(
       userId: string,
@@ -74,6 +80,65 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
             freshness: account.freshness,
           })),
         };
+      },
+    );
+  }
+
+  if (options.getOwnedPortfolioOverview !== undefined) {
+    app.get(
+      '/api/portfolio/valuation',
+      {
+        schema: {
+          operationId: 'getPortfolioValuation',
+          tags: ['Portfolio'],
+          summary: 'Get the current position-only portfolio valuation',
+          response: {
+            200: Type.Ref(portfolioValuationResponseSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        const overview = await options.getOwnedPortfolioOverview?.execute(
+          user.id,
+        );
+        return toResponseValuation(overview!.valuation);
+      },
+    );
+  }
+
+  if (options.setPortfolioReportingCurrency !== undefined) {
+    app.put(
+      '/api/portfolio/valuation-preference',
+      {
+        schema: {
+          operationId: 'setPortfolioReportingCurrency',
+          tags: ['Portfolio'],
+          summary: 'Set the reporting currency used for portfolio valuation',
+          body: Type.Ref(portfolioReportingCurrencySchema),
+          response: {
+            200: Type.Ref(portfolioReportingCurrencySchema),
+            400: Type.Ref(validationErrorResponseSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        await options.setPortfolioReportingCurrency?.execute(
+          user.id,
+          request.body.reportingCurrency,
+        );
+        return { reportingCurrency: request.body.reportingCurrency };
       },
     );
   }
@@ -201,4 +266,40 @@ function toResponseValue(value: PortfolioValue<ExactDecimal>) {
         provenance: value.provenance,
       }
     : { availability: value.availability, reason: value.reason };
+}
+
+function toResponseValuation(
+  valuation: Awaited<
+    ReturnType<GetOwnedPortfolioOverview['execute']>
+  >['valuation'],
+) {
+  const subtotal = valuation.positionSubtotal;
+  return {
+    reportingCurrency: valuation.reportingCurrency.toString(),
+    positionSubtotal:
+      subtotal.availability === 'unavailable'
+        ? {
+            availability: subtotal.availability,
+            currency: subtotal.currency.toString(),
+            calculatedAt: subtotal.calculatedAt,
+            reasons: [...subtotal.reasons],
+          }
+        : {
+            availability: subtotal.availability,
+            value: subtotal.value.toString(),
+            currency: subtotal.currency.toString(),
+            provenance: subtotal.provenance,
+            calculatedAt: subtotal.calculatedAt,
+            earliestInputAt: subtotal.earliestInputAt,
+            latestInputAt: subtotal.latestInputAt,
+            warnings: [...subtotal.warnings],
+            exchangeRates: subtotal.exchangeRates.map((rate) => ({
+              fromCurrency: rate.fromCurrency.toString(),
+              toCurrency: rate.toCurrency.toString(),
+              rate: rate.rate.toString(),
+              observedOn: rate.observedOn,
+              source: rate.source,
+            })),
+          },
+  };
 }

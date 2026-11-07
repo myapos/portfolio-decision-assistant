@@ -22,12 +22,16 @@ import { Auth0TokenVerifier } from '#modules/identity/infrastructure/auth0/auth0
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
 import {
   GetOwnedPortfolioPositions,
+  GetOwnedPortfolioOverview,
   GetPortfolioPositions,
+  SetPortfolioReportingCurrency,
 } from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 import { PrismaPortfolioAccountAccess } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-access';
 import { PrismaPortfolioAccountOwnership } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-ownership';
+import { PrismaPortfolioValuationPreference } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-valuation-preference';
+import { EcbReferenceExchangeRates } from '#modules/portfolio/infrastructure/ecb/ecb-reference-exchange-rates';
 import { resolveLocalOnlyHost } from '#shared/infrastructure/runtime/listen-host';
 import {
   IbkrFlexScheduler,
@@ -63,6 +67,18 @@ const prisma = createPrismaClient(databaseUrl);
 const portfolioRepository = new PrismaPortfolioRepository(prisma);
 const portfolioAccountAccess = new PrismaPortfolioAccountAccess(prisma);
 const portfolioAccountOwnership = new PrismaPortfolioAccountOwnership(prisma);
+const portfolioValuationPreference = new PrismaPortfolioValuationPreference(
+  prisma,
+);
+const getOwnedPortfolioPositions = new GetOwnedPortfolioPositions(
+  portfolioRepository,
+  portfolioAccountOwnership,
+  {
+    isProviderVisible: (provider) =>
+      provider !== 'mock' || process.env.PDA_ENABLE_MOCK_BROKER === 'true',
+    equivalentProviderPrecedence: [['ibkr-cpgw', 'ibkr-flex']],
+  },
+);
 const ibkrCpgwConnectionProbe = new IbkrCpgwConnectionProbe({
   ...(process.env.IBKR_CPGW_BASE_URL === undefined
     ? {}
@@ -131,14 +147,14 @@ const app = buildApp({
     portfolioRepository,
     portfolioAccountAccess,
   ),
-  getOwnedPortfolioPositions: new GetOwnedPortfolioPositions(
-    portfolioRepository,
-    portfolioAccountOwnership,
-    {
-      isProviderVisible: (provider) =>
-        provider !== 'mock' || process.env.PDA_ENABLE_MOCK_BROKER === 'true',
-      equivalentProviderPrecedence: [['ibkr-cpgw', 'ibkr-flex']],
-    },
+  getOwnedPortfolioOverview: new GetOwnedPortfolioOverview(
+    getOwnedPortfolioPositions,
+    portfolioValuationPreference,
+    new EcbReferenceExchangeRates(),
+  ),
+  getOwnedPortfolioPositions,
+  setPortfolioReportingCurrency: new SetPortfolioReportingCurrency(
+    portfolioValuationPreference,
   ),
   getBrokerConnectionStatus: new GetBrokerConnectionStatus(
     ibkrCpgwConnectionProbe,

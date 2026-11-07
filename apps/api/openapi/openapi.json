@@ -221,6 +221,149 @@
           }
         }
       },
+      "PortfolioValuationResponse": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["reportingCurrency", "positionSubtotal"],
+        "properties": {
+          "reportingCurrency": { "pattern": "^[A-Z]{3}$", "type": "string" },
+          "positionSubtotal": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "availability",
+                  "value",
+                  "currency",
+                  "provenance",
+                  "calculatedAt",
+                  "earliestInputAt",
+                  "latestInputAt",
+                  "warnings",
+                  "exchangeRates"
+                ],
+                "properties": {
+                  "availability": { "type": "string", "enum": ["available"] },
+                  "value": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                    "description": "Exact base-10 value in canonical plain-decimal notation",
+                    "examples": ["12.625934"],
+                    "type": "string"
+                  },
+                  "currency": { "pattern": "^[A-Z]{3}$", "type": "string" },
+                  "provenance": { "type": "string", "enum": ["derived"] },
+                  "calculatedAt": { "format": "date-time", "type": "string" },
+                  "earliestInputAt": {
+                    "anyOf": [
+                      { "format": "date-time", "type": "string" },
+                      { "type": "null" }
+                    ]
+                  },
+                  "latestInputAt": {
+                    "anyOf": [
+                      { "format": "date-time", "type": "string" },
+                      { "type": "null" }
+                    ]
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["stale-position-data"] },
+                        {
+                          "type": "string",
+                          "enum": ["mixed-observation-times"]
+                        }
+                      ]
+                    }
+                  },
+                  "exchangeRates": {
+                    "type": "array",
+                    "items": {
+                      "additionalProperties": false,
+                      "type": "object",
+                      "required": [
+                        "fromCurrency",
+                        "toCurrency",
+                        "rate",
+                        "observedOn",
+                        "source"
+                      ],
+                      "properties": {
+                        "fromCurrency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "toCurrency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "rate": {
+                          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                          "description": "Exact base-10 value in canonical plain-decimal notation",
+                          "examples": ["12.625934"],
+                          "type": "string"
+                        },
+                        "observedOn": { "format": "date", "type": "string" },
+                        "source": {
+                          "type": "string",
+                          "enum": ["ecb-reference-rates"]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "availability",
+                  "currency",
+                  "calculatedAt",
+                  "reasons"
+                ],
+                "properties": {
+                  "availability": { "type": "string", "enum": ["unavailable"] },
+                  "currency": { "pattern": "^[A-Z]{3}$", "type": "string" },
+                  "calculatedAt": { "format": "date-time", "type": "string" },
+                  "reasons": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["positions-unavailable"] },
+                        {
+                          "type": "string",
+                          "enum": ["market-value-unavailable"]
+                        },
+                        {
+                          "type": "string",
+                          "enum": ["exchange-rate-unavailable"]
+                        },
+                        { "type": "string", "enum": ["exchange-rate-stale"] },
+                        {
+                          "type": "string",
+                          "enum": ["exchange-rate-source-unavailable"]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "PortfolioReportingCurrency": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["reportingCurrency"],
+        "properties": {
+          "reportingCurrency": { "pattern": "^[A-Z]{3}$", "type": "string" }
+        }
+      },
       "PortfolioSynchronizationStatus": {
         "anyOf": [
           {
@@ -419,6 +562,100 @@
                 "schema": {
                   "$ref": "#/components/schemas/OwnedPortfolioPositionsResponse"
                 }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthenticationError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationServiceUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portfolio/valuation": {
+      "get": {
+        "operationId": "getPortfolioValuation",
+        "summary": "Get the current position-only portfolio valuation",
+        "tags": ["Portfolio"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioValuationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthenticationError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationServiceUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portfolio/valuation-preference": {
+      "put": {
+        "operationId": "setPortfolioReportingCurrency",
+        "summary": "Set the reporting currency used for portfolio valuation",
+        "tags": ["Portfolio"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioReportingCurrency"
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioReportingCurrency"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiValidationError" }
               }
             }
           },
