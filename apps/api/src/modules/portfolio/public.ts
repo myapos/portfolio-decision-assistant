@@ -1,4 +1,5 @@
 export type { PortfolioAccountAccess } from '#modules/portfolio/application/ports/portfolio-account-access';
+export type { PortfolioSynchronizationAudience } from '#modules/portfolio/application/ports/portfolio-synchronization-audience';
 export {
   PortfolioAccountOwnershipConflictError,
   type OwnedPortfolioAccount,

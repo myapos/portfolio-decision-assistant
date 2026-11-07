@@ -482,11 +482,11 @@ architecture boundaries and requires a new ADR.
 
 ### 12. Automated portfolio synchronization
 
-Status: **next**. Manual synchronization commands were deliberately retained
+Status: **complete**. Manual synchronization commands were deliberately retained
 through broker discovery and the first cross-provider proof so authentication,
 normalization, persistence, and failure semantics could be validated without
 also introducing scheduling and concurrency behavior. They remain useful
-operator tools, but routine users should not need them.
+operator tools, but routine users do not need them.
 
 - Add an authenticated portfolio-synchronization command endpoint. Return
   `202 Accepted` and perform broker reads asynchronously so sign-in and
@@ -495,9 +495,10 @@ operator tools, but routine users should not need them.
   request synchronization once, and refetch aggregate positions as individual
   accounts finish.
 - Coalesce concurrent requests per user and broker account, enforce a minimum
-  refresh interval, and prevent overlapping periodic runs. Do not introduce a
-  queue or distributed coordination before deployment topology demonstrates
-  that need.
+  interval for automatic refreshes, allow explicit user refreshes to start
+  immediately, and prevent overlapping periodic runs. Do not introduce a queue
+  or distributed coordination before deployment topology demonstrates that
+  need.
 - Synchronize Alpaca using its encrypted paper credentials. Synchronize IBKR
   CPGW only when the local Gateway has an authenticated session, and retain
   scheduled Flex as the explicitly delayed fallback.
@@ -517,6 +518,28 @@ operator tools, but routine users should not need them.
 Acceptance requires a login to render persisted data immediately, trigger at
 most one eligible background refresh per account, and update Alpaca and
 available IBKR data without manual commands or loss of prior state on failure.
+
+The implementation adds authenticated `POST` and `GET` synchronization
+operations, an in-process per-user coordinator with active-run coalescing and a
+minimum interval for automatic requests. Explicit user refreshes bypass that
+interval while active runs still coalesce. Independent Alpaca and CPGW refresh
+branches use bounded retries for canonical retryable broker failures and expose
+sanitized per-account outcomes.
+The SPA renders persisted data first, requests synchronization after login and
+periodically while open, polls only during an active run, and invalidates its
+positions query on completion. Its Refresh action now requests broker work
+instead of only rereading PostgreSQL.
+
+An opt-in single-process scheduler uses the same coordinator at API startup and
+at a configurable interval. Flex retains its independent delayed scheduler and
+is not fetched on every login. Automated application, API, contract, generated
+client, and UI tests cover coalescing, minimum intervals, partial provider
+availability, status reporting, and retained-state messaging. Local real-broker
+acceptance on November 7, 2026 verified persisted data rendering before refresh,
+automatic refresh after login, immediate explicit refresh, successful Alpaca
+and CPGW updates, independent Alpaca success while CPGW was unavailable,
+retained IBKR positions with warning freshness, and recovery to successful
+freshness after reconnecting CPGW.
 
 ### 13. Portfolio valuation and currency policy
 

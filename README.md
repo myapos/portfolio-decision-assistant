@@ -47,27 +47,27 @@ The project is also a Staff-level engineering learning environment. Architectura
 
 ## Implementation roadmap
 
-| Step | Milestone                           | Status   | Summary                                                                            |
-| ---: | ----------------------------------- | -------- | ---------------------------------------------------------------------------------- |
-|    1 | Workspace foundation                | Complete | Monorepo, TypeScript tooling, tests, linting, and builds                           |
-|    2 | Canonical positions and mock broker | Complete | Exact decimals, missing-value semantics, provenance, and deterministic broker data |
-|    3 | Portfolio synchronization           | Complete | Idempotent reconciliation, PostgreSQL persistence, and failure preservation        |
-|    4 | Read API and contract               | Complete | Fastify routes and generated OpenAPI contract                                      |
-|    5 | Generated client and portfolio view | Complete | Orval client, TanStack Query, and accessible React states                          |
-|    6 | Authentication and authorization    | Complete | Auth0, 2FA verification, internal identities, and account ownership                |
-|    7 | IBKR paper-account validation       | Complete | CPGW and Flex behavior validated against a paper account                           |
-|    8 | IBKR ingestion decision             | Complete | CPGW selected for fresh reads and Flex for delayed fallback                        |
-|    9 | First real broker integration       | Complete | Encrypted credentials, lifecycle audit, and scheduled Flex synchronization         |
-|   10 | Near-real-time delivery evaluation  | Complete | Current refetch behavior meets the need; SSE is deferred                           |
-|   11 | Second broker and aggregation proof | Complete | IBKR Flex and Alpaca paper positions verified together in the multi-account view   |
-|   12 | Automated portfolio synchronization | Next     | Refresh connected brokers after login and periodically without blocking the UI     |
-|   13 | Portfolio valuation and FX policy   | Planned  | Define trustworthy cross-currency valuation before showing totals                  |
-|   14 | Account balances and cash           | Planned  | Add independently fresh cash and balance resources                                 |
-|   15 | Target allocation and drift         | Planned  | Compare application-owned targets with current allocation                          |
-|   16 | Contribution recommendations        | Planned  | Explain how hypothetical new money could reduce allocation drift                   |
-|   17 | Read-only rebalancing guidance      | Planned  | Produce explainable suggestions without executing trades                           |
-|   18 | Transactions and performance        | Planned  | Add cash flows, coherent snapshots, and documented return calculations             |
-|   19 | Alerts and explainable insights     | Planned  | Add deterministic rules with visible evidence and limitations                      |
+| Step | Milestone                           | Status      | Summary                                                                            |
+| ---: | ----------------------------------- | ----------- | ---------------------------------------------------------------------------------- |
+|    1 | Workspace foundation                | Complete    | Monorepo, TypeScript tooling, tests, linting, and builds                           |
+|    2 | Canonical positions and mock broker | Complete    | Exact decimals, missing-value semantics, provenance, and deterministic broker data |
+|    3 | Portfolio synchronization           | Complete    | Idempotent reconciliation, PostgreSQL persistence, and failure preservation        |
+|    4 | Read API and contract               | Complete    | Fastify routes and generated OpenAPI contract                                      |
+|    5 | Generated client and portfolio view | Complete    | Orval client, TanStack Query, and accessible React states                          |
+|    6 | Authentication and authorization    | Complete    | Auth0, 2FA verification, internal identities, and account ownership                |
+|    7 | IBKR paper-account validation       | Complete    | CPGW and Flex behavior validated against a paper account                           |
+|    8 | IBKR ingestion decision             | Complete    | CPGW selected for fresh reads and Flex for delayed fallback                        |
+|    9 | First real broker integration       | Complete    | Encrypted credentials, lifecycle audit, and scheduled Flex synchronization         |
+|   10 | Near-real-time delivery evaluation  | Complete    | Current refetch behavior meets the need; SSE is deferred                           |
+|   11 | Second broker and aggregation proof | Complete    | IBKR Flex and Alpaca paper positions verified together in the multi-account view   |
+|   12 | Automated portfolio synchronization | Complete    | Background refresh after login, coalescing, progress, and opt-in periodic sync     |
+|   13 | Portfolio valuation and FX policy   | Planned     | Define trustworthy cross-currency valuation before showing totals                  |
+|   14 | Account balances and cash           | Planned     | Add independently fresh cash and balance resources                                 |
+|   15 | Target allocation and drift         | Planned     | Compare application-owned targets with current allocation                          |
+|   16 | Contribution recommendations        | Planned     | Explain how hypothetical new money could reduce allocation drift                   |
+|   17 | Read-only rebalancing guidance      | Planned     | Produce explainable suggestions without executing trades                           |
+|   18 | Transactions and performance        | Planned     | Add cash flows, coherent snapshots, and documented return calculations             |
+|   19 | Alerts and explainable insights     | Planned     | Add deterministic rules with visible evidence and limitations                      |
 
 See the [initial implementation plan](docs/initial-implementation-plan.md) for
 the detailed scope, evidence, and acceptance criteria for each step.
@@ -261,6 +261,19 @@ maintenance window; that does not invalidate the persisted cross-broker proof.
 No broker credential, account identifier, or raw response payload is stored in
 the repository.
 
+Step 12 is complete. The authenticated SPA renders persisted positions
+immediately, requests a non-blocking background refresh, polls only while that
+run is active, and refetches positions on completion. Refresh requests coalesce
+per user. Automatic requests respect a configurable minimum interval, while an
+explicit user refresh starts immediately unless a run is active. Alpaca and an
+available IBKR Client Portal Gateway synchronize independently; scheduled Flex
+remains the delayed IBKR fallback. An optional single-process scheduler requests
+the same workflow at API startup and periodically without introducing a queue.
+Local real-broker acceptance verified automatic and explicit refreshes,
+successful Alpaca and CPGW updates, retained IBKR positions during Gateway
+failure, independent Alpaca progress, warning freshness, and recovery to a
+successful current state after reconnecting CPGW.
+
 ## Local development
 
 Prerequisites:
@@ -291,6 +304,16 @@ runs.
 
 The equivalent individual setup steps are documented below for troubleshooting
 or running each application separately.
+
+Authenticated browser sessions request portfolio synchronization after login
+and every five minutes while open. To additionally request Alpaca and available
+IBKR Client Portal synchronization at API startup and periodically, set
+`PORTFOLIO_SYNC_INTERVAL_MINUTES` to at least `5`. Use
+`PORTFOLIO_SYNC_MIN_INTERVAL_SECONDS` (minimum `30`, default `60`) to control
+the per-user automatic-refresh coalescing window. The portfolio page's explicit
+**Refresh** action bypasses that interval while active-run coalescing still
+prevents overlapping work. These settings do not change the separate,
+delayed Flex schedule configured by `IBKR_FLEX_SYNC_INTERVAL_MINUTES`.
 
 Start the local PostgreSQL service and apply migrations:
 

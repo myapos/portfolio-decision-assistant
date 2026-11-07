@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { buildApp } from '#app';
 import { createTestBrokerConnectionStatus } from '#modules/brokers/infrastructure/testing/test-broker-connection-status';
@@ -338,6 +338,91 @@ describe('portfolio positions route', () => {
       statusCode: 503,
       error: 'Service Unavailable',
       message: 'Authentication service unavailable',
+    });
+  });
+
+  it('accepts an authenticated background synchronization request', async () => {
+    const request = vi.fn(() => ({
+      disposition: 'started' as const,
+      status: {
+        state: 'running' as const,
+        startedAt: '2026-11-07T10:00:00.000Z',
+      },
+    }));
+    app = buildApp({
+      getBrokerConnectionStatus: createTestBrokerConnectionStatus(),
+      portfolioAccountAccess: new InMemoryPortfolioAccountAccess(),
+      authenticateUser: createTestAuthenticateUser(),
+      getPortfolioPositions: new GetPortfolioPositions(
+        new InMemoryPortfolioRepository(),
+        new InMemoryPortfolioAccountAccess(),
+      ),
+      portfolioSynchronization: {
+        request,
+        status: () => ({ state: 'idle' }),
+      },
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/portfolio/synchronization',
+      headers: { authorization: 'Bearer test-token' },
+      payload: { mode: 'manual' },
+    });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({
+      disposition: 'started',
+      status: {
+        state: 'running',
+        startedAt: '2026-11-07T10:00:00.000Z',
+      },
+    });
+    expect(request).toHaveBeenCalledWith('test-user', {
+      bypassMinimumInterval: true,
+    });
+  });
+
+  it('returns authenticated synchronization progress', async () => {
+    app = buildApp({
+      getBrokerConnectionStatus: createTestBrokerConnectionStatus(),
+      portfolioAccountAccess: new InMemoryPortfolioAccountAccess(),
+      authenticateUser: createTestAuthenticateUser(),
+      getPortfolioPositions: new GetPortfolioPositions(
+        new InMemoryPortfolioRepository(),
+        new InMemoryPortfolioAccountAccess(),
+      ),
+      portfolioSynchronization: {
+        request: () => ({
+          disposition: 'started',
+          status: { state: 'idle' },
+        }),
+        status: () => ({
+          state: 'completed',
+          startedAt: '2026-11-07T10:00:00.000Z',
+          completedAt: '2026-11-07T10:00:01.000Z',
+          results: [
+            {
+              provider: 'alpaca-paper',
+              providerAccountId: 'paper-account',
+              status: 'synchronized',
+              positionCount: 1,
+            },
+          ],
+        }),
+      },
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/portfolio/synchronization',
+      headers: { authorization: 'Bearer test-token' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      state: 'completed',
+      results: [{ provider: 'alpaca-paper', status: 'synchronized' }],
     });
   });
 });

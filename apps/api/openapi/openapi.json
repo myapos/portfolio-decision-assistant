@@ -221,6 +221,113 @@
           }
         }
       },
+      "PortfolioSynchronizationStatus": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": ["state"],
+            "properties": { "state": { "type": "string", "enum": ["idle"] } }
+          },
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": ["state", "startedAt"],
+            "properties": {
+              "state": { "type": "string", "enum": ["running"] },
+              "startedAt": { "format": "date-time", "type": "string" }
+            }
+          },
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": ["state", "startedAt", "completedAt", "results"],
+            "properties": {
+              "state": { "type": "string", "enum": ["completed"] },
+              "startedAt": { "format": "date-time", "type": "string" },
+              "completedAt": { "format": "date-time", "type": "string" },
+              "results": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "type": "object",
+                      "required": [
+                        "provider",
+                        "providerAccountId",
+                        "status",
+                        "positionCount"
+                      ],
+                      "properties": {
+                        "provider": { "type": "string" },
+                        "providerAccountId": { "type": "string" },
+                        "status": {
+                          "type": "string",
+                          "enum": ["synchronized"]
+                        },
+                        "positionCount": { "minimum": 0, "type": "integer" }
+                      }
+                    },
+                    {
+                      "additionalProperties": false,
+                      "type": "object",
+                      "required": ["provider", "status", "errorCode"],
+                      "properties": {
+                        "provider": { "type": "string" },
+                        "providerAccountId": { "type": "string" },
+                        "status": { "type": "string", "enum": ["failed"] },
+                        "errorCode": { "type": "string" }
+                      }
+                    },
+                    {
+                      "additionalProperties": false,
+                      "type": "object",
+                      "required": ["provider", "status", "reason"],
+                      "properties": {
+                        "provider": { "type": "string" },
+                        "status": { "type": "string", "enum": ["skipped"] },
+                        "reason": { "type": "string" }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PortfolioSynchronizationRequest": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["mode"],
+        "properties": {
+          "mode": {
+            "anyOf": [
+              { "type": "string", "enum": ["automatic"] },
+              { "type": "string", "enum": ["manual"] }
+            ]
+          }
+        }
+      },
+      "PortfolioSynchronizationRequestResponse": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["disposition", "status"],
+        "properties": {
+          "disposition": {
+            "anyOf": [
+              { "type": "string", "enum": ["started"] },
+              { "type": "string", "enum": ["already-running"] },
+              { "type": "string", "enum": ["not-due"] }
+            ]
+          },
+          "retryAfterSeconds": { "minimum": 0, "type": "integer" },
+          "status": {
+            "$ref": "#/components/schemas/PortfolioSynchronizationStatus"
+          }
+        }
+      },
       "ApiValidationError": {
         "additionalProperties": false,
         "type": "object",
@@ -311,6 +418,90 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OwnedPortfolioPositionsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthenticationError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationServiceUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portfolio/synchronization": {
+      "post": {
+        "operationId": "requestPortfolioSynchronization",
+        "summary": "Request a background refresh of connected broker accounts",
+        "tags": ["Portfolio"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioSynchronizationRequest"
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "202": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioSynchronizationRequestResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthenticationError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationServiceUnavailable"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getPortfolioSynchronizationStatus",
+        "summary": "Get the current background portfolio refresh status",
+        "tags": ["Portfolio"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioSynchronizationStatus"
                 }
               }
             }

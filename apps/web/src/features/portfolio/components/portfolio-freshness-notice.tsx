@@ -9,15 +9,8 @@ export function PortfolioFreshnessNotice({
   if (freshness.status === 'current') {
     const providerFreshnessKnown = freshness.providerObservedAt !== null;
     return (
-      <div
-        className={
-          providerFreshnessKnown
-            ? 'status status-current'
-            : 'status status-neutral'
-        }
-        role="status"
-      >
-        <span aria-hidden="true">{providerFreshnessKnown ? '✓' : '○'}</span>
+      <div className="status status-current" role="status">
+        <span aria-hidden="true">✓</span>
         {providerFreshnessKnown ? 'Current' : 'Imported'} · last synchronized{' '}
         <time dateTime={freshness.lastSuccessfulAt}>
           {formatPortfolioDate(freshness.lastSuccessfulAt)}

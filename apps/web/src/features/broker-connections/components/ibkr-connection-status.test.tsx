@@ -34,14 +34,16 @@ describe('IBKR connection status', () => {
     );
 
     rerender(<IbkrConnectionStatus {...baseProps} state="unavailable" />);
-    expect(screen.getByRole('status')).toHaveTextContent('not available');
+    const unavailableStatus = screen.getByRole('status');
+    expect(unavailableStatus).toHaveTextContent('not available');
+    expect(unavailableStatus).toHaveClass('border-warning/35', 'bg-warning/10');
   });
 
   it('should not show a recovery action for a ready session', () => {
     render(<IbkrConnectionStatus {...baseProps} state="ready" />);
     expect(screen.getByRole('status')).toHaveTextContent('connected');
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Run the CPGW synchronization command',
+      'Positions refresh automatically in the background',
     );
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });

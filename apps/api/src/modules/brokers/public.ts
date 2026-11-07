@@ -1,5 +1,9 @@
 export type { BrokerAdapter } from '#modules/brokers/application/ports/broker-adapter';
 export type {
+  AlpacaPaperCredentials,
+  AlpacaPaperCredentialVault,
+} from '#modules/brokers/application/ports/alpaca-paper-credential-vault';
+export type {
   BrokerConnectionProbe,
   BrokerConnectionStatus,
   BrokerConnectionState,

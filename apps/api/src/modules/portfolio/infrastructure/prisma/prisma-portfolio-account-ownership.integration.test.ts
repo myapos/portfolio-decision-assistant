@@ -26,6 +26,9 @@ describeWithDatabase('PrismaPortfolioAccountOwnership', () => {
       await expect(
         ownership.listOwnedAccountIds(firstUser.id, provider),
       ).resolves.toEqual([providerAccountId]);
+      await expect(ownership.listOwnerUserIds()).resolves.toContain(
+        firstUser.id,
+      );
 
       await expect(
         ownership.assign(secondUser.id, provider, providerAccountId),

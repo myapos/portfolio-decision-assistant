@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
-import { Type } from '@sinclair/typebox';
+import { Type, type Static } from '@sinclair/typebox';
 
 import type { AuthenticateUser } from '#modules/identity/public';
 import type { GetPortfolioPositions } from '#modules/portfolio/application/get-portfolio-positions';
@@ -13,6 +13,9 @@ import {
   portfolioPositionsParamsSchema,
   portfolioPositionsResponseSchema,
   ownedPortfolioPositionsResponseSchema,
+  portfolioSynchronizationStatusSchema,
+  portfolioSynchronizationRequestSchema,
+  portfolioSynchronizationRequestResponseSchema,
   validationErrorResponseSchema,
   authenticationErrorResponseSchema,
   authorizationErrorResponseSchema,
@@ -24,6 +27,13 @@ export interface PortfolioRoutesOptions {
   readonly authenticateUser: AuthenticateUser;
   readonly getPortfolioPositions: GetPortfolioPositions;
   readonly getOwnedPortfolioPositions?: GetOwnedPortfolioPositions;
+  readonly portfolioSynchronization?: {
+    request(
+      userId: string,
+      options?: { readonly bypassMinimumInterval?: boolean },
+    ): Static<typeof portfolioSynchronizationRequestResponseSchema>;
+    status(userId: string): Static<typeof portfolioSynchronizationStatusSchema>;
+  };
 }
 
 export const portfolioRoutes: FastifyPluginAsyncTypebox<
@@ -64,6 +74,60 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
             freshness: account.freshness,
           })),
         };
+      },
+    );
+  }
+
+  if (options.portfolioSynchronization !== undefined) {
+    const portfolioSynchronization = options.portfolioSynchronization;
+    app.post(
+      '/api/portfolio/synchronization',
+      {
+        schema: {
+          operationId: 'requestPortfolioSynchronization',
+          tags: ['Portfolio'],
+          summary: 'Request a background refresh of connected broker accounts',
+          body: Type.Ref(portfolioSynchronizationRequestSchema),
+          response: {
+            202: Type.Ref(portfolioSynchronizationRequestResponseSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request, reply) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        return reply.status(202).send(
+          portfolioSynchronization.request(user.id, {
+            bypassMinimumInterval: request.body.mode === 'manual',
+          }),
+        );
+      },
+    );
+
+    app.get(
+      '/api/portfolio/synchronization',
+      {
+        schema: {
+          operationId: 'getPortfolioSynchronizationStatus',
+          tags: ['Portfolio'],
+          summary: 'Get the current background portfolio refresh status',
+          response: {
+            200: Type.Ref(portfolioSynchronizationStatusSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        return portfolioSynchronization.status(user.id);
       },
     );
   }

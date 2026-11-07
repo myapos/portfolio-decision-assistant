@@ -44,6 +44,7 @@ export function IbkrConnectionStatus({
       description={content.description}
       isFetching={isFetching}
       title={content.title}
+      tone={state === 'ready' ? 'neutral' : 'warning'}
       {...(state === 'ready' ? {} : { onRetry })}
     />
   );

@@ -41,6 +41,16 @@ const app = buildApp({
     portfolioRepository,
     portfolioAccountOwnership,
   ),
+  portfolioSynchronization: {
+    request: () => ({
+      disposition: 'started',
+      status: {
+        state: 'running',
+        startedAt: '2026-11-07T00:00:00.000Z',
+      },
+    }),
+    status: () => ({ state: 'idle' }),
+  },
   portfolioAccountAccess,
 });
 

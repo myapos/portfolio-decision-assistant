@@ -4,7 +4,7 @@ export const ibkrConnectionContent = {
   ready: {
     title: 'IBKR Gateway connected',
     description:
-      'The Gateway session is ready. Run the CPGW synchronization command to import the latest positions.',
+      'The Gateway session is ready. Positions refresh automatically in the background.',
   },
   'authentication-required': {
     title: 'IBKR login required',
