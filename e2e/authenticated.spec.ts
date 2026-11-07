@@ -1,4 +1,7 @@
-import { mockPortfolioResponse } from './support/mock-portfolio-response';
+import {
+  mockOwnedPortfolioResponse,
+  mockPortfolioValuationResponse,
+} from './support/mock-portfolio-response';
 import { expect, test } from './support/test';
 
 test.beforeEach(async ({ context, page }) => {
@@ -12,9 +15,26 @@ test.beforeEach(async ({ context, page }) => {
       sameSite: 'Lax',
     },
   ]);
-  await page.route('**/api/portfolio/**', (route) =>
-    route.fulfill({ json: mockPortfolioResponse }),
-  );
+  await page.route('**/api/portfolio/**', (route) => {
+    const request = route.request();
+    const pathname = new URL(request.url()).pathname;
+    if (pathname === '/api/portfolio/accounts/positions') {
+      return route.fulfill({ json: mockOwnedPortfolioResponse });
+    }
+    if (pathname === '/api/portfolio/valuation') {
+      return route.fulfill({ json: mockPortfolioValuationResponse });
+    }
+    if (
+      pathname === '/api/portfolio/synchronization' &&
+      request.method() === 'POST'
+    ) {
+      return route.fulfill({
+        status: 202,
+        json: { disposition: 'started', status: { state: 'idle' } },
+      });
+    }
+    return route.fulfill({ status: 404, json: { message: 'Not found' } });
+  });
   await page.goto('/');
   await expect(
     page.getByRole('heading', { name: 'Portfolio positions' }),

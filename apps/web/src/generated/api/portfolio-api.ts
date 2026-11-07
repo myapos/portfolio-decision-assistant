@@ -37,9 +37,11 @@ import type {
   IbkrFlexCredentialStatusResponse,
   OwnedPortfolioPositionsResponse,
   PortfolioPositionsResponse,
+  PortfolioReportingCurrency,
   PortfolioSynchronizationRequest,
   PortfolioSynchronizationRequestResponse,
   PortfolioSynchronizationStatus,
+  PortfolioValuationResponse,
   RegisterIbkrFlexCredential400,
   RegisterIbkrFlexCredential401,
   RegisterIbkrFlexCredential503,
@@ -264,6 +266,358 @@ export function useGetOwnedPortfolioPositions<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export type getPortfolioValuationResponse200 = {
+  data: PortfolioValuationResponse;
+  status: 200;
+};
+
+export type getPortfolioValuationResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type getPortfolioValuationResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type getPortfolioValuationResponseSuccess =
+  getPortfolioValuationResponse200 & {
+    headers: Headers;
+  };
+export type getPortfolioValuationResponseError = (
+  getPortfolioValuationResponse401 | getPortfolioValuationResponse503
+) & {
+  headers: Headers;
+};
+
+export type getPortfolioValuationResponse =
+  getPortfolioValuationResponseSuccess | getPortfolioValuationResponseError;
+
+export const getGetPortfolioValuationUrl = () => {
+  return `/api/portfolio/valuation`;
+};
+
+/**
+ * @summary Get the current position-only portfolio valuation
+ */
+export const getPortfolioValuation = async (
+  options?: RequestInit,
+): Promise<getPortfolioValuationResponse> => {
+  const res = await fetch(getGetPortfolioValuationUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getPortfolioValuationResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getPortfolioValuationResponse;
+};
+
+export const getGetPortfolioValuationQueryKey = () => {
+  return [`/api/portfolio/valuation`] as const;
+};
+
+export const getGetPortfolioValuationQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPortfolioValuation>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getPortfolioValuation>>,
+      TError,
+      TData
+    >
+  >;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPortfolioValuationQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPortfolioValuation>>
+  > = ({ signal }) => getPortfolioValuation({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPortfolioValuation>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPortfolioValuationQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPortfolioValuation>>
+>;
+export type GetPortfolioValuationQueryError =
+  AuthenticationError | AuthenticationServiceUnavailable;
+
+export function useGetPortfolioValuation<
+  TData = Awaited<ReturnType<typeof getPortfolioValuation>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioValuation>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioValuation>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioValuation>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioValuation<
+  TData = Awaited<ReturnType<typeof getPortfolioValuation>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioValuation>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioValuation>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioValuation>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioValuation<
+  TData = Awaited<ReturnType<typeof getPortfolioValuation>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioValuation>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Get the current position-only portfolio valuation
+ */
+
+export function useGetPortfolioValuation<
+  TData = Awaited<ReturnType<typeof getPortfolioValuation>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioValuation>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetPortfolioValuationQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type setPortfolioReportingCurrencyResponse200 = {
+  data: PortfolioReportingCurrency;
+  status: 200;
+};
+
+export type setPortfolioReportingCurrencyResponse400 = {
+  data: ApiValidationError;
+  status: 400;
+};
+
+export type setPortfolioReportingCurrencyResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type setPortfolioReportingCurrencyResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type setPortfolioReportingCurrencyResponseSuccess =
+  setPortfolioReportingCurrencyResponse200 & {
+    headers: Headers;
+  };
+export type setPortfolioReportingCurrencyResponseError = (
+  | setPortfolioReportingCurrencyResponse400
+  | setPortfolioReportingCurrencyResponse401
+  | setPortfolioReportingCurrencyResponse503
+) & {
+  headers: Headers;
+};
+
+export type setPortfolioReportingCurrencyResponse =
+  | setPortfolioReportingCurrencyResponseSuccess
+  | setPortfolioReportingCurrencyResponseError;
+
+export const getSetPortfolioReportingCurrencyUrl = () => {
+  return `/api/portfolio/valuation-preference`;
+};
+
+/**
+ * @summary Set the reporting currency used for portfolio valuation
+ */
+export const setPortfolioReportingCurrency = async (
+  portfolioReportingCurrency: PortfolioReportingCurrency,
+  options?: RequestInit,
+): Promise<setPortfolioReportingCurrencyResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit['headers']>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+  const res = await fetch(getSetPortfolioReportingCurrencyUrl(), {
+    ...options,
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(portfolioReportingCurrency),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setPortfolioReportingCurrencyResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as setPortfolioReportingCurrencyResponse;
+};
+
+export const getSetPortfolioReportingCurrencyMutationOptions = <
+  TError =
+    ApiValidationError | AuthenticationError | AuthenticationServiceUnavailable,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setPortfolioReportingCurrency>>,
+    TError,
+    SetPortfolioReportingCurrencyMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setPortfolioReportingCurrency>>,
+  TError,
+  SetPortfolioReportingCurrencyMutationVariables,
+  TContext
+> => {
+  const mutationKey = ['setPortfolioReportingCurrency'];
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setPortfolioReportingCurrency>>,
+    SetPortfolioReportingCurrencyMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setPortfolioReportingCurrency(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetPortfolioReportingCurrencyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setPortfolioReportingCurrency>>
+>;
+export type SetPortfolioReportingCurrencyMutationBody =
+  PortfolioReportingCurrency;
+export type SetPortfolioReportingCurrencyMutationError =
+  ApiValidationError | AuthenticationError | AuthenticationServiceUnavailable;
+export type SetPortfolioReportingCurrencyMutationVariables = {
+  data: PortfolioReportingCurrency;
+};
+
+/**
+ * @summary Set the reporting currency used for portfolio valuation
+ */
+export const useSetPortfolioReportingCurrency = <
+  TError =
+    ApiValidationError | AuthenticationError | AuthenticationServiceUnavailable,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setPortfolioReportingCurrency>>,
+      TError,
+      SetPortfolioReportingCurrencyMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setPortfolioReportingCurrency>>,
+  TError,
+  SetPortfolioReportingCurrencyMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getSetPortfolioReportingCurrencyMutationOptions(options),
+    queryClient,
+  );
+};
 
 export type requestPortfolioSynchronizationResponse202 = {
   data: PortfolioSynchronizationRequestResponse;

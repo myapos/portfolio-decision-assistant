@@ -1,6 +1,10 @@
 import { Decimal } from 'decimal.js';
 
 const plainDecimalPattern = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
+const ExactDecimalValue = Decimal.clone({
+  precision: 160,
+  rounding: Decimal.ROUND_HALF_EVEN,
+});
 
 /**
  * Project-owned exact base-10 value.
@@ -21,11 +25,27 @@ export class ExactDecimal {
       throw new TypeError('Invalid plain decimal value');
     }
 
-    return new ExactDecimal(new Decimal(value));
+    return new ExactDecimal(new ExactDecimalValue(value));
   }
 
   multiply(other: ExactDecimal): ExactDecimal {
     return new ExactDecimal(this.#value.times(other.#value));
+  }
+
+  add(other: ExactDecimal): ExactDecimal {
+    return new ExactDecimal(this.#value.plus(other.#value));
+  }
+
+  divide(other: ExactDecimal, decimalPlaces: number): ExactDecimal {
+    if (!Number.isInteger(decimalPlaces) || decimalPlaces < 0) {
+      throw new TypeError('Decimal places must be a non-negative integer');
+    }
+    if (other.isZero()) throw new RangeError('Cannot divide by zero');
+    return new ExactDecimal(
+      this.#value
+        .dividedBy(other.#value)
+        .toDecimalPlaces(decimalPlaces, Decimal.ROUND_HALF_EVEN),
+    );
   }
 
   equals(other: ExactDecimal): boolean {
@@ -34,6 +54,10 @@ export class ExactDecimal {
 
   isZero(): boolean {
     return this.#value.isZero();
+  }
+
+  isPositive(): boolean {
+    return this.#value.isPositive() && !this.#value.isZero();
   }
 
   toString(): string {

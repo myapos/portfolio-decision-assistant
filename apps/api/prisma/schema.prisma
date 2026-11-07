@@ -80,6 +80,13 @@ model PortfolioAccountOwnership {
   @@index([userId])
 }
 
+model PortfolioValuationPreference {
+  userId            String   @id
+  reportingCurrency String   @db.VarChar(3)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
 datasource db {
   provider = "postgresql"
 }

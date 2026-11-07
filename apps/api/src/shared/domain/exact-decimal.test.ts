@@ -18,6 +18,32 @@ describe('ExactDecimal', () => {
     );
   });
 
+  it('adds exactly and divides with explicit half-even precision', () => {
+    expect(
+      ExactDecimal.from('0.1').add(ExactDecimal.from('0.2')).toString(),
+    ).toBe('0.3');
+    expect(
+      ExactDecimal.from('1').divide(ExactDecimal.from('6'), 4).toString(),
+    ).toBe('0.1667');
+    expect(
+      ExactDecimal.from('1').divide(ExactDecimal.from('8'), 2).toString(),
+    ).toBe('0.12');
+  });
+
+  it('preserves database-scale precision through multiplication', () => {
+    expect(
+      ExactDecimal.from('12345678901234567890.12345678901234567890123456789')
+        .multiply(ExactDecimal.from('10'))
+        .toString(),
+    ).toBe('123456789012345678901.2345678901234567890123456789');
+  });
+
+  it('identifies only values greater than zero as positive', () => {
+    expect(ExactDecimal.from('1').isPositive()).toBe(true);
+    expect(ExactDecimal.from('0').isPositive()).toBe(false);
+    expect(ExactDecimal.from('-1').isPositive()).toBe(false);
+  });
+
   it.each(['1e3', '+1', '01.2', 'NaN', 'Infinity', ''])(
     'should reject non-canonical input %j',
     (value) => {

@@ -8,16 +8,22 @@ import { GetBrokerConnectionStatus } from '#modules/brokers/public';
 import { createTestAuthenticateUser } from '#modules/identity/infrastructure/testing/test-authentication';
 import {
   GetOwnedPortfolioPositions,
+  GetOwnedPortfolioOverview,
   GetPortfolioPositions,
+  SetPortfolioReportingCurrency,
 } from '#modules/portfolio/public';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
 import { InMemoryPortfolioAccountAccess } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-account-access';
+import { InMemoryPortfolioValuationPreference } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-valuation-preference';
+import { CurrencyCode } from '#shared/domain/currency-code';
+import { ExactDecimal } from '#shared/domain/exact-decimal';
 
 const outputPath = fileURLToPath(
   new URL('../openapi/openapi.json', import.meta.url),
 );
 const portfolioAccountAccess = new InMemoryPortfolioAccountAccess();
 const portfolioRepository = new InMemoryPortfolioRepository();
+const valuationPreference = new InMemoryPortfolioValuationPreference();
 const portfolioAccountOwnership = {
   assign: () => Promise.resolve(),
   listOwnedAccountIds: () => Promise.resolve([]),
@@ -37,9 +43,29 @@ const app = buildApp({
     portfolioRepository,
     portfolioAccountAccess,
   ),
+  getOwnedPortfolioOverview: new GetOwnedPortfolioOverview(
+    new GetOwnedPortfolioPositions(
+      portfolioRepository,
+      portfolioAccountOwnership,
+    ),
+    valuationPreference,
+    {
+      getLatest: () =>
+        Promise.resolve({
+          baseCurrency: CurrencyCode.from('EUR'),
+          rates: new Map([['USD', ExactDecimal.from('1.1')]]),
+          observedOn: '2026-11-06',
+          retrievedAt: '2026-11-07T00:00:00.000Z',
+          source: 'ecb-reference-rates' as const,
+        }),
+    },
+  ),
   getOwnedPortfolioPositions: new GetOwnedPortfolioPositions(
     portfolioRepository,
     portfolioAccountOwnership,
+  ),
+  setPortfolioReportingCurrency: new SetPortfolioReportingCurrency(
+    valuationPreference,
   ),
   portfolioSynchronization: {
     request: () => ({

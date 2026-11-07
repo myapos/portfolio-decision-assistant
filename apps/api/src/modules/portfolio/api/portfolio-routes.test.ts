@@ -13,11 +13,16 @@ import {
 } from '#modules/brokers/public';
 import {
   GetOwnedPortfolioPositions,
+  GetOwnedPortfolioOverview,
   GetPortfolioPositions,
+  SetPortfolioReportingCurrency,
   SynchronizePortfolioPositions,
 } from '#modules/portfolio/public';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
 import { InMemoryPortfolioAccountAccess } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-account-access';
+import { InMemoryPortfolioValuationPreference } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-valuation-preference';
+import { CurrencyCode } from '#shared/domain/currency-code';
+import { ExactDecimal } from '#shared/domain/exact-decimal';
 
 let app: ReturnType<typeof buildApp> | undefined;
 
@@ -62,6 +67,7 @@ describe('portfolio positions route', () => {
         repository,
         new InMemoryPortfolioAccountAccess(),
       ),
+      getOwnedPortfolioOverview: testOverview(repository, ownership),
       getOwnedPortfolioPositions: new GetOwnedPortfolioPositions(
         repository,
         ownership,
@@ -89,6 +95,50 @@ describe('portfolio positions route', () => {
         },
       ],
     });
+
+    const valuationResponse = await app.inject({
+      method: 'GET',
+      url: '/api/portfolio/valuation',
+      headers: { authorization: 'Bearer test-token' },
+    });
+    expect(valuationResponse.statusCode).toBe(200);
+    expect(valuationResponse.json()).toMatchObject({
+      reportingCurrency: 'EUR',
+      positionSubtotal: {
+        availability: 'unavailable',
+        currency: 'EUR',
+        reasons: ['market-value-unavailable'],
+      },
+    });
+  });
+
+  it('persists an authenticated reporting-currency selection', async () => {
+    const preference = new InMemoryPortfolioValuationPreference();
+    app = buildApp({
+      getBrokerConnectionStatus: createTestBrokerConnectionStatus(),
+      portfolioAccountAccess: new InMemoryPortfolioAccountAccess(),
+      authenticateUser: createTestAuthenticateUser(),
+      getPortfolioPositions: new GetPortfolioPositions(
+        new InMemoryPortfolioRepository(),
+        new InMemoryPortfolioAccountAccess(),
+      ),
+      setPortfolioReportingCurrency: new SetPortfolioReportingCurrency(
+        preference,
+      ),
+    });
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/api/portfolio/valuation-preference',
+      headers: { authorization: 'Bearer test-token' },
+      payload: { reportingCurrency: 'USD' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ reportingCurrency: 'USD' });
+    await expect(preference.getReportingCurrency('test-user')).resolves.toEqual(
+      CurrencyCode.from('USD'),
+    );
   });
 
   it('should serialize exact values, provenance, unavailable data, and freshness', async () => {
@@ -426,3 +476,24 @@ describe('portfolio positions route', () => {
     });
   });
 });
+
+function testOverview(
+  repository: InMemoryPortfolioRepository,
+  ownership: ConstructorParameters<typeof GetOwnedPortfolioPositions>[1],
+) {
+  return new GetOwnedPortfolioOverview(
+    new GetOwnedPortfolioPositions(repository, ownership),
+    new InMemoryPortfolioValuationPreference(),
+    {
+      getLatest: () =>
+        Promise.resolve({
+          baseCurrency: CurrencyCode.from('EUR'),
+          rates: new Map([['USD', ExactDecimal.from('1.1')]]),
+          observedOn: '2026-10-31',
+          retrievedAt: '2026-10-31T12:00:00.000Z',
+          source: 'ecb-reference-rates' as const,
+        }),
+    },
+    () => new Date('2026-10-31T12:00:00.000Z'),
+  );
+}
