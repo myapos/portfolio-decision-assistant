@@ -61,7 +61,7 @@ The project is also a Staff-level engineering learning environment. Architectura
 |   10 | Near-real-time delivery evaluation  | Complete    | Current refetch behavior meets the need; SSE is deferred                           |
 |   11 | Second broker and aggregation proof | Complete    | IBKR Flex and Alpaca paper positions verified together in the multi-account view   |
 |   12 | Automated portfolio synchronization | Complete    | Background refresh after login, coalescing, progress, and opt-in periodic sync     |
-|   13 | Portfolio valuation and FX policy   | Planned     | Define trustworthy cross-currency valuation before showing totals                  |
+|   13 | Portfolio valuation and FX policy   | Complete    | Cross-currency position valuation with explicit freshness and provenance            |
 |   14 | Account balances and cash           | Planned     | Add independently fresh cash and balance resources                                 |
 |   15 | Target allocation and drift         | Planned     | Compare application-owned targets with current allocation                          |
 |   16 | Contribution recommendations        | Planned     | Explain how hypothetical new money could reduce allocation drift                   |

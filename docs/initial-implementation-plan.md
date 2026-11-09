@@ -543,12 +543,14 @@ freshness after reconnecting CPGW.
 
 ### 13. Portfolio valuation and currency policy
 
-Status: **implemented; local acceptance pending**. ADR-013 selects a persisted
+Status: **complete**. ADR-013 selects a persisted
 per-user reporting currency (EUR by default), European Central Bank (ECB) daily
 reference rates, exact cross-rate conversion, and explicit coherence/failure
 semantics. The aggregate portfolio API and UI expose a clearly named position
 subtotal, applied-rate and observation metadata, stale/mixed-time warnings, and
-unavailable reasons. Cash and balances remain excluded until Step 14.
+unavailable reasons. Local acceptance verified cross-broker EUR and USD position
+valuation, applied ECB rate disclosure, reporting-currency selection, and clear
+exclusion of cash and balances. Cash and balances remain excluded until Step 14.
 
 - Select an application reporting currency and define how it is configured per
   user or portfolio before calculating aggregated totals.
