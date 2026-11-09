@@ -6,7 +6,10 @@ import { AlpacaPaperAdapter } from '#modules/brokers/infrastructure/alpaca-paper
 import { AlpacaPaperCredentialCipher } from '#modules/brokers/infrastructure/alpaca-paper/alpaca-paper-credential-cipher';
 import { PrismaAlpacaPaperCredentialVault } from '#modules/brokers/infrastructure/alpaca-paper/prisma-alpaca-paper-credential-vault';
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
-import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
+import {
+  SynchronizePortfolioCashBalances,
+  SynchronizePortfolioPositions,
+} from '#modules/portfolio/public';
 import { PrismaPortfolioAccountOwnership } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-ownership';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
@@ -51,13 +54,23 @@ try {
     throw new Error('Alpaca paper returned an unexpected account set.');
   }
   const providerAccountId = accounts[0].providerAccountId;
+  const repository = new PrismaPortfolioRepository(prisma);
   const outcome = await new SynchronizePortfolioPositions({
     broker,
-    portfolioRepository: new PrismaPortfolioRepository(prisma),
+    portfolioRepository: repository,
   }).execute(provider, providerAccountId);
   if (outcome.status === 'failed') {
     throw new Error(
       `Alpaca paper synchronization failed: ${outcome.errorCode}`,
+    );
+  }
+  const cashOutcome = await new SynchronizePortfolioCashBalances(
+    broker,
+    repository,
+  ).execute(provider, providerAccountId);
+  if (cashOutcome.status === 'failed') {
+    throw new Error(
+      `Alpaca paper cash synchronization failed: ${cashOutcome.errorCode}`,
     );
   }
   await new PrismaPortfolioAccountOwnership(prisma).assign(
@@ -65,7 +78,9 @@ try {
     provider,
     providerAccountId,
   );
-  console.log(`Synchronized ${outcome.positionCount} Alpaca paper positions.`);
+  console.log(
+    `Synchronized ${outcome.positionCount} Alpaca paper positions and ${cashOutcome.cashBalanceCount} cash balances.`,
+  );
 } finally {
   await prisma.$disconnect();
 }

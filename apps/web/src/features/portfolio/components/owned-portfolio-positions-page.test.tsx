@@ -70,6 +70,28 @@ vi.mock('@/features/portfolio/queries/use-portfolio-valuation', () => ({
           },
         ],
       },
+      cashSubtotal: {
+        availability: 'available',
+        value: '100',
+        currency: 'EUR',
+        provenance: 'derived',
+        calculatedAt: '2026-10-31T12:00:00.000Z',
+        earliestInputAt: '2026-10-31T12:00:00.000Z',
+        latestInputAt: '2026-10-31T12:00:00.000Z',
+        warnings: [],
+        exchangeRates: [],
+      },
+      total: {
+        availability: 'available',
+        value: '120',
+        currency: 'EUR',
+        provenance: 'derived',
+        calculatedAt: '2026-10-31T12:00:00.000Z',
+        earliestInputAt: '2026-10-31T11:00:00.000Z',
+        latestInputAt: '2026-10-31T12:00:00.000Z',
+        warnings: [],
+        exchangeRates: [],
+      },
     },
     isError: false,
     isPending: false,
@@ -93,7 +115,7 @@ describe('OwnedPortfolioPositionsPage', () => {
     portfolioQueryState.accounts = portfolioAccounts();
   });
 
-  it('shows accounts separately and labels the valuation as position-only', () => {
+  it('shows accounts separately with position and cash valuation', () => {
     render(<OwnedPortfolioPositionsPage />);
 
     expect(screen.getByRole('heading', { name: 'Alpaca' })).toBeInTheDocument();
@@ -101,16 +123,14 @@ describe('OwnedPortfolioPositionsPage', () => {
     expect(screen.getByText(/positions from Flex/i)).toBeInTheDocument();
     expect(screen.getByText('BTC/USD')).toBeInTheDocument();
     expect(screen.getByText('VUAA')).toBeInTheDocument();
-    expect(
-      screen.getByText('Estimated value of all positions'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Estimated portfolio value')).toBeInTheDocument();
     expect(
       screen.getByText(
-        /combined market value of positions across all connected brokers/i,
+        /combined position market value and broker-reported cash/i,
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/cash and account balances are not included/i),
+      screen.getByText(/buying power, margin, pending activity/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/portfolio total/i)).not.toBeInTheDocument();
   });
@@ -152,6 +172,9 @@ function portfolioAccounts() {
         providerObservedAt: null,
         asOfDate: null,
       },
+      cashBalances: [cashBalance('USD', '100')],
+      cashFreshness: currentCashFreshness(),
+      cashProvider: 'alpaca-paper',
     },
     {
       provider: 'ibkr-flex',
@@ -163,8 +186,30 @@ function portfolioAccounts() {
         providerObservedAt: null,
         asOfDate: '2026-10-30',
       },
+      cashBalances: [cashBalance('EUR', '50')],
+      cashFreshness: currentCashFreshness(),
+      cashProvider: 'ibkr-flex',
     },
   ];
+}
+
+function cashBalance(currency: string, cash: string) {
+  return {
+    currency,
+    cash,
+    settledCash: cash,
+    providerObservedAt: null,
+    retrievedAt: '2026-10-31T12:00:00.000Z',
+  };
+}
+
+function currentCashFreshness() {
+  return {
+    status: 'current' as const,
+    lastSuccessfulAt: '2026-10-31T12:00:00.000Z',
+    providerObservedAt: null,
+    asOfDate: null,
+  };
 }
 
 function position(

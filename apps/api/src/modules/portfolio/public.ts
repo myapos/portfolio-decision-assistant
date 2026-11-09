@@ -26,6 +26,7 @@ export {
   SynchronizePortfolioPositions,
   type SynchronizePositionsOutcome,
 } from '#modules/portfolio/application/synchronize-portfolio-positions';
+export { SynchronizePortfolioCashBalances } from '#modules/portfolio/application/synchronize-portfolio-cash-balances';
 export type {
   PortfolioPosition,
   PortfolioValue,

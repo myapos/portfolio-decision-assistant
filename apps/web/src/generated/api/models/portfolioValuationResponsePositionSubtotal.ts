@@ -19,7 +19,9 @@ export type PortfolioValuationResponsePositionSubtotal =
       calculatedAt: string;
       earliestInputAt: string | null;
       latestInputAt: string | null;
-      warnings: ('stale-position-data' | 'mixed-observation-times')[];
+      warnings: (
+        'stale-position-data' | 'stale-cash-data' | 'mixed-observation-times'
+      )[];
       exchangeRates: {
         /** @pattern ^[A-Z]{3}$ */
         fromCurrency: string;
@@ -43,6 +45,7 @@ export type PortfolioValuationResponsePositionSubtotal =
       reasons: (
         | 'positions-unavailable'
         | 'market-value-unavailable'
+        | 'cash-balances-unavailable'
         | 'exchange-rate-unavailable'
         | 'exchange-rate-stale'
         | 'exchange-rate-source-unavailable'

@@ -127,63 +127,83 @@ export const ownedPortfolioPositionsAccountSchema = Type.Object(
     providerAccountId: Type.String(),
     positions: Type.Array(Type.Ref(portfolioPositionSchema)),
     freshness: Type.Ref(positionFreshnessSchema),
+    cashBalances: Type.Array(
+      Type.Object(
+        {
+          currency: Type.String({ pattern: '^[A-Z]{3}$' }),
+          cash: exactDecimalSchema,
+          settledCash: Type.Union([exactDecimalSchema, Type.Null()]),
+          providerObservedAt: nullableTimestampSchema,
+          retrievedAt: Type.String({ format: 'date-time' }),
+        },
+        { additionalProperties: false },
+      ),
+    ),
+    cashFreshness: Type.Ref(positionFreshnessSchema),
+    cashProvider: Type.String(),
   },
   { $id: 'OwnedPortfolioPositionsAccount', additionalProperties: false },
 );
 
+const valuationAmountSchema = Type.Union([
+  Type.Object(
+    {
+      availability: Type.Literal('available'),
+      value: exactDecimalSchema,
+      currency: Type.String({ pattern: '^[A-Z]{3}$' }),
+      provenance: Type.Literal('derived'),
+      calculatedAt: Type.String({ format: 'date-time' }),
+      earliestInputAt: nullableTimestampSchema,
+      latestInputAt: nullableTimestampSchema,
+      warnings: Type.Array(
+        Type.Union([
+          Type.Literal('stale-position-data'),
+          Type.Literal('stale-cash-data'),
+          Type.Literal('mixed-observation-times'),
+        ]),
+      ),
+      exchangeRates: Type.Array(
+        Type.Object(
+          {
+            fromCurrency: Type.String({ pattern: '^[A-Z]{3}$' }),
+            toCurrency: Type.String({ pattern: '^[A-Z]{3}$' }),
+            rate: exactDecimalSchema,
+            observedOn: Type.String({ format: 'date' }),
+            source: Type.Literal('ecb-reference-rates'),
+          },
+          { additionalProperties: false },
+        ),
+      ),
+    },
+    { additionalProperties: false },
+  ),
+  Type.Object(
+    {
+      availability: Type.Literal('unavailable'),
+      currency: Type.String({ pattern: '^[A-Z]{3}$' }),
+      calculatedAt: Type.String({ format: 'date-time' }),
+      reasons: Type.Array(
+        Type.Union([
+          Type.Literal('positions-unavailable'),
+          Type.Literal('market-value-unavailable'),
+          Type.Literal('cash-balances-unavailable'),
+          Type.Literal('exchange-rate-unavailable'),
+          Type.Literal('exchange-rate-stale'),
+          Type.Literal('exchange-rate-source-unavailable'),
+        ]),
+        { minItems: 1 },
+      ),
+    },
+    { additionalProperties: false },
+  ),
+]);
+
 export const portfolioValuationResponseSchema = Type.Object(
   {
     reportingCurrency: Type.String({ pattern: '^[A-Z]{3}$' }),
-    positionSubtotal: Type.Union([
-      Type.Object(
-        {
-          availability: Type.Literal('available'),
-          value: exactDecimalSchema,
-          currency: Type.String({ pattern: '^[A-Z]{3}$' }),
-          provenance: Type.Literal('derived'),
-          calculatedAt: Type.String({ format: 'date-time' }),
-          earliestInputAt: nullableTimestampSchema,
-          latestInputAt: nullableTimestampSchema,
-          warnings: Type.Array(
-            Type.Union([
-              Type.Literal('stale-position-data'),
-              Type.Literal('mixed-observation-times'),
-            ]),
-          ),
-          exchangeRates: Type.Array(
-            Type.Object(
-              {
-                fromCurrency: Type.String({ pattern: '^[A-Z]{3}$' }),
-                toCurrency: Type.String({ pattern: '^[A-Z]{3}$' }),
-                rate: exactDecimalSchema,
-                observedOn: Type.String({ format: 'date' }),
-                source: Type.Literal('ecb-reference-rates'),
-              },
-              { additionalProperties: false },
-            ),
-          ),
-        },
-        { additionalProperties: false },
-      ),
-      Type.Object(
-        {
-          availability: Type.Literal('unavailable'),
-          currency: Type.String({ pattern: '^[A-Z]{3}$' }),
-          calculatedAt: Type.String({ format: 'date-time' }),
-          reasons: Type.Array(
-            Type.Union([
-              Type.Literal('positions-unavailable'),
-              Type.Literal('market-value-unavailable'),
-              Type.Literal('exchange-rate-unavailable'),
-              Type.Literal('exchange-rate-stale'),
-              Type.Literal('exchange-rate-source-unavailable'),
-            ]),
-            { minItems: 1 },
-          ),
-        },
-        { additionalProperties: false },
-      ),
-    ]),
+    positionSubtotal: valuationAmountSchema,
+    cashSubtotal: valuationAmountSchema,
+    total: valuationAmountSchema,
   },
   { $id: 'PortfolioValuationResponse', additionalProperties: false },
 );

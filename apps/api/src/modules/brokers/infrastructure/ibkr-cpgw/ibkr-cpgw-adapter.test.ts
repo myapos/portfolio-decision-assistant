@@ -16,6 +16,7 @@ const accountBody = JSON.stringify([
   },
 ]);
 const positionBody = `[{"acctId":"PAPER","conid":"123456789","description":"ACME","assetClass":"STK","secType":"STK","currency":"USD","position":12.625934123456789,"avgCost":null,"marketPrice":127.883741,"marketValue":1614.342333579437016949,"unrealizedPnl":0,"realizedPnl":-1.25,"timestamp":1789984800}]`;
+const ledgerBody = `{"BASE":{"currency":"BASE","cashbalance":1000,"timestamp":1789984800},"USD":{"currency":"USD","cashbalance":900.123456789,"settledcash":850.5,"timestamp":1789984800},"EUR":{"currency":"EUR","cashbalance":0,"settledcash":0,"timestamp":1789984800}}`;
 
 describe('IbkrCpgwAdapter', () => {
   it('normalizes the validated stock shape without losing numeric tokens', async () => {
@@ -71,6 +72,43 @@ describe('IbkrCpgwAdapter', () => {
     expect(position?.averageCost.status).toBe('unavailable');
   });
 
+  it('normalizes per-currency ledger cash without double-counting BASE', async () => {
+    const adapter = new IbkrCpgwAdapter({
+      request: responses(accountBody, positionBody, ledgerBody),
+      now,
+    });
+
+    const balances = await adapter.getCashBalances('PAPER');
+
+    expect(balances).toHaveLength(2);
+    expect(balances.map(({ currency }) => currency.toString())).toEqual([
+      'USD',
+      'EUR',
+    ]);
+    expect(balances[0]?.cash.toString()).toBe('900.123456789');
+    expect(balances[0]?.settledCash?.toString()).toBe('850.5');
+    expect(balances[1]?.cash.isZero()).toBe(true);
+  });
+
+  it('rejects a ledger balance attributed to a different account', async () => {
+    const adapter = new IbkrCpgwAdapter({
+      request: responses(
+        accountBody,
+        positionBody,
+        ledgerBody.replace(
+          '"currency":"USD"',
+          '"acctcode":"OTHER","currency":"USD"',
+        ),
+      ),
+      now,
+    });
+
+    await expect(adapter.getCashBalances('PAPER')).rejects.toMatchObject({
+      code: 'INVALID_BROKER_DATA',
+      retryable: false,
+    });
+  });
+
   it.each([
     ['unsupported category', positionBody.replaceAll('STK', 'OPT')],
     ['mismatched account', positionBody.replace('PAPER', 'OTHER')],
@@ -123,9 +161,13 @@ describe('parseLosslessJson', () => {
   });
 });
 
-function responses(accounts: string, positions: string) {
+function responses(accounts: string, positions: string, ledger = '{}') {
   return vi.fn<GatewayRequest>(async (url) => ({
     statusCode: 200,
-    body: url.pathname.endsWith('/portfolio/accounts') ? accounts : positions,
+    body: url.pathname.endsWith('/portfolio/accounts')
+      ? accounts
+      : url.pathname.endsWith('/ledger')
+        ? ledger
+        : positions,
   }));
 }

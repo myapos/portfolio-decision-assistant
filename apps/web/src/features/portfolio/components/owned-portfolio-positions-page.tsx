@@ -4,6 +4,7 @@ import { IbkrConnectionStatus } from '@/features/broker-connections/components/i
 import { getBrokerConnectionErrorKind } from '@/features/broker-connections/queries/broker-connection-request-error';
 import { useIbkrConnectionStatus } from '@/features/broker-connections/queries/use-ibkr-connection-status';
 import { PortfolioEmptyState } from '@/features/portfolio/components/portfolio-empty-state';
+import { PortfolioCashBalances } from '@/features/portfolio/components/portfolio-cash-balances';
 import { PortfolioErrorState } from '@/features/portfolio/components/portfolio-error-state';
 import { PortfolioFreshnessNotice } from '@/features/portfolio/components/portfolio-freshness-notice';
 import { PortfolioLoadingState } from '@/features/portfolio/components/portfolio-loading-state';
@@ -116,13 +117,13 @@ export function OwnedPortfolioPositionsPage() {
       ) : null}
       {query.isSuccess && hasAccounts && valuation.isPending ? (
         <div className="panel p-5 text-muted-foreground" role="status">
-          Calculating the estimated value of all positions…
+          Calculating the estimated portfolio value…
         </div>
       ) : null}
       {query.isSuccess && hasAccounts && valuation.isError ? (
         <div className="panel p-5 text-warning" role="status">
-          Position valuation is temporarily unavailable. Existing positions are
-          still shown below.
+          Portfolio valuation is temporarily unavailable. Existing account data
+          is still shown below.
         </div>
       ) : null}
       {query.isSuccess && hasAccounts && valuation.isSuccess ? (
@@ -162,6 +163,16 @@ export function OwnedPortfolioPositionsPage() {
                 ) : (
                   <PortfolioPositionsTable positions={account.positions} />
                 )}
+                <div className="space-y-3 pt-2">
+                  <div>
+                    <h3 className="text-lg font-semibold">Cash balances</h3>
+                    <p className="text-sm text-muted-foreground">
+                      From {sourceLabel(account.cashProvider)}
+                    </p>
+                  </div>
+                  <PortfolioFreshnessNotice freshness={account.cashFreshness} />
+                  <PortfolioCashBalances balances={account.cashBalances} />
+                </div>
               </section>
             );
           })

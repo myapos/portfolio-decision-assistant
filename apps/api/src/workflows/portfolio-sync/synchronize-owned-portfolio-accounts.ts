@@ -4,6 +4,7 @@ import type {
   BrokerAccountObservation,
   BrokerAdapter,
   BrokerConnectionProbe,
+  CashBalanceCapability,
   BrokerErrorCode,
 } from '#modules/brokers/public';
 import { BrokerIntegrationError } from '#modules/brokers/public';
@@ -12,6 +13,7 @@ import type {
   PortfolioRepository,
 } from '#modules/portfolio/public';
 import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
+import { SynchronizePortfolioCashBalances } from '#modules/portfolio/public';
 
 const alpacaProvider = 'alpaca-paper';
 const ibkrCpgwProvider = 'ibkr-cpgw';
@@ -103,12 +105,12 @@ export class SynchronizeOwnedPortfolioAccounts {
       const failedAt = new Date().toISOString();
       await Promise.all(
         accountIds.map((providerAccountId) =>
-          this.dependencies.portfolioRepository.recordPositionsRefreshFailure({
+          this.#recordAccountFailure(
             provider,
             providerAccountId,
             failedAt,
             errorCode,
-          }),
+          ),
         ),
       );
       return accountIds.length === 0
@@ -171,12 +173,12 @@ export class SynchronizeOwnedPortfolioAccounts {
       const errorCode = connectionErrorCode(connection.state);
       await Promise.all(
         cpgwAccountIds.map((providerAccountId) =>
-          this.dependencies.portfolioRepository.recordPositionsRefreshFailure({
-            provider: ibkrCpgwProvider,
+          this.#recordAccountFailure(
+            ibkrCpgwProvider,
             providerAccountId,
             failedAt,
             errorCode,
-          }),
+          ),
         ),
       );
       return [
@@ -212,12 +214,12 @@ export class SynchronizeOwnedPortfolioAccounts {
       const failedAt = new Date().toISOString();
       await Promise.all(
         knownAccountIds.map((providerAccountId) =>
-          this.dependencies.portfolioRepository.recordPositionsRefreshFailure({
+          this.#recordAccountFailure(
             provider,
             providerAccountId,
             failedAt,
             errorCode,
-          }),
+          ),
         ),
       );
       return knownAccountIds.length === 0
@@ -249,6 +251,12 @@ export class SynchronizeOwnedPortfolioAccounts {
       getAccounts: () => Promise.resolve(accounts),
       getPositions: (providerAccountId) =>
         this.#withRetry(() => broker.getPositions(providerAccountId)),
+      ...(hasCashBalanceCapability(broker)
+        ? {
+            getCashBalances: (providerAccountId: string) =>
+              this.#withRetry(() => broker.getCashBalances(providerAccountId)),
+          }
+        : {}),
     };
     for (const account of accounts) {
       await this.dependencies.portfolioAccountOwnership.assign(
@@ -260,12 +268,27 @@ export class SynchronizeOwnedPortfolioAccounts {
         broker: retryingBroker,
         portfolioRepository: this.dependencies.portfolioRepository,
       }).execute(provider, account.providerAccountId);
+      const cashOutcome = hasCashBalanceCapability(retryingBroker)
+        ? await new SynchronizePortfolioCashBalances(
+            retryingBroker,
+            this.dependencies.portfolioRepository,
+          ).execute(provider, account.providerAccountId)
+        : undefined;
       if (outcome.status === 'failed') {
         results.push({
           provider,
           providerAccountId: account.providerAccountId,
           status: 'failed',
           errorCode: outcome.errorCode,
+        });
+        continue;
+      }
+      if (cashOutcome?.status === 'failed') {
+        results.push({
+          provider,
+          providerAccountId: account.providerAccountId,
+          status: 'failed',
+          errorCode: cashOutcome.errorCode,
         });
         continue;
       }
@@ -296,6 +319,36 @@ export class SynchronizeOwnedPortfolioAccounts {
     }
     throw new Error('Portfolio synchronization retry loop was exhausted.');
   }
+
+  async #recordAccountFailure(
+    provider: string,
+    providerAccountId: string,
+    failedAt: string,
+    errorCode: string,
+  ): Promise<void> {
+    await Promise.all([
+      this.dependencies.portfolioRepository.recordPositionsRefreshFailure({
+        provider,
+        providerAccountId,
+        failedAt,
+        errorCode,
+      }),
+      this.dependencies.portfolioRepository.recordCashBalancesRefreshFailure({
+        provider,
+        providerAccountId,
+        failedAt,
+        errorCode,
+      }),
+    ]);
+  }
+}
+
+function hasCashBalanceCapability(
+  broker: BrokerAdapter,
+): broker is BrokerAdapter & CashBalanceCapability {
+  return (
+    'getCashBalances' in broker && typeof broker.getCashBalances === 'function'
+  );
 }
 
 function brokerErrorCode(error: unknown): BrokerErrorCode {

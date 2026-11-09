@@ -2,6 +2,10 @@ import https from 'node:https';
 import type { IncomingHttpHeaders } from 'node:http';
 
 import type { BrokerAdapter } from '#modules/brokers/application/ports/broker-adapter';
+import type {
+  BrokerCashBalanceObservation,
+  CashBalanceCapability,
+} from '#modules/brokers/application/ports/cash-balance-capability';
 import { BrokerIntegrationError } from '#modules/brokers/domain/broker-integration-error';
 import type {
   BrokerAccountObservation,
@@ -34,7 +38,7 @@ export interface IbkrCpgwAdapterOptions {
 }
 
 /** Read-only adapter for the empirically validated CPGW stock-position slice. */
-export class IbkrCpgwAdapter implements BrokerAdapter {
+export class IbkrCpgwAdapter implements BrokerAdapter, CashBalanceCapability {
   readonly #baseUrl: URL;
   readonly #now: () => Date;
   readonly #request: GatewayRequest;
@@ -90,6 +94,64 @@ export class IbkrCpgwAdapter implements BrokerAdapter {
       throw invalidData('IBKR CPGW returned duplicate position identifiers.');
     }
     return positions;
+  }
+
+  async getCashBalances(
+    providerAccountId: string,
+  ): Promise<readonly BrokerCashBalanceObservation[]> {
+    const accounts = await this.#accounts;
+    if (
+      !accounts.some(
+        (account) => account.providerAccountId === providerAccountId,
+      )
+    ) {
+      throw failure(
+        'AUTHORIZATION',
+        'The requested IBKR account is not available to this Gateway session.',
+        false,
+      );
+    }
+    const response = await this.#request(
+      new URL(
+        `portfolio/${encodeURIComponent(providerAccountId)}/ledger`,
+        this.#baseUrl,
+      ),
+    );
+    requireSuccessfulResponse(response);
+    const retrievedAt = this.#now().toISOString();
+    const ledger = requireRecord(parseLosslessJson(response.body), 'ledger');
+    const currencyEntries = Object.entries(ledger).filter(
+      ([currency]) => currency !== 'BASE',
+    );
+    if (currencyEntries.length === 0) {
+      throw invalidData('IBKR CPGW returned no currency cash balances.');
+    }
+    return currencyEntries.map(([currency, value]) => {
+      const record = requireRecord(value, 'ledger currency');
+      const returnedAccountId = optionalText(record.acctcode);
+      if (
+        returnedAccountId !== undefined &&
+        returnedAccountId !== providerAccountId
+      ) {
+        throw invalidData(
+          'IBKR CPGW returned a cash balance for a different account.',
+        );
+      }
+      if (requiredText(record.currency, 'ledger currency') !== currency) {
+        throw invalidData('IBKR CPGW returned mismatched ledger currency.');
+      }
+      return {
+        providerAccountId,
+        currency: requiredCurrency(currency),
+        cash: requiredDecimal(record.cashbalance, 'cash balance'),
+        settledCash:
+          record.settledcash === undefined || record.settledcash === null
+            ? null
+            : requiredDecimal(record.settledcash, 'settled cash'),
+        providerObservedAt: requiredEpochSeconds(record.timestamp),
+        retrievedAt,
+      };
+    });
   }
 
   async #loadAccounts(): Promise<readonly BrokerAccountObservation[]> {
@@ -192,14 +254,21 @@ function requiredDigits(value: unknown, name: string): string {
   return value;
 }
 
+function requiredText(value: unknown, name: string): string {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw invalidData(`IBKR CPGW returned an invalid ${name}.`);
+  }
+  return value;
+}
+
 function requiredDecimal(value: unknown, name: string): ExactDecimal {
   if (typeof value !== 'string') {
-    throw invalidData(`IBKR CPGW position has an invalid ${name}.`);
+    throw invalidData(`IBKR CPGW returned an invalid ${name}.`);
   }
   try {
     return ExactDecimal.from(value);
   } catch {
-    throw invalidData(`IBKR CPGW position has an invalid ${name}.`);
+    throw invalidData(`IBKR CPGW returned an invalid ${name}.`);
   }
 }
 
@@ -222,15 +291,15 @@ function requiredCurrency(value: unknown): CurrencyCode {
 
 function requiredEpochSeconds(value: unknown): string {
   if (typeof value !== 'string' || !/^\d+$/u.test(value)) {
-    throw invalidData('IBKR CPGW position has an invalid timestamp.');
+    throw invalidData('IBKR CPGW returned an invalid timestamp.');
   }
   const seconds = Number(value);
   if (!Number.isSafeInteger(seconds) || seconds <= 0) {
-    throw invalidData('IBKR CPGW position has an invalid timestamp.');
+    throw invalidData('IBKR CPGW returned an invalid timestamp.');
   }
   const date = new Date(seconds * 1000);
   if (Number.isNaN(date.valueOf())) {
-    throw invalidData('IBKR CPGW position has an invalid timestamp.');
+    throw invalidData('IBKR CPGW returned an invalid timestamp.');
   }
   return date.toISOString();
 }
@@ -253,6 +322,16 @@ function requireRecordArray(
     throw invalidData(`IBKR CPGW returned an invalid ${resource} response.`);
   }
   return value as Record<string, unknown>[];
+}
+
+function requireRecord(
+  value: unknown,
+  resource: string,
+): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw invalidData(`IBKR CPGW returned an invalid ${resource} response.`);
+  }
+  return value as Record<string, unknown>;
 }
 
 function requireSuccessfulResponse(response: GatewayResponse): void {

@@ -138,6 +138,13 @@ describe('SynchronizePortfolioPositions', () => {
           positions: [],
           freshness: { status: 'never-synchronized' },
         }),
+      reconcileCashBalances: () => Promise.resolve(),
+      recordCashBalancesRefreshFailure: () => Promise.resolve(),
+      getCashBalancesState: () =>
+        Promise.resolve({
+          balances: [],
+          freshness: { status: 'never-synchronized' },
+        }),
     };
     const synchronize = new SynchronizePortfolioPositions({
       broker: new MockBrokerAdapter(),

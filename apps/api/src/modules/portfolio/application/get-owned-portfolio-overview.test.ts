@@ -58,6 +58,91 @@ describe('GetOwnedPortfolioOverview', () => {
     });
   });
 
+  it('combines independently synchronized position and cash values', async () => {
+    const repository = await repositoryWith([
+      position('EUR', '5', '2026-11-07T11:00:00.000Z'),
+    ]);
+    await repository.reconcileCashBalances({
+      provider: 'provider',
+      providerAccountId: 'account',
+      balances: [
+        {
+          provider: 'provider',
+          providerAccountId: 'account',
+          currency: CurrencyCode.from('USD'),
+          cash: ExactDecimal.from('20'),
+          settledCash: ExactDecimal.from('20'),
+          providerObservedAt: '2026-11-07T11:00:00.000Z',
+          retrievedAt: '2026-11-07T11:00:00.000Z',
+        },
+      ],
+      synchronizedAt: '2026-11-07T11:00:00.000Z',
+      providerObservedAt: '2026-11-07T11:00:00.000Z',
+    });
+
+    const result = await createOverview(repository, [['USD', '2']]).execute(
+      'user-1',
+    );
+
+    expect(result.valuation.cashSubtotal).toMatchObject({
+      availability: 'available',
+      value: ExactDecimal.from('10'),
+    });
+    expect(result.valuation.total).toMatchObject({
+      availability: 'available',
+      value: ExactDecimal.from('15'),
+    });
+  });
+
+  it('warns when position and cash observations are more than a day apart', async () => {
+    const repository = await repositoryWith([
+      position('EUR', '5', '2026-11-05T08:00:00.000Z'),
+    ]);
+    await repository.reconcileCashBalances({
+      provider: 'provider',
+      providerAccountId: 'account',
+      balances: [
+        {
+          provider: 'provider',
+          providerAccountId: 'account',
+          currency: CurrencyCode.from('EUR'),
+          cash: ExactDecimal.from('20'),
+          settledCash: ExactDecimal.from('20'),
+          providerObservedAt: '2026-11-07T11:00:00.000Z',
+          retrievedAt: '2026-11-07T11:00:00.000Z',
+        },
+      ],
+      synchronizedAt: '2026-11-07T11:00:00.000Z',
+      providerObservedAt: '2026-11-07T11:00:00.000Z',
+    });
+
+    const result = await createOverview(repository, []).execute('user-1');
+
+    expect(result.valuation.positionSubtotal).toMatchObject({ warnings: [] });
+    expect(result.valuation.cashSubtotal).toMatchObject({ warnings: [] });
+    expect(result.valuation.total).toMatchObject({
+      availability: 'available',
+      value: ExactDecimal.from('25'),
+      warnings: ['mixed-observation-times'],
+      earliestInputAt: '2026-11-05T08:00:00.000Z',
+      latestInputAt: '2026-11-07T11:00:00.000Z',
+    });
+  });
+
+  it('keeps the total unavailable when cash has never synchronized', async () => {
+    const repository = await repositoryWith([
+      position('EUR', '5', '2026-11-07T11:00:00.000Z'),
+    ]);
+
+    const result = await createOverview(repository, []).execute('user-1');
+
+    expect(result.valuation.positionSubtotal.availability).toBe('available');
+    expect(result.valuation.total).toMatchObject({
+      availability: 'unavailable',
+      reasons: ['cash-balances-unavailable'],
+    });
+  });
+
   it('does not calculate a subtotal when a required rate is unavailable', async () => {
     const repository = await repositoryWith([
       position('GBP', '20', '2026-11-07T11:00:00.000Z'),

@@ -300,7 +300,7 @@ export const getGetPortfolioValuationUrl = () => {
 };
 
 /**
- * @summary Get the current position-only portfolio valuation
+ * @summary Get current portfolio position and cash valuation
  */
 export const getPortfolioValuation = async (
   options?: RequestInit,
@@ -431,7 +431,7 @@ export function useGetPortfolioValuation<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * @summary Get the current position-only portfolio valuation
+ * @summary Get current portfolio position and cash valuation
  */
 
 export function useGetPortfolioValuation<
