@@ -78,6 +78,15 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
             providerAccountId: account.providerAccountId,
             positions: account.positions.map(toResponsePosition),
             freshness: account.freshness,
+            cashBalances: account.cashBalances.map((balance) => ({
+              currency: balance.currency.toString(),
+              cash: balance.cash.toString(),
+              settledCash: balance.settledCash?.toString() ?? null,
+              providerObservedAt: balance.providerObservedAt,
+              retrievedAt: balance.retrievedAt,
+            })),
+            cashFreshness: account.cashFreshness,
+            cashProvider: account.cashProvider,
           })),
         };
       },
@@ -91,7 +100,7 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
         schema: {
           operationId: 'getPortfolioValuation',
           tags: ['Portfolio'],
-          summary: 'Get the current position-only portfolio valuation',
+          summary: 'Get current portfolio position and cash valuation',
           response: {
             200: Type.Ref(portfolioValuationResponseSchema),
             401: Type.Ref(authenticationErrorResponseSchema),
@@ -273,33 +282,41 @@ function toResponseValuation(
     ReturnType<GetOwnedPortfolioOverview['execute']>
   >['valuation'],
 ) {
-  const subtotal = valuation.positionSubtotal;
   return {
     reportingCurrency: valuation.reportingCurrency.toString(),
-    positionSubtotal:
-      subtotal.availability === 'unavailable'
-        ? {
-            availability: subtotal.availability,
-            currency: subtotal.currency.toString(),
-            calculatedAt: subtotal.calculatedAt,
-            reasons: [...subtotal.reasons],
-          }
-        : {
-            availability: subtotal.availability,
-            value: subtotal.value.toString(),
-            currency: subtotal.currency.toString(),
-            provenance: subtotal.provenance,
-            calculatedAt: subtotal.calculatedAt,
-            earliestInputAt: subtotal.earliestInputAt,
-            latestInputAt: subtotal.latestInputAt,
-            warnings: [...subtotal.warnings],
-            exchangeRates: subtotal.exchangeRates.map((rate) => ({
-              fromCurrency: rate.fromCurrency.toString(),
-              toCurrency: rate.toCurrency.toString(),
-              rate: rate.rate.toString(),
-              observedOn: rate.observedOn,
-              source: rate.source,
-            })),
-          },
+    positionSubtotal: toResponseValuationAmount(valuation.positionSubtotal),
+    cashSubtotal: toResponseValuationAmount(valuation.cashSubtotal),
+    total: toResponseValuationAmount(valuation.total),
   };
+}
+
+function toResponseValuationAmount(
+  amount: Awaited<
+    ReturnType<GetOwnedPortfolioOverview['execute']>
+  >['valuation']['total'],
+) {
+  return amount.availability === 'unavailable'
+    ? {
+        availability: amount.availability,
+        currency: amount.currency.toString(),
+        calculatedAt: amount.calculatedAt,
+        reasons: [...amount.reasons],
+      }
+    : {
+        availability: amount.availability,
+        value: amount.value.toString(),
+        currency: amount.currency.toString(),
+        provenance: amount.provenance,
+        calculatedAt: amount.calculatedAt,
+        earliestInputAt: amount.earliestInputAt,
+        latestInputAt: amount.latestInputAt,
+        warnings: [...amount.warnings],
+        exchangeRates: amount.exchangeRates.map((rate) => ({
+          fromCurrency: rate.fromCurrency.toString(),
+          toCurrency: rate.toCurrency.toString(),
+          rate: rate.rate.toString(),
+          observedOn: rate.observedOn,
+          source: rate.source,
+        })),
+      };
 }

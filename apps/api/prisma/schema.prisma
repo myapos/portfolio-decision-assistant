@@ -139,3 +139,31 @@ model PositionsFreshness {
 
   @@id([provider, providerAccountId])
 }
+
+model PortfolioCashBalance {
+  provider           String
+  providerAccountId  String
+  currency           String    @db.VarChar(3)
+  cash               Decimal   @db.Decimal(65, 30)
+  settledCash        Decimal?  @db.Decimal(65, 30)
+  providerObservedAt DateTime?
+  retrievedAt        DateTime
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@id([provider, providerAccountId, currency])
+  @@index([provider, providerAccountId])
+}
+
+model CashBalancesFreshness {
+  provider           String
+  providerAccountId  String
+  status             String
+  lastSuccessfulAt   DateTime?
+  providerObservedAt DateTime?
+  lastFailedAt       DateTime?
+  errorCode          String?
+  updatedAt          DateTime  @updatedAt
+
+  @@id([provider, providerAccountId])
+}

@@ -123,11 +123,45 @@ export type PortfolioPositionsResponseOutput = zod.output<
   typeof PortfolioPositionsResponse
 >;
 
+export const ownedPortfolioPositionsAccountCashBalancesItemCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+export const ownedPortfolioPositionsAccountCashBalancesItemCashRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const ownedPortfolioPositionsAccountCashBalancesItemSettledCashOneRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+
 export const OwnedPortfolioPositionsAccount = zod.object({
   provider: zod.string(),
   providerAccountId: zod.string(),
   positions: zod.array(PortfolioPosition),
   freshness: PositionFreshness,
+  cashBalances: zod.array(
+    zod.object({
+      currency: zod
+        .string()
+        .regex(ownedPortfolioPositionsAccountCashBalancesItemCurrencyRegExp),
+      cash: zod
+        .string()
+        .regex(ownedPortfolioPositionsAccountCashBalancesItemCashRegExp)
+        .describe('Exact base-10 value in canonical plain-decimal notation'),
+      settledCash: zod.union([
+        zod
+          .string()
+          .regex(
+            ownedPortfolioPositionsAccountCashBalancesItemSettledCashOneRegExp,
+          )
+          .describe('Exact base-10 value in canonical plain-decimal notation'),
+        zod.null(),
+      ]),
+      providerObservedAt: zod.union([
+        zod.iso.datetime({ offset: true }),
+        zod.null(),
+      ]),
+      retrievedAt: zod.iso.datetime({ offset: true }),
+    }),
+  ),
+  cashFreshness: PositionFreshness,
+  cashProvider: zod.string(),
 });
 
 export type OwnedPortfolioPositionsAccount = zod.input<
@@ -164,6 +198,36 @@ export const portfolioValuationResponsePositionSubtotalOneExchangeRatesItemRateR
 export const portfolioValuationResponsePositionSubtotalTwoCurrencyRegExp =
   new RegExp('^[A-Z]{3}$');
 
+export const portfolioValuationResponseCashSubtotalOneValueRegExp = new RegExp(
+  '^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$',
+);
+export const portfolioValuationResponseCashSubtotalOneCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+export const portfolioValuationResponseCashSubtotalOneExchangeRatesItemFromCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+export const portfolioValuationResponseCashSubtotalOneExchangeRatesItemToCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+export const portfolioValuationResponseCashSubtotalOneExchangeRatesItemRateRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioValuationResponseCashSubtotalTwoCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+
+export const portfolioValuationResponseTotalOneValueRegExp = new RegExp(
+  '^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$',
+);
+export const portfolioValuationResponseTotalOneCurrencyRegExp = new RegExp(
+  '^[A-Z]{3}$',
+);
+export const portfolioValuationResponseTotalOneExchangeRatesItemFromCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+export const portfolioValuationResponseTotalOneExchangeRatesItemToCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+export const portfolioValuationResponseTotalOneExchangeRatesItemRateRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioValuationResponseTotalTwoCurrencyRegExp = new RegExp(
+  '^[A-Z]{3}$',
+);
+
 export const PortfolioValuationResponse = zod.object({
   reportingCurrency: zod
     .string()
@@ -191,6 +255,7 @@ export const PortfolioValuationResponse = zod.object({
       warnings: zod.array(
         zod.union([
           zod.enum(['stale-position-data']),
+          zod.enum(['stale-cash-data']),
           zod.enum(['mixed-observation-times']),
         ]),
       ),
@@ -230,6 +295,151 @@ export const PortfolioValuationResponse = zod.object({
           zod.union([
             zod.enum(['positions-unavailable']),
             zod.enum(['market-value-unavailable']),
+            zod.enum(['cash-balances-unavailable']),
+            zod.enum(['exchange-rate-unavailable']),
+            zod.enum(['exchange-rate-stale']),
+            zod.enum(['exchange-rate-source-unavailable']),
+          ]),
+        )
+        .min(1),
+    }),
+  ]),
+  cashSubtotal: zod.union([
+    zod.object({
+      availability: zod.enum(['available']),
+      value: zod
+        .string()
+        .regex(portfolioValuationResponseCashSubtotalOneValueRegExp)
+        .describe('Exact base-10 value in canonical plain-decimal notation'),
+      currency: zod
+        .string()
+        .regex(portfolioValuationResponseCashSubtotalOneCurrencyRegExp),
+      provenance: zod.enum(['derived']),
+      calculatedAt: zod.iso.datetime({ offset: true }),
+      earliestInputAt: zod.union([
+        zod.iso.datetime({ offset: true }),
+        zod.null(),
+      ]),
+      latestInputAt: zod.union([
+        zod.iso.datetime({ offset: true }),
+        zod.null(),
+      ]),
+      warnings: zod.array(
+        zod.union([
+          zod.enum(['stale-position-data']),
+          zod.enum(['stale-cash-data']),
+          zod.enum(['mixed-observation-times']),
+        ]),
+      ),
+      exchangeRates: zod.array(
+        zod.object({
+          fromCurrency: zod
+            .string()
+            .regex(
+              portfolioValuationResponseCashSubtotalOneExchangeRatesItemFromCurrencyRegExp,
+            ),
+          toCurrency: zod
+            .string()
+            .regex(
+              portfolioValuationResponseCashSubtotalOneExchangeRatesItemToCurrencyRegExp,
+            ),
+          rate: zod
+            .string()
+            .regex(
+              portfolioValuationResponseCashSubtotalOneExchangeRatesItemRateRegExp,
+            )
+            .describe(
+              'Exact base-10 value in canonical plain-decimal notation',
+            ),
+          observedOn: zod.iso.date(),
+          source: zod.enum(['ecb-reference-rates']),
+        }),
+      ),
+    }),
+    zod.object({
+      availability: zod.enum(['unavailable']),
+      currency: zod
+        .string()
+        .regex(portfolioValuationResponseCashSubtotalTwoCurrencyRegExp),
+      calculatedAt: zod.iso.datetime({ offset: true }),
+      reasons: zod
+        .array(
+          zod.union([
+            zod.enum(['positions-unavailable']),
+            zod.enum(['market-value-unavailable']),
+            zod.enum(['cash-balances-unavailable']),
+            zod.enum(['exchange-rate-unavailable']),
+            zod.enum(['exchange-rate-stale']),
+            zod.enum(['exchange-rate-source-unavailable']),
+          ]),
+        )
+        .min(1),
+    }),
+  ]),
+  total: zod.union([
+    zod.object({
+      availability: zod.enum(['available']),
+      value: zod
+        .string()
+        .regex(portfolioValuationResponseTotalOneValueRegExp)
+        .describe('Exact base-10 value in canonical plain-decimal notation'),
+      currency: zod
+        .string()
+        .regex(portfolioValuationResponseTotalOneCurrencyRegExp),
+      provenance: zod.enum(['derived']),
+      calculatedAt: zod.iso.datetime({ offset: true }),
+      earliestInputAt: zod.union([
+        zod.iso.datetime({ offset: true }),
+        zod.null(),
+      ]),
+      latestInputAt: zod.union([
+        zod.iso.datetime({ offset: true }),
+        zod.null(),
+      ]),
+      warnings: zod.array(
+        zod.union([
+          zod.enum(['stale-position-data']),
+          zod.enum(['stale-cash-data']),
+          zod.enum(['mixed-observation-times']),
+        ]),
+      ),
+      exchangeRates: zod.array(
+        zod.object({
+          fromCurrency: zod
+            .string()
+            .regex(
+              portfolioValuationResponseTotalOneExchangeRatesItemFromCurrencyRegExp,
+            ),
+          toCurrency: zod
+            .string()
+            .regex(
+              portfolioValuationResponseTotalOneExchangeRatesItemToCurrencyRegExp,
+            ),
+          rate: zod
+            .string()
+            .regex(
+              portfolioValuationResponseTotalOneExchangeRatesItemRateRegExp,
+            )
+            .describe(
+              'Exact base-10 value in canonical plain-decimal notation',
+            ),
+          observedOn: zod.iso.date(),
+          source: zod.enum(['ecb-reference-rates']),
+        }),
+      ),
+    }),
+    zod.object({
+      availability: zod.enum(['unavailable']),
+      currency: zod
+        .string()
+        .regex(portfolioValuationResponseTotalTwoCurrencyRegExp),
+      calculatedAt: zod.iso.datetime({ offset: true }),
+      reasons: zod
+        .array(
+          zod.union([
+            zod.enum(['positions-unavailable']),
+            zod.enum(['market-value-unavailable']),
+            zod.enum(['cash-balances-unavailable']),
             zod.enum(['exchange-rate-unavailable']),
             zod.enum(['exchange-rate-stale']),
             zod.enum(['exchange-rate-source-unavailable']),
@@ -435,7 +645,7 @@ export const GetOwnedPortfolioPositionsResponse =
   OwnedPortfolioPositionsResponse;
 
 /**
- * @summary Get the current position-only portfolio valuation
+ * @summary Get current portfolio position and cash valuation
  */
 export const GetPortfolioValuationResponse = PortfolioValuationResponse;
 

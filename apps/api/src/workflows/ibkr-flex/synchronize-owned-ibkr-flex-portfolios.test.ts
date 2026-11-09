@@ -175,6 +175,13 @@ function repository(
           errorCode: null,
         },
       }),
+    reconcileCashBalances: () => Promise.resolve(),
+    recordCashBalancesRefreshFailure: () => Promise.resolve(),
+    getCashBalancesState: () =>
+      Promise.resolve({
+        balances: [],
+        freshness: { status: 'never-synchronized' },
+      }),
     ...overrides,
   };
 }

@@ -1,7 +1,9 @@
 import type {
   FailedPositionsRefresh,
+  FailedCashBalancesRefresh,
   PortfolioRepository,
   SuccessfulPositionsRefresh,
+  SuccessfulCashBalancesRefresh,
 } from '#modules/portfolio/application/ports/portfolio-repository';
 import type {
   PortfolioPosition,
@@ -10,6 +12,7 @@ import type {
   PortfolioValueUnavailableReason,
 } from '#modules/portfolio/domain/portfolio-position';
 import type { PositionsFreshness } from '#modules/portfolio/domain/positions-freshness';
+import type { PortfolioCashBalance } from '#modules/portfolio/domain/portfolio-cash-balance';
 import {
   Prisma,
   type PortfolioPosition as PortfolioPositionRecord,
@@ -119,6 +122,170 @@ export class PrismaPortfolioRepository implements PortfolioRepository {
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
   }
+
+  async reconcileCashBalances(
+    refresh: SuccessfulCashBalancesRefresh,
+  ): Promise<void> {
+    await this.#prisma.$transaction(async (transaction) => {
+      for (const balance of refresh.balances) {
+        const data = toPersistenceCashBalance(balance);
+        await transaction.portfolioCashBalance.upsert({
+          where: {
+            provider_providerAccountId_currency: {
+              provider: balance.provider,
+              providerAccountId: balance.providerAccountId,
+              currency: balance.currency.toString(),
+            },
+          },
+          create: data,
+          update: data,
+        });
+      }
+      await transaction.cashBalancesFreshness.upsert({
+        where: {
+          provider_providerAccountId: {
+            provider: refresh.provider,
+            providerAccountId: refresh.providerAccountId,
+          },
+        },
+        create: {
+          provider: refresh.provider,
+          providerAccountId: refresh.providerAccountId,
+          status: 'current',
+          lastSuccessfulAt: new Date(refresh.synchronizedAt),
+          providerObservedAt: toNullableDate(refresh.providerObservedAt),
+        },
+        update: {
+          status: 'current',
+          lastSuccessfulAt: new Date(refresh.synchronizedAt),
+          providerObservedAt: toNullableDate(refresh.providerObservedAt),
+          lastFailedAt: null,
+          errorCode: null,
+        },
+      });
+    });
+  }
+
+  async recordCashBalancesRefreshFailure(
+    refresh: FailedCashBalancesRefresh,
+  ): Promise<void> {
+    await this.#prisma.cashBalancesFreshness.upsert({
+      where: {
+        provider_providerAccountId: {
+          provider: refresh.provider,
+          providerAccountId: refresh.providerAccountId,
+        },
+      },
+      create: {
+        provider: refresh.provider,
+        providerAccountId: refresh.providerAccountId,
+        status: 'failed',
+        lastFailedAt: new Date(refresh.failedAt),
+        errorCode: refresh.errorCode,
+      },
+      update: {
+        status: 'failed',
+        lastFailedAt: new Date(refresh.failedAt),
+        errorCode: refresh.errorCode,
+      },
+    });
+  }
+
+  async getCashBalancesState(provider: string, providerAccountId: string) {
+    return this.#prisma.$transaction(
+      async (transaction) => {
+        const [records, freshness] = await Promise.all([
+          transaction.portfolioCashBalance.findMany({
+            where: { provider, providerAccountId },
+            orderBy: { currency: 'asc' },
+          }),
+          transaction.cashBalancesFreshness.findUnique({
+            where: {
+              provider_providerAccountId: { provider, providerAccountId },
+            },
+          }),
+        ]);
+        return {
+          balances: records.map(toDomainCashBalance),
+          freshness: toDomainCashFreshness(freshness),
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+}
+
+function toPersistenceCashBalance(balance: PortfolioCashBalance) {
+  return {
+    provider: balance.provider,
+    providerAccountId: balance.providerAccountId,
+    currency: balance.currency.toString(),
+    cash: new Prisma.Decimal(balance.cash.toString()),
+    settledCash:
+      balance.settledCash === null
+        ? null
+        : new Prisma.Decimal(balance.settledCash.toString()),
+    providerObservedAt: toNullableDate(balance.providerObservedAt),
+    retrievedAt: new Date(balance.retrievedAt),
+  };
+}
+
+function toDomainCashBalance(record: {
+  provider: string;
+  providerAccountId: string;
+  currency: string;
+  cash: Prisma.Decimal;
+  settledCash: Prisma.Decimal | null;
+  providerObservedAt: Date | null;
+  retrievedAt: Date;
+}): PortfolioCashBalance {
+  return {
+    provider: record.provider,
+    providerAccountId: record.providerAccountId,
+    currency: CurrencyCode.from(record.currency),
+    cash: ExactDecimal.from(record.cash.toFixed()),
+    settledCash:
+      record.settledCash === null
+        ? null
+        : ExactDecimal.from(record.settledCash.toFixed()),
+    providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
+    retrievedAt: record.retrievedAt.toISOString(),
+  };
+}
+
+function toDomainCashFreshness(
+  record: {
+    status: string;
+    lastSuccessfulAt: Date | null;
+    providerObservedAt: Date | null;
+    lastFailedAt: Date | null;
+    errorCode: string | null;
+  } | null,
+): PositionsFreshness {
+  if (record === null) return { status: 'never-synchronized' };
+  if (record.status === 'current' && record.lastSuccessfulAt !== null) {
+    return {
+      status: 'current',
+      lastSuccessfulAt: record.lastSuccessfulAt.toISOString(),
+      providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
+      asOfDate: null,
+    };
+  }
+  if (
+    record.status === 'failed' &&
+    record.lastFailedAt !== null &&
+    record.errorCode !== null
+  ) {
+    return {
+      status: 'failed',
+      lastSuccessfulAt: record.lastSuccessfulAt?.toISOString() ?? null,
+      providerObservedAt: record.providerObservedAt?.toISOString() ?? null,
+      asOfDate: null,
+      lastFailedAt: record.lastFailedAt.toISOString(),
+      errorCode: record.errorCode,
+    };
+  }
+  throw new Error('Invalid cash balances freshness record');
 }
 
 function toDomainFreshness(

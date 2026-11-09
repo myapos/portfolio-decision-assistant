@@ -4,6 +4,7 @@
  * Portfolio Decision Assistant API
  * OpenAPI spec version: 0.0.0
  */
+import type { OwnedPortfolioPositionsAccountCashBalancesItem } from './ownedPortfolioPositionsAccountCashBalancesItem';
 import type { PortfolioPosition } from './portfolioPosition';
 import type { PositionFreshness } from './positionFreshness';
 
@@ -12,4 +13,7 @@ export interface OwnedPortfolioPositionsAccount {
   providerAccountId: string;
   positions: PortfolioPosition[];
   freshness: PositionFreshness;
+  cashBalances: OwnedPortfolioPositionsAccountCashBalancesItem[];
+  cashFreshness: PositionFreshness;
+  cashProvider: string;
 }

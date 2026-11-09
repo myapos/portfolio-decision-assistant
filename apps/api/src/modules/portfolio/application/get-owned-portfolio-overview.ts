@@ -10,6 +10,7 @@ import type {
   PortfolioValuation,
   PortfolioValuationUnavailableReason,
   PortfolioValuationWarning,
+  ValuationAmount,
 } from '#modules/portfolio/domain/portfolio-valuation';
 import type { PositionsFreshness } from '#modules/portfolio/domain/positions-freshness';
 import { CurrencyCode } from '#shared/domain/currency-code';
@@ -34,20 +35,17 @@ export class GetOwnedPortfolioOverview {
     ]);
     const calculatedAt = this.now().toISOString();
     const positions = accounts.flatMap(({ positions }) => positions);
-    const requiredFx = positions.some(
+    const cashBalances = accounts.flatMap(({ cashBalances }) => cashBalances);
+    const requiredFx = [...positions, ...cashBalances].some(
       ({ currency }) => !currency.equals(reportingCurrency),
     );
     let rates: ReferenceExchangeRateTable | undefined;
+    let rateSourceUnavailable = false;
     if (requiredFx) {
       try {
         rates = await this.exchangeRates.getLatest();
       } catch {
-        return {
-          accounts,
-          valuation: unavailableValuation(reportingCurrency, calculatedAt, [
-            'exchange-rate-source-unavailable',
-          ]),
-        };
+        rateSourceUnavailable = true;
       }
     }
     return {
@@ -57,6 +55,7 @@ export class GetOwnedPortfolioOverview {
         reportingCurrency,
         calculatedAt,
         rates,
+        rateSourceUnavailable,
       ),
     };
   }
@@ -67,36 +66,156 @@ function calculateValuation(
   reportingCurrency: CurrencyCode,
   calculatedAt: string,
   rates?: ReferenceExchangeRateTable,
+  rateSourceUnavailable = false,
 ): PortfolioValuation {
   const positions = accounts.flatMap(({ positions }) => positions);
-  const reasons = new Set<PortfolioValuationUnavailableReason>();
+  const cashBalances = accounts.flatMap(({ cashBalances }) => cashBalances);
+  const positionReasons = new Set<PortfolioValuationUnavailableReason>();
+  const cashReasons = new Set<PortfolioValuationUnavailableReason>();
   if (accounts.some(({ freshness }) => hasNoKnownPositionState(freshness))) {
-    reasons.add('positions-unavailable');
+    positionReasons.add('positions-unavailable');
+  }
+  if (
+    accounts.some(({ cashFreshness }) => hasNoKnownPositionState(cashFreshness))
+  ) {
+    cashReasons.add('cash-balances-unavailable');
   }
   if (
     positions.some(
       ({ marketValue }) => marketValue.availability === 'unavailable',
     )
   ) {
-    reasons.add('market-value-unavailable');
+    positionReasons.add('market-value-unavailable');
   }
-  if (rates !== undefined && isFxTableStale(rates, calculatedAt)) {
+  const positionTimestamps = accounts.flatMap((account) =>
+    account.positions.map((position) =>
+      effectivePositionTime(position, account.freshness),
+    ),
+  );
+  const cashTimestamps = accounts.flatMap((account) =>
+    account.cashBalances.map((balance) =>
+      balance.providerObservedAt === null
+        ? Date.parse(balance.retrievedAt)
+        : Date.parse(balance.providerObservedAt),
+    ),
+  );
+  const positionWarnings = valuationWarnings(
+    accounts.map(({ freshness }) => freshness),
+    positionTimestamps,
+    'stale-position-data',
+  );
+  const cashWarnings = valuationWarnings(
+    accounts.map(({ cashFreshness }) => cashFreshness),
+    cashTimestamps,
+    'stale-cash-data',
+  );
+  const positionSubtotal = calculateAmount(
+    positions.flatMap((position) =>
+      position.marketValue.availability === 'available'
+        ? [{ currency: position.currency, value: position.marketValue.value }]
+        : [],
+    ),
+    positionReasons,
+    positionTimestamps,
+    positionWarnings,
+    reportingCurrency,
+    calculatedAt,
+    rates,
+    rateSourceUnavailable,
+  );
+  const cashSubtotal = calculateAmount(
+    cashBalances.map(({ currency, cash }) => ({ currency, value: cash })),
+    cashReasons,
+    cashTimestamps,
+    cashWarnings,
+    reportingCurrency,
+    calculatedAt,
+    rates,
+    rateSourceUnavailable,
+  );
+  const totalReasons = [positionSubtotal, cashSubtotal].flatMap((amount) =>
+    amount.availability === 'unavailable' ? amount.reasons : [],
+  );
+  const allTimestamps = [...positionTimestamps, ...cashTimestamps];
+  const totalWarnings = combinedValuationWarnings(
+    positionWarnings,
+    cashWarnings,
+    allTimestamps,
+  );
+  const total =
+    positionSubtotal.availability === 'available' &&
+    cashSubtotal.availability === 'available'
+      ? availableAmount(
+          positionSubtotal.value.add(cashSubtotal.value),
+          reportingCurrency,
+          calculatedAt,
+          allTimestamps,
+          totalWarnings,
+          mergeRates(
+            positionSubtotal.exchangeRates,
+            cashSubtotal.exchangeRates,
+          ),
+        )
+      : unavailableAmount(reportingCurrency, calculatedAt, [
+          ...new Set(totalReasons),
+        ]);
+  return {
+    reportingCurrency,
+    positionSubtotal,
+    cashSubtotal,
+    total,
+  };
+}
+
+function combinedValuationWarnings(
+  positionWarnings: readonly PortfolioValuationWarning[],
+  cashWarnings: readonly PortfolioValuationWarning[],
+  timestamps: readonly number[],
+): readonly PortfolioValuationWarning[] {
+  const warnings = new Set([...positionWarnings, ...cashWarnings]);
+  if (hasMixedObservationTimes(timestamps)) {
+    warnings.add('mixed-observation-times');
+  }
+  return [...warnings];
+}
+
+function calculateAmount(
+  values: readonly {
+    readonly currency: CurrencyCode;
+    readonly value: ExactDecimal;
+  }[],
+  reasons: Set<PortfolioValuationUnavailableReason>,
+  timestamps: readonly number[],
+  warnings: readonly PortfolioValuationWarning[],
+  reportingCurrency: CurrencyCode,
+  calculatedAt: string,
+  rates: ReferenceExchangeRateTable | undefined,
+  rateSourceUnavailable: boolean,
+): ValuationAmount {
+  const appliedRates = new Map<string, AppliedExchangeRate>();
+  let value = ExactDecimal.from('0');
+  const requiresFx = values.some(
+    ({ currency }) => !currency.equals(reportingCurrency),
+  );
+  if (requiresFx && rateSourceUnavailable)
+    reasons.add('exchange-rate-source-unavailable');
+  if (
+    requiresFx &&
+    rates !== undefined &&
+    isFxTableStale(rates, calculatedAt)
+  ) {
     reasons.add('exchange-rate-stale');
   }
-
-  const appliedRates = new Map<string, AppliedExchangeRate>();
-  let subtotal = ExactDecimal.from('0');
-  for (const position of positions) {
-    if (position.marketValue.availability === 'unavailable') continue;
-    const rate = conversionRate(position.currency, reportingCurrency, rates);
+  for (const item of values) {
+    const rate = conversionRate(item.currency, reportingCurrency, rates);
     if (rate === undefined) {
-      reasons.add('exchange-rate-unavailable');
+      if (!rateSourceUnavailable) reasons.add('exchange-rate-unavailable');
       continue;
     }
-    subtotal = subtotal.add(position.marketValue.value.multiply(rate));
-    if (!position.currency.equals(reportingCurrency) && rates !== undefined) {
-      appliedRates.set(position.currency.toString(), {
-        fromCurrency: position.currency,
+    value = value.add(item.value.multiply(rate));
+    if (!item.currency.equals(reportingCurrency) && rates !== undefined) {
+      appliedRates.set(item.currency.toString(), {
+        fromCurrency: item.currency,
         toCurrency: reportingCurrency,
         rate,
         observedOn: rates.observedOn,
@@ -104,39 +223,62 @@ function calculateValuation(
       });
     }
   }
-  if (reasons.size > 0) {
-    return unavailableValuation(reportingCurrency, calculatedAt, [...reasons]);
-  }
+  return reasons.size > 0
+    ? unavailableAmount(reportingCurrency, calculatedAt, [...reasons])
+    : availableAmount(
+        value,
+        reportingCurrency,
+        calculatedAt,
+        timestamps,
+        warnings,
+        [...appliedRates.values()],
+      );
+}
 
-  const timestamps = accounts.flatMap((account) =>
-    account.positions.map((position) =>
-      effectivePositionTime(position, account.freshness),
-    ),
-  );
-  const warnings = valuationWarnings(
-    accounts.map(({ freshness }) => freshness),
-    timestamps,
-  );
+function availableAmount(
+  value: ExactDecimal,
+  currency: CurrencyCode,
+  calculatedAt: string,
+  timestamps: readonly number[],
+  warnings: readonly PortfolioValuationWarning[],
+  exchangeRates: readonly AppliedExchangeRate[],
+): ValuationAmount {
   return {
-    reportingCurrency,
-    positionSubtotal: {
-      availability: 'available',
-      value: subtotal,
-      currency: reportingCurrency,
-      provenance: 'derived',
-      calculatedAt,
-      earliestInputAt:
-        timestamps.length === 0
-          ? null
-          : new Date(Math.min(...timestamps)).toISOString(),
-      latestInputAt:
-        timestamps.length === 0
-          ? null
-          : new Date(Math.max(...timestamps)).toISOString(),
-      warnings,
-      exchangeRates: [...appliedRates.values()],
-    },
+    availability: 'available',
+    value,
+    currency,
+    provenance: 'derived',
+    calculatedAt,
+    earliestInputAt:
+      timestamps.length === 0
+        ? null
+        : new Date(Math.min(...timestamps)).toISOString(),
+    latestInputAt:
+      timestamps.length === 0
+        ? null
+        : new Date(Math.max(...timestamps)).toISOString(),
+    warnings,
+    exchangeRates,
   };
+}
+
+function unavailableAmount(
+  currency: CurrencyCode,
+  calculatedAt: string,
+  reasons: readonly PortfolioValuationUnavailableReason[],
+): ValuationAmount {
+  return { availability: 'unavailable', currency, calculatedAt, reasons };
+}
+
+function mergeRates(
+  first: readonly AppliedExchangeRate[],
+  second: readonly AppliedExchangeRate[],
+): readonly AppliedExchangeRate[] {
+  return [
+    ...new Map(
+      [...first, ...second].map((rate) => [rate.fromCurrency.toString(), rate]),
+    ).values(),
+  ];
 }
 
 function hasNoKnownPositionState(freshness: PositionsFreshness): boolean {
@@ -198,33 +340,22 @@ function effectivePositionTime(
 function valuationWarnings(
   freshness: readonly PositionsFreshness[],
   timestamps: readonly number[],
+  staleWarning: 'stale-position-data' | 'stale-cash-data',
 ): readonly PortfolioValuationWarning[] {
   const warnings: PortfolioValuationWarning[] = [];
   if (freshness.some(({ status }) => status === 'failed')) {
-    warnings.push('stale-position-data');
+    warnings.push(staleWarning);
   }
-  if (
-    timestamps.length > 1 &&
-    Math.max(...timestamps) - Math.min(...timestamps) >
-      mixedObservationThresholdMs
-  ) {
+  if (hasMixedObservationTimes(timestamps)) {
     warnings.push('mixed-observation-times');
   }
   return warnings;
 }
 
-function unavailableValuation(
-  reportingCurrency: CurrencyCode,
-  calculatedAt: string,
-  reasons: readonly PortfolioValuationUnavailableReason[],
-): PortfolioValuation {
-  return {
-    reportingCurrency,
-    positionSubtotal: {
-      availability: 'unavailable',
-      currency: reportingCurrency,
-      calculatedAt,
-      reasons,
-    },
-  };
+function hasMixedObservationTimes(timestamps: readonly number[]): boolean {
+  return (
+    timestamps.length > 1 &&
+    Math.max(...timestamps) - Math.min(...timestamps) >
+      mixedObservationThresholdMs
+  );
 }

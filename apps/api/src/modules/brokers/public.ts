@@ -1,5 +1,9 @@
 export type { BrokerAdapter } from '#modules/brokers/application/ports/broker-adapter';
 export type {
+  BrokerCashBalanceObservation,
+  CashBalanceCapability,
+} from '#modules/brokers/application/ports/cash-balance-capability';
+export type {
   AlpacaPaperCredentials,
   AlpacaPaperCredentialVault,
 } from '#modules/brokers/application/ports/alpaca-paper-credential-vault';

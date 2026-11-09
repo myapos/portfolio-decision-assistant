@@ -2,12 +2,16 @@ import type { PortfolioAccountOwnership } from '#modules/portfolio/application/p
 import type { PortfolioRepository } from '#modules/portfolio/application/ports/portfolio-repository';
 import type { PortfolioPosition } from '#modules/portfolio/domain/portfolio-position';
 import type { PositionsFreshness } from '#modules/portfolio/domain/positions-freshness';
+import type { PortfolioCashBalance } from '#modules/portfolio/domain/portfolio-cash-balance';
 
 export interface OwnedPortfolioPositionsAccount {
   readonly provider: string;
   readonly providerAccountId: string;
   readonly positions: readonly PortfolioPosition[];
   readonly freshness: PositionsFreshness;
+  readonly cashBalances: readonly PortfolioCashBalance[];
+  readonly cashFreshness: PositionsFreshness;
+  readonly cashProvider: string;
 }
 
 export interface GetOwnedPortfolioPositionsOptions {
@@ -38,14 +42,26 @@ export class GetOwnedPortfolioPositions {
       await this.portfolioAccountOwnership.listOwnedAccounts(userId)
     ).filter(({ provider }) => this.#isProviderVisible(provider));
     const states = await Promise.all(
-      accounts.map(async ({ provider, providerAccountId }) => ({
-        provider,
-        providerAccountId,
-        ...(await this.portfolioRepository.getPositionsState(
+      accounts.map(async ({ provider, providerAccountId }) => {
+        const [positions, cash] = await Promise.all([
+          this.portfolioRepository.getPositionsState(
+            provider,
+            providerAccountId,
+          ),
+          this.portfolioRepository.getCashBalancesState(
+            provider,
+            providerAccountId,
+          ),
+        ]);
+        return {
           provider,
           providerAccountId,
-        )),
-      })),
+          ...positions,
+          cashBalances: cash.balances,
+          cashFreshness: cash.freshness,
+          cashProvider: provider,
+        };
+      }),
     );
     return collapseEquivalentAccounts(
       states,
@@ -90,30 +106,48 @@ function collapseEquivalentAccounts(
 function selectPreferredAccount(
   candidates: readonly OwnedPortfolioPositionsAccount[],
 ): OwnedPortfolioPositionsAccount {
-  const current = candidates.filter(
-    ({ freshness }) => freshness.status === 'current',
+  const selected = selectByFreshness(candidates, ({ freshness }) => freshness);
+  const cashSource = selectByFreshness(
+    candidates,
+    ({ cashFreshness }) => cashFreshness,
   );
-  if (current.length > 0) return mostRecentlyObserved(current);
+  return {
+    ...selected,
+    cashBalances: cashSource.cashBalances,
+    cashFreshness: cashSource.cashFreshness,
+    cashProvider: cashSource.cashProvider,
+  };
+}
 
-  const previouslySuccessful = candidates.filter(
-    ({ freshness }) =>
-      freshness.status === 'failed' && freshness.lastSuccessfulAt !== null,
+function selectByFreshness(
+  candidates: readonly OwnedPortfolioPositionsAccount[],
+  freshnessOf: (account: OwnedPortfolioPositionsAccount) => PositionsFreshness,
+): OwnedPortfolioPositionsAccount {
+  const current = candidates.filter(
+    (account) => freshnessOf(account).status === 'current',
   );
+  if (current.length > 0) return mostRecentlyObserved(current, freshnessOf);
+
+  const previouslySuccessful = candidates.filter((account) => {
+    const freshness = freshnessOf(account);
+    return freshness.status === 'failed' && freshness.lastSuccessfulAt !== null;
+  });
   if (previouslySuccessful.length > 0) {
-    return mostRecentlyObserved(previouslySuccessful);
+    return mostRecentlyObserved(previouslySuccessful, freshnessOf);
   }
   return candidates[0]!;
 }
 
 function mostRecentlyObserved(
   candidates: readonly OwnedPortfolioPositionsAccount[],
+  freshnessOf: (account: OwnedPortfolioPositionsAccount) => PositionsFreshness,
 ): OwnedPortfolioPositionsAccount {
   return candidates
     .slice(1)
     .reduce(
       (selected, candidate) =>
-        effectiveTimestamp(candidate.freshness) >
-        effectiveTimestamp(selected.freshness)
+        effectiveTimestamp(freshnessOf(candidate)) >
+        effectiveTimestamp(freshnessOf(selected))
           ? candidate
           : selected,
       candidates[0]!,

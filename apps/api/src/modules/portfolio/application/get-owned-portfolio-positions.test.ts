@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { GetOwnedPortfolioPositions } from '#modules/portfolio/application/get-owned-portfolio-positions';
 import type { PortfolioAccountOwnership } from '#modules/portfolio/application/ports/portfolio-account-ownership';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
+import { CurrencyCode } from '#shared/domain/currency-code';
+import { ExactDecimal } from '#shared/domain/exact-decimal';
 
 describe('GetOwnedPortfolioPositions', () => {
   it('returns only accounts owned by the authenticated user', async () => {
@@ -30,12 +32,18 @@ describe('GetOwnedPortfolioPositions', () => {
         providerAccountId: 'alpaca-1',
         positions: [],
         freshness: { status: 'never-synchronized' },
+        cashBalances: [],
+        cashFreshness: { status: 'never-synchronized' },
+        cashProvider: 'alpaca-paper',
       },
       {
         provider: 'ibkr-flex',
         providerAccountId: 'ibkr-1',
         positions: [],
         freshness: { status: 'never-synchronized' },
+        cashBalances: [],
+        cashFreshness: { status: 'never-synchronized' },
+        cashProvider: 'ibkr-flex',
       },
     ]);
     await expect(useCase.execute('other')).resolves.toEqual([]);
@@ -93,9 +101,31 @@ describe('GetOwnedPortfolioPositions', () => {
       providerObservedAt: '2026-10-29T11:00:00.000Z',
       asOfDate: null,
     });
+    await repository.reconcileCashBalances({
+      provider: 'ibkr-cpgw',
+      providerAccountId: 'ibkr-1',
+      balances: [
+        {
+          provider: 'ibkr-cpgw',
+          providerAccountId: 'ibkr-1',
+          currency: CurrencyCode.from('EUR'),
+          cash: ExactDecimal.from('10'),
+          settledCash: ExactDecimal.from('10'),
+          providerObservedAt: '2026-10-31T11:00:00.000Z',
+          retrievedAt: '2026-10-31T11:00:00.000Z',
+        },
+      ],
+      synchronizedAt: '2026-10-31T11:00:00.000Z',
+      providerObservedAt: '2026-10-31T11:00:00.000Z',
+    });
 
     await expect(useCase.execute('owner')).resolves.toMatchObject([
-      { provider: 'ibkr-flex', providerAccountId: 'ibkr-1' },
+      {
+        provider: 'ibkr-flex',
+        providerAccountId: 'ibkr-1',
+        cashProvider: 'ibkr-cpgw',
+        cashBalances: [{ cash: ExactDecimal.from('10') }],
+      },
     ]);
 
     await repository.reconcilePositions({

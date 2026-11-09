@@ -1,4 +1,8 @@
 import type { BrokerAdapter } from '#modules/brokers/application/ports/broker-adapter';
+import type {
+  BrokerCashBalanceObservation,
+  CashBalanceCapability,
+} from '#modules/brokers/application/ports/cash-balance-capability';
 import { BrokerIntegrationError } from '#modules/brokers/domain/broker-integration-error';
 import type {
   BrokerAccountObservation,
@@ -68,7 +72,7 @@ export interface MockBrokerAdapterOptions {
   readonly positionsError?: BrokerIntegrationError;
 }
 
-export class MockBrokerAdapter implements BrokerAdapter {
+export class MockBrokerAdapter implements BrokerAdapter, CashBalanceCapability {
   readonly #positionsError: BrokerIntegrationError | undefined;
 
   constructor(options: MockBrokerAdapterOptions = {}) {
@@ -97,5 +101,29 @@ export class MockBrokerAdapter implements BrokerAdapter {
     }
 
     return Promise.resolve(positions);
+  }
+
+  getCashBalances(
+    requestedProviderAccountId: string,
+  ): Promise<readonly BrokerCashBalanceObservation[]> {
+    if (requestedProviderAccountId !== mockProviderAccountId) {
+      return Promise.reject(
+        new BrokerIntegrationError(
+          'INVALID_BROKER_DATA',
+          'The requested mock broker account is not configured',
+          { retryable: false },
+        ),
+      );
+    }
+    return Promise.resolve([
+      {
+        providerAccountId: mockProviderAccountId,
+        currency: CurrencyCode.from('USD'),
+        cash: ExactDecimal.from('250.75'),
+        settledCash: ExactDecimal.from('250.75'),
+        providerObservedAt,
+        retrievedAt,
+      },
+    ]);
   }
 }

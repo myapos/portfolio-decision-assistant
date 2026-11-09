@@ -4,6 +4,9 @@
 
 Accepted
 
+Extended by [ADR-014](014-account-cash-and-total-valuation.md) to add
+independently fresh cash balances and a combined estimated portfolio value.
+
 Extends [ADR-008](008-canonical-models-api-contracts-snapshot-coherence.md)
 with the first current-portfolio valuation policy. It does not authorize a
 historical snapshot or performance-return calculation.

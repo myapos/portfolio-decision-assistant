@@ -5,7 +5,10 @@ import { config as loadEnvironment } from 'dotenv';
 
 import { IbkrCpgwAdapter } from '#modules/brokers/infrastructure/ibkr-cpgw/ibkr-cpgw-adapter';
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
-import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
+import {
+  SynchronizePortfolioCashBalances,
+  SynchronizePortfolioPositions,
+} from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { loopbackHostnames } from '#shared/infrastructure/runtime/loopback-hostnames';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
@@ -61,12 +64,22 @@ try {
     );
   }
   const providerAccountId = requireSafeResourceId(account.providerAccountId);
+  const repository = new PrismaPortfolioRepository(prisma);
   const outcome = await new SynchronizePortfolioPositions({
     broker,
-    portfolioRepository: new PrismaPortfolioRepository(prisma),
+    portfolioRepository: repository,
   }).execute(provider, providerAccountId);
   if (outcome.status === 'failed') {
     throw new Error(`IBKR CPGW synchronization failed: ${outcome.errorCode}`);
+  }
+  const cashOutcome = await new SynchronizePortfolioCashBalances(
+    broker,
+    repository,
+  ).execute(provider, providerAccountId);
+  if (cashOutcome.status === 'failed') {
+    throw new Error(
+      `IBKR CPGW cash synchronization failed: ${cashOutcome.errorCode}`,
+    );
   }
 
   await new PrismaPortfolioAccountOwnership(prisma).assign(
@@ -86,7 +99,9 @@ try {
     { mode: 0o600 },
   );
 
-  console.log(`Synchronized ${outcome.positionCount} IBKR CPGW positions.`);
+  console.log(
+    `Synchronized ${outcome.positionCount} IBKR CPGW positions and ${cashOutcome.cashBalanceCount} cash balances.`,
+  );
   console.log('Prepared the ignored local UI account configuration.');
 } finally {
   await prisma.$disconnect();

@@ -11,6 +11,7 @@ const account = JSON.stringify({
   id: 'paper-account-id',
   status: 'ACTIVE',
   currency: 'USD',
+  cash: '1234.56789',
 });
 const position = JSON.stringify([
   {
@@ -72,6 +73,21 @@ describe('AlpacaPaperAdapter', () => {
     const adapter = new AlpacaPaperAdapter({ credentials, now, request });
 
     await expect(adapter.getPositions('paper-account-id')).resolves.toEqual([]);
+  });
+
+  it('normalizes the account cash balance independently from positions', async () => {
+    const adapter = new AlpacaPaperAdapter({
+      credentials,
+      now,
+      request: responses(),
+    });
+
+    const [balance] = await adapter.getCashBalances('paper-account-id');
+
+    expect(balance?.currency.toString()).toBe('USD');
+    expect(balance?.cash.toString()).toBe('1234.56789');
+    expect(balance?.settledCash).toBeNull();
+    expect(balance?.providerObservedAt).toBeNull();
   });
 
   it.each([

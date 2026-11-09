@@ -6,7 +6,10 @@ import {
   mockProviderAccountId,
   MockBrokerAdapter,
 } from '#modules/brokers/public';
-import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
+import {
+  SynchronizePortfolioCashBalances,
+  SynchronizePortfolioPositions,
+} from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 
@@ -23,17 +26,28 @@ if (!databaseUrl) {
 const prisma = createPrismaClient(databaseUrl);
 
 try {
+  const broker = new MockBrokerAdapter();
+  const repository = new PrismaPortfolioRepository(prisma);
   const outcome = await new SynchronizePortfolioPositions({
-    broker: new MockBrokerAdapter(),
-    portfolioRepository: new PrismaPortfolioRepository(prisma),
+    broker,
+    portfolioRepository: repository,
   }).execute('mock', mockProviderAccountId);
 
   if (outcome.status === 'failed') {
     throw new Error(`Mock synchronization failed: ${outcome.errorCode}`);
   }
+  const cashOutcome = await new SynchronizePortfolioCashBalances(
+    broker,
+    repository,
+  ).execute('mock', mockProviderAccountId);
+  if (cashOutcome.status === 'failed') {
+    throw new Error(
+      `Mock cash synchronization failed: ${cashOutcome.errorCode}`,
+    );
+  }
 
   console.log(
-    `Synchronized ${outcome.positionCount} positions for ${mockProviderAccountId}.`,
+    `Synchronized ${outcome.positionCount} positions and ${cashOutcome.cashBalanceCount} cash balances for ${mockProviderAccountId}.`,
   );
 } finally {
   await prisma.$disconnect();

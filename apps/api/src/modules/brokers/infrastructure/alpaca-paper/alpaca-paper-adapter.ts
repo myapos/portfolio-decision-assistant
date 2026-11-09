@@ -1,4 +1,8 @@
 import type { BrokerAdapter } from '#modules/brokers/application/ports/broker-adapter';
+import type {
+  BrokerCashBalanceObservation,
+  CashBalanceCapability,
+} from '#modules/brokers/application/ports/cash-balance-capability';
 import type { AlpacaPaperCredentials } from '#modules/brokers/application/ports/alpaca-paper-credential-vault';
 import { BrokerIntegrationError } from '#modules/brokers/domain/broker-integration-error';
 import type {
@@ -33,11 +37,16 @@ export interface AlpacaPaperAdapterOptions {
 }
 
 /** Read-only adapter pinned to Alpaca's isolated paper API. */
-export class AlpacaPaperAdapter implements BrokerAdapter {
+export class AlpacaPaperAdapter
+  implements BrokerAdapter, CashBalanceCapability
+{
   readonly #credentials: AlpacaPaperCredentials;
   readonly #now: () => Date;
   readonly #request: AlpacaPaperRequest;
-  readonly #account: Promise<BrokerAccountObservation>;
+  readonly #account: Promise<{
+    readonly observation: BrokerAccountObservation;
+    readonly cash: unknown;
+  }>;
 
   constructor(options: AlpacaPaperAdapterOptions) {
     this.#credentials = validateCredentials(options.credentials);
@@ -47,13 +56,13 @@ export class AlpacaPaperAdapter implements BrokerAdapter {
   }
 
   async getAccounts(): Promise<readonly BrokerAccountObservation[]> {
-    return [await this.#account];
+    return [(await this.#account).observation];
   }
 
   async getPositions(
     providerAccountId: string,
   ): Promise<readonly BrokerPositionObservation[]> {
-    const account = await this.#account;
+    const account = (await this.#account).observation;
     if (account.providerAccountId !== providerAccountId) {
       throw failure(
         'AUTHORIZATION',
@@ -102,7 +111,36 @@ export class AlpacaPaperAdapter implements BrokerAdapter {
     return positions;
   }
 
-  async #loadAccount(): Promise<BrokerAccountObservation> {
+  async getCashBalances(
+    providerAccountId: string,
+  ): Promise<readonly BrokerCashBalanceObservation[]> {
+    const account = await this.#account;
+    if (account.observation.providerAccountId !== providerAccountId) {
+      throw failure(
+        'AUTHORIZATION',
+        'The requested Alpaca paper account is unavailable.',
+        false,
+      );
+    }
+    if (account.observation.baseCurrency.status !== 'available') {
+      throw invalidData('Alpaca paper account currency is unavailable.');
+    }
+    return [
+      {
+        providerAccountId,
+        currency: account.observation.baseCurrency.value,
+        cash: requiredDecimal(account.cash, 'cash balance'),
+        settledCash: null,
+        providerObservedAt: null,
+        retrievedAt: account.observation.retrievedAt,
+      },
+    ];
+  }
+
+  async #loadAccount(): Promise<{
+    readonly observation: BrokerAccountObservation;
+    readonly cash: unknown;
+  }> {
     const response = await this.#request('account', this.#credentials);
     requireSuccessfulResponse(response);
     const account = requireRecord(parseJson(response.body), 'account');
@@ -115,11 +153,14 @@ export class AlpacaPaperAdapter implements BrokerAdapter {
       );
     }
     return {
-      providerAccountId,
-      displayName: 'Alpaca account',
-      baseCurrency: brokerReported(requiredCurrency(account.currency)),
-      providerObservedAt: null,
-      retrievedAt: this.#now().toISOString(),
+      observation: {
+        providerAccountId,
+        displayName: 'Alpaca account',
+        baseCurrency: brokerReported(requiredCurrency(account.currency)),
+        providerObservedAt: null,
+        retrievedAt: this.#now().toISOString(),
+      },
+      cash: account.cash,
     };
   }
 }

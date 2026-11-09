@@ -550,7 +550,8 @@ semantics. The aggregate portfolio API and UI expose a clearly named position
 subtotal, applied-rate and observation metadata, stale/mixed-time warnings, and
 unavailable reasons. Local acceptance verified cross-broker EUR and USD position
 valuation, applied ECB rate disclosure, reporting-currency selection, and clear
-exclusion of cash and balances. Cash and balances remain excluded until Step 14.
+exclusion of cash and balances. Step 14 subsequently extends that bounded
+position subtotal with independently fresh cash.
 
 - Select an application reporting currency and define how it is configured per
   user or portfolio before calculating aggregated totals.
@@ -565,6 +566,15 @@ exclusion of cash and balances. Cash and balances remain excluded until Step 14.
   deterministic conversion.
 
 ### 14. Account balances and cash
+
+Status: **complete**. ADR-014 adds an optional broker cash capability,
+independently persisted cash freshness, Alpaca account cash and IBKR
+per-currency ledger normalization, and an estimated portfolio value composed
+from separately disclosed position and cash subtotals. Local acceptance
+confirmed both broker balances against their paper-trading dashboards, currency
+conversion and combined valuation, retained cash after an IBKR disconnection,
+and successful recovery after reconnecting and refreshing. Buying power,
+margin, pending activity, and liabilities remain explicitly excluded.
 
 - Add canonical balance and cash capabilities only for semantics validated
   against both supported providers.

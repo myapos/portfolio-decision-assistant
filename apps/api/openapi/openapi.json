@@ -197,7 +197,15 @@
       "OwnedPortfolioPositionsAccount": {
         "additionalProperties": false,
         "type": "object",
-        "required": ["provider", "providerAccountId", "positions", "freshness"],
+        "required": [
+          "provider",
+          "providerAccountId",
+          "positions",
+          "freshness",
+          "cashBalances",
+          "cashFreshness",
+          "cashProvider"
+        ],
         "properties": {
           "provider": { "type": "string" },
           "providerAccountId": { "type": "string" },
@@ -205,7 +213,50 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/PortfolioPosition" }
           },
-          "freshness": { "$ref": "#/components/schemas/PositionFreshness" }
+          "freshness": { "$ref": "#/components/schemas/PositionFreshness" },
+          "cashBalances": {
+            "type": "array",
+            "items": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "currency",
+                "cash",
+                "settledCash",
+                "providerObservedAt",
+                "retrievedAt"
+              ],
+              "properties": {
+                "currency": { "pattern": "^[A-Z]{3}$", "type": "string" },
+                "cash": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                  "description": "Exact base-10 value in canonical plain-decimal notation",
+                  "type": "string",
+                  "example": "12.625934"
+                },
+                "settledCash": {
+                  "anyOf": [
+                    {
+                      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                      "description": "Exact base-10 value in canonical plain-decimal notation",
+                      "examples": ["12.625934"],
+                      "type": "string"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "providerObservedAt": {
+                  "anyOf": [
+                    { "format": "date-time", "type": "string" },
+                    { "type": "null" }
+                  ]
+                },
+                "retrievedAt": { "format": "date-time", "type": "string" }
+              }
+            }
+          },
+          "cashFreshness": { "$ref": "#/components/schemas/PositionFreshness" },
+          "cashProvider": { "type": "string" }
         }
       },
       "OwnedPortfolioPositionsResponse": {
@@ -224,7 +275,12 @@
       "PortfolioValuationResponse": {
         "additionalProperties": false,
         "type": "object",
-        "required": ["reportingCurrency", "positionSubtotal"],
+        "required": [
+          "reportingCurrency",
+          "positionSubtotal",
+          "cashSubtotal",
+          "total"
+        ],
         "properties": {
           "reportingCurrency": { "pattern": "^[A-Z]{3}$", "type": "string" },
           "positionSubtotal": {
@@ -271,6 +327,7 @@
                     "items": {
                       "anyOf": [
                         { "type": "string", "enum": ["stale-position-data"] },
+                        { "type": "string", "enum": ["stale-cash-data"] },
                         {
                           "type": "string",
                           "enum": ["mixed-observation-times"]
@@ -337,6 +394,274 @@
                         {
                           "type": "string",
                           "enum": ["market-value-unavailable"]
+                        },
+                        {
+                          "type": "string",
+                          "enum": ["cash-balances-unavailable"]
+                        },
+                        {
+                          "type": "string",
+                          "enum": ["exchange-rate-unavailable"]
+                        },
+                        { "type": "string", "enum": ["exchange-rate-stale"] },
+                        {
+                          "type": "string",
+                          "enum": ["exchange-rate-source-unavailable"]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "cashSubtotal": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "availability",
+                  "value",
+                  "currency",
+                  "provenance",
+                  "calculatedAt",
+                  "earliestInputAt",
+                  "latestInputAt",
+                  "warnings",
+                  "exchangeRates"
+                ],
+                "properties": {
+                  "availability": { "type": "string", "enum": ["available"] },
+                  "value": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                    "description": "Exact base-10 value in canonical plain-decimal notation",
+                    "examples": ["12.625934"],
+                    "type": "string"
+                  },
+                  "currency": { "pattern": "^[A-Z]{3}$", "type": "string" },
+                  "provenance": { "type": "string", "enum": ["derived"] },
+                  "calculatedAt": { "format": "date-time", "type": "string" },
+                  "earliestInputAt": {
+                    "anyOf": [
+                      { "format": "date-time", "type": "string" },
+                      { "type": "null" }
+                    ]
+                  },
+                  "latestInputAt": {
+                    "anyOf": [
+                      { "format": "date-time", "type": "string" },
+                      { "type": "null" }
+                    ]
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["stale-position-data"] },
+                        { "type": "string", "enum": ["stale-cash-data"] },
+                        {
+                          "type": "string",
+                          "enum": ["mixed-observation-times"]
+                        }
+                      ]
+                    }
+                  },
+                  "exchangeRates": {
+                    "type": "array",
+                    "items": {
+                      "additionalProperties": false,
+                      "type": "object",
+                      "required": [
+                        "fromCurrency",
+                        "toCurrency",
+                        "rate",
+                        "observedOn",
+                        "source"
+                      ],
+                      "properties": {
+                        "fromCurrency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "toCurrency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "rate": {
+                          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                          "description": "Exact base-10 value in canonical plain-decimal notation",
+                          "examples": ["12.625934"],
+                          "type": "string"
+                        },
+                        "observedOn": { "format": "date", "type": "string" },
+                        "source": {
+                          "type": "string",
+                          "enum": ["ecb-reference-rates"]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "availability",
+                  "currency",
+                  "calculatedAt",
+                  "reasons"
+                ],
+                "properties": {
+                  "availability": { "type": "string", "enum": ["unavailable"] },
+                  "currency": { "pattern": "^[A-Z]{3}$", "type": "string" },
+                  "calculatedAt": { "format": "date-time", "type": "string" },
+                  "reasons": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["positions-unavailable"] },
+                        {
+                          "type": "string",
+                          "enum": ["market-value-unavailable"]
+                        },
+                        {
+                          "type": "string",
+                          "enum": ["cash-balances-unavailable"]
+                        },
+                        {
+                          "type": "string",
+                          "enum": ["exchange-rate-unavailable"]
+                        },
+                        { "type": "string", "enum": ["exchange-rate-stale"] },
+                        {
+                          "type": "string",
+                          "enum": ["exchange-rate-source-unavailable"]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "total": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "availability",
+                  "value",
+                  "currency",
+                  "provenance",
+                  "calculatedAt",
+                  "earliestInputAt",
+                  "latestInputAt",
+                  "warnings",
+                  "exchangeRates"
+                ],
+                "properties": {
+                  "availability": { "type": "string", "enum": ["available"] },
+                  "value": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                    "description": "Exact base-10 value in canonical plain-decimal notation",
+                    "examples": ["12.625934"],
+                    "type": "string"
+                  },
+                  "currency": { "pattern": "^[A-Z]{3}$", "type": "string" },
+                  "provenance": { "type": "string", "enum": ["derived"] },
+                  "calculatedAt": { "format": "date-time", "type": "string" },
+                  "earliestInputAt": {
+                    "anyOf": [
+                      { "format": "date-time", "type": "string" },
+                      { "type": "null" }
+                    ]
+                  },
+                  "latestInputAt": {
+                    "anyOf": [
+                      { "format": "date-time", "type": "string" },
+                      { "type": "null" }
+                    ]
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["stale-position-data"] },
+                        { "type": "string", "enum": ["stale-cash-data"] },
+                        {
+                          "type": "string",
+                          "enum": ["mixed-observation-times"]
+                        }
+                      ]
+                    }
+                  },
+                  "exchangeRates": {
+                    "type": "array",
+                    "items": {
+                      "additionalProperties": false,
+                      "type": "object",
+                      "required": [
+                        "fromCurrency",
+                        "toCurrency",
+                        "rate",
+                        "observedOn",
+                        "source"
+                      ],
+                      "properties": {
+                        "fromCurrency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "toCurrency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "rate": {
+                          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                          "description": "Exact base-10 value in canonical plain-decimal notation",
+                          "examples": ["12.625934"],
+                          "type": "string"
+                        },
+                        "observedOn": { "format": "date", "type": "string" },
+                        "source": {
+                          "type": "string",
+                          "enum": ["ecb-reference-rates"]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "availability",
+                  "currency",
+                  "calculatedAt",
+                  "reasons"
+                ],
+                "properties": {
+                  "availability": { "type": "string", "enum": ["unavailable"] },
+                  "currency": { "pattern": "^[A-Z]{3}$", "type": "string" },
+                  "calculatedAt": { "format": "date-time", "type": "string" },
+                  "reasons": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["positions-unavailable"] },
+                        {
+                          "type": "string",
+                          "enum": ["market-value-unavailable"]
+                        },
+                        {
+                          "type": "string",
+                          "enum": ["cash-balances-unavailable"]
                         },
                         {
                           "type": "string",
@@ -589,7 +914,7 @@
     "/api/portfolio/valuation": {
       "get": {
         "operationId": "getPortfolioValuation",
-        "summary": "Get the current position-only portfolio valuation",
+        "summary": "Get current portfolio position and cash valuation",
         "tags": ["Portfolio"],
         "security": [{ "bearerAuth": [] }],
         "responses": {

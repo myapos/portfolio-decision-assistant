@@ -16,6 +16,7 @@ import {
   GetOwnedPortfolioOverview,
   GetPortfolioPositions,
   SetPortfolioReportingCurrency,
+  SynchronizePortfolioCashBalances,
   SynchronizePortfolioPositions,
 } from '#modules/portfolio/public';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
@@ -44,6 +45,11 @@ describe('portfolio positions route', () => {
       portfolioRepository: repository,
       now: () => new Date('2026-10-31T12:01:00.000Z'),
     }).execute('alpaca-paper', 'MOCK-ACCOUNT-001');
+    await new SynchronizePortfolioCashBalances(
+      new MockBrokerAdapter(),
+      repository,
+      () => new Date('2026-10-31T12:01:00.000Z'),
+    ).execute('alpaca-paper', 'MOCK-ACCOUNT-001');
     const ownership = {
       assign: () => Promise.resolve(),
       listOwnedAccountIds: () => Promise.resolve([]),
@@ -87,6 +93,8 @@ describe('portfolio positions route', () => {
           provider: 'alpaca-paper',
           positions: [{}, {}],
           freshness: { lastSuccessfulAt: '2026-10-31T12:01:00.000Z' },
+          cashBalances: [{ currency: 'USD', cash: '250.75' }],
+          cashFreshness: { lastSuccessfulAt: '2026-10-31T12:01:00.000Z' },
         },
         {
           provider: 'ibkr-flex',

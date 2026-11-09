@@ -4,10 +4,14 @@
  * Portfolio Decision Assistant API
  * OpenAPI spec version: 0.0.0
  */
+import type { PortfolioValuationResponseCashSubtotal } from './portfolioValuationResponseCashSubtotal';
 import type { PortfolioValuationResponsePositionSubtotal } from './portfolioValuationResponsePositionSubtotal';
+import type { PortfolioValuationResponseTotal } from './portfolioValuationResponseTotal';
 
 export interface PortfolioValuationResponse {
   /** @pattern ^[A-Z]{3}$ */
   reportingCurrency: string;
   positionSubtotal: PortfolioValuationResponsePositionSubtotal;
+  cashSubtotal: PortfolioValuationResponseCashSubtotal;
+  total: PortfolioValuationResponseTotal;
 }
