@@ -11,6 +11,11 @@ export {
 } from '#modules/portfolio/application/get-owned-portfolio-positions';
 export { GetOwnedPortfolioOverview } from '#modules/portfolio/application/get-owned-portfolio-overview';
 export { SetPortfolioReportingCurrency } from '#modules/portfolio/application/set-portfolio-reporting-currency';
+export { GetPortfolioAllocation } from '#modules/portfolio/application/get-portfolio-allocation';
+export {
+  InvalidPortfolioAllocationPlanError,
+  SetPortfolioAllocationPlan,
+} from '#modules/portfolio/application/set-portfolio-allocation-plan';
 export type {
   FailedPositionsRefresh,
   PortfolioPositionsState,

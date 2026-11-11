@@ -36,6 +36,8 @@ import type {
   GetIbkrFlexCredentialStatus503,
   IbkrFlexCredentialStatusResponse,
   OwnedPortfolioPositionsResponse,
+  PortfolioAllocationPlan,
+  PortfolioAllocationResponse,
   PortfolioPositionsResponse,
   PortfolioReportingCurrency,
   PortfolioSynchronizationRequest,
@@ -46,6 +48,7 @@ import type {
   RegisterIbkrFlexCredential401,
   RegisterIbkrFlexCredential503,
   RegisterIbkrFlexCredentialBody,
+  SavedPortfolioAllocationPlan,
 } from './models';
 
 type AwaitedInput<T> = PromiseLike<T> | T;
@@ -68,6 +71,358 @@ const withQueryKey = <T extends object, K>(
     });
   }
   return result;
+};
+
+export type getPortfolioAllocationResponse200 = {
+  data: PortfolioAllocationResponse;
+  status: 200;
+};
+
+export type getPortfolioAllocationResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type getPortfolioAllocationResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type getPortfolioAllocationResponseSuccess =
+  getPortfolioAllocationResponse200 & {
+    headers: Headers;
+  };
+export type getPortfolioAllocationResponseError = (
+  getPortfolioAllocationResponse401 | getPortfolioAllocationResponse503
+) & {
+  headers: Headers;
+};
+
+export type getPortfolioAllocationResponse =
+  getPortfolioAllocationResponseSuccess | getPortfolioAllocationResponseError;
+
+export const getGetPortfolioAllocationUrl = () => {
+  return `/api/portfolio/allocation`;
+};
+
+/**
+ * @summary Get current allocation and drift from configured targets
+ */
+export const getPortfolioAllocation = async (
+  options?: RequestInit,
+): Promise<getPortfolioAllocationResponse> => {
+  const res = await fetch(getGetPortfolioAllocationUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getPortfolioAllocationResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getPortfolioAllocationResponse;
+};
+
+export const getGetPortfolioAllocationQueryKey = () => {
+  return [`/api/portfolio/allocation`] as const;
+};
+
+export const getGetPortfolioAllocationQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPortfolioAllocation>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getPortfolioAllocation>>,
+      TError,
+      TData
+    >
+  >;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPortfolioAllocationQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPortfolioAllocation>>
+  > = ({ signal }) => getPortfolioAllocation({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPortfolioAllocation>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPortfolioAllocationQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPortfolioAllocation>>
+>;
+export type GetPortfolioAllocationQueryError =
+  AuthenticationError | AuthenticationServiceUnavailable;
+
+export function useGetPortfolioAllocation<
+  TData = Awaited<ReturnType<typeof getPortfolioAllocation>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioAllocation>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioAllocation>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioAllocation>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioAllocation<
+  TData = Awaited<ReturnType<typeof getPortfolioAllocation>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioAllocation>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioAllocation>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioAllocation>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioAllocation<
+  TData = Awaited<ReturnType<typeof getPortfolioAllocation>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioAllocation>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Get current allocation and drift from configured targets
+ */
+
+export function useGetPortfolioAllocation<
+  TData = Awaited<ReturnType<typeof getPortfolioAllocation>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioAllocation>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetPortfolioAllocationQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type setPortfolioAllocationPlanResponse200 = {
+  data: SavedPortfolioAllocationPlan;
+  status: 200;
+};
+
+export type setPortfolioAllocationPlanResponse400 = {
+  data: ApiValidationError;
+  status: 400;
+};
+
+export type setPortfolioAllocationPlanResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type setPortfolioAllocationPlanResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type setPortfolioAllocationPlanResponseSuccess =
+  setPortfolioAllocationPlanResponse200 & {
+    headers: Headers;
+  };
+export type setPortfolioAllocationPlanResponseError = (
+  | setPortfolioAllocationPlanResponse400
+  | setPortfolioAllocationPlanResponse401
+  | setPortfolioAllocationPlanResponse503
+) & {
+  headers: Headers;
+};
+
+export type setPortfolioAllocationPlanResponse =
+  | setPortfolioAllocationPlanResponseSuccess
+  | setPortfolioAllocationPlanResponseError;
+
+export const getSetPortfolioAllocationPlanUrl = () => {
+  return `/api/portfolio/allocation-plan`;
+};
+
+/**
+ * @summary Replace allocation targets and classification overrides
+ */
+export const setPortfolioAllocationPlan = async (
+  portfolioAllocationPlan: PortfolioAllocationPlan,
+  options?: RequestInit,
+): Promise<setPortfolioAllocationPlanResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit['headers']>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+  const res = await fetch(getSetPortfolioAllocationPlanUrl(), {
+    ...options,
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(portfolioAllocationPlan),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setPortfolioAllocationPlanResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as setPortfolioAllocationPlanResponse;
+};
+
+export const getSetPortfolioAllocationPlanMutationOptions = <
+  TError =
+    ApiValidationError | AuthenticationError | AuthenticationServiceUnavailable,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setPortfolioAllocationPlan>>,
+    TError,
+    SetPortfolioAllocationPlanMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setPortfolioAllocationPlan>>,
+  TError,
+  SetPortfolioAllocationPlanMutationVariables,
+  TContext
+> => {
+  const mutationKey = ['setPortfolioAllocationPlan'];
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setPortfolioAllocationPlan>>,
+    SetPortfolioAllocationPlanMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setPortfolioAllocationPlan(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetPortfolioAllocationPlanMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setPortfolioAllocationPlan>>
+>;
+export type SetPortfolioAllocationPlanMutationBody = PortfolioAllocationPlan;
+export type SetPortfolioAllocationPlanMutationError =
+  ApiValidationError | AuthenticationError | AuthenticationServiceUnavailable;
+export type SetPortfolioAllocationPlanMutationVariables = {
+  data: PortfolioAllocationPlan;
+};
+
+/**
+ * @summary Replace allocation targets and classification overrides
+ */
+export const useSetPortfolioAllocationPlan = <
+  TError =
+    ApiValidationError | AuthenticationError | AuthenticationServiceUnavailable,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setPortfolioAllocationPlan>>,
+      TError,
+      SetPortfolioAllocationPlanMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setPortfolioAllocationPlan>>,
+  TError,
+  SetPortfolioAllocationPlanMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getSetPortfolioAllocationPlanMutationOptions(options),
+    queryClient,
+  );
 };
 
 export type getOwnedPortfolioPositionsResponse200 = {

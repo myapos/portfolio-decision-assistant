@@ -47,27 +47,27 @@ The project is also a Staff-level engineering learning environment. Architectura
 
 ## Implementation roadmap
 
-| Step | Milestone                           | Status   | Summary                                                                            |
-| ---: | ----------------------------------- | -------- | ---------------------------------------------------------------------------------- |
-|    1 | Workspace foundation                | Complete | Monorepo, TypeScript tooling, tests, linting, and builds                           |
-|    2 | Canonical positions and mock broker | Complete | Exact decimals, missing-value semantics, provenance, and deterministic broker data |
-|    3 | Portfolio synchronization           | Complete | Idempotent reconciliation, PostgreSQL persistence, and failure preservation        |
-|    4 | Read API and contract               | Complete | Fastify routes and generated OpenAPI contract                                      |
-|    5 | Generated client and portfolio view | Complete | Orval client, TanStack Query, and accessible React states                          |
-|    6 | Authentication and authorization    | Complete | Auth0, 2FA verification, internal identities, and account ownership                |
-|    7 | IBKR paper-account validation       | Complete | CPGW and Flex behavior validated against a paper account                           |
-|    8 | IBKR ingestion decision             | Complete | CPGW selected for fresh reads and Flex for delayed fallback                        |
-|    9 | First real broker integration       | Complete | Encrypted credentials, lifecycle audit, and scheduled Flex synchronization         |
-|   10 | Near-real-time delivery evaluation  | Complete | Current refetch behavior meets the need; SSE is deferred                           |
-|   11 | Second broker and aggregation proof | Complete | IBKR Flex and Alpaca paper positions verified together in the multi-account view   |
-|   12 | Automated portfolio synchronization | Complete | Background refresh after login, coalescing, progress, and opt-in periodic sync     |
-|   13 | Portfolio valuation and FX policy   | Complete | Cross-currency position valuation with explicit freshness and provenance           |
-|   14 | Account balances and cash           | Complete | Broker cash, independent freshness, conversion, and combined valuation verified    |
-|   15 | Target allocation and drift         | Planned  | Compare application-owned targets with current allocation                          |
-|   16 | Contribution recommendations        | Planned  | Explain how hypothetical new money could reduce allocation drift                   |
-|   17 | Read-only rebalancing guidance      | Planned  | Produce explainable suggestions without executing trades                           |
-|   18 | Transactions and performance        | Planned  | Add cash flows, coherent snapshots, and documented return calculations             |
-|   19 | Alerts and explainable insights     | Planned  | Add deterministic rules with visible evidence and limitations                      |
+| Step | Milestone                           | Status      | Summary                                                                               |
+| ---: | ----------------------------------- | ----------- | ------------------------------------------------------------------------------------- |
+|    1 | Workspace foundation                | Complete    | Monorepo, TypeScript tooling, tests, linting, and builds                              |
+|    2 | Canonical positions and mock broker | Complete    | Exact decimals, missing-value semantics, provenance, and deterministic broker data    |
+|    3 | Portfolio synchronization           | Complete    | Idempotent reconciliation, PostgreSQL persistence, and failure preservation           |
+|    4 | Read API and contract               | Complete    | Fastify routes and generated OpenAPI contract                                         |
+|    5 | Generated client and portfolio view | Complete    | Orval client, TanStack Query, and accessible React states                             |
+|    6 | Authentication and authorization    | Complete    | Auth0, 2FA verification, internal identities, and account ownership                   |
+|    7 | IBKR paper-account validation       | Complete    | CPGW and Flex behavior validated against a paper account                              |
+|    8 | IBKR ingestion decision             | Complete    | CPGW selected for fresh reads and Flex for delayed fallback                           |
+|    9 | First real broker integration       | Complete    | Encrypted credentials, lifecycle audit, and scheduled Flex synchronization            |
+|   10 | Near-real-time delivery evaluation  | Complete    | Current refetch behavior meets the need; SSE is deferred                              |
+|   11 | Second broker and aggregation proof | Complete    | IBKR Flex and Alpaca paper positions verified together in the multi-account view      |
+|   12 | Automated portfolio synchronization | Complete    | Background refresh after login, coalescing, progress, and opt-in periodic sync        |
+|   13 | Portfolio valuation and FX policy   | Complete    | Cross-currency position valuation with explicit freshness and provenance              |
+|   14 | Account balances and cash           | Complete    | Broker cash, independent freshness, conversion, and combined valuation verified       |
+|   15 | Target allocation and drift         | Complete    | Exact targets, classification, drift, warnings, and local acceptance verified          |
+|   16 | Contribution recommendations        | Planned     | Explain how hypothetical new money could reduce allocation drift                      |
+|   17 | Read-only rebalancing guidance      | Planned     | Produce explainable suggestions without executing trades                              |
+|   18 | Transactions and performance        | Planned     | Add cash flows, coherent snapshots, and documented return calculations                |
+|   19 | Alerts and explainable insights     | Planned     | Add deterministic rules with visible evidence and limitations                         |
 
 See the [initial implementation plan](docs/initial-implementation-plan.md) for
 the detailed scope, evidence, and acceptance criteria for each step.

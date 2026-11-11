@@ -22,6 +22,9 @@ import {
   type GetOwnedPortfolioPositions,
   type GetPortfolioPositions,
   type SetPortfolioReportingCurrency,
+  type GetPortfolioAllocation,
+  type SetPortfolioAllocationPlan,
+  InvalidPortfolioAllocationPlanError,
 } from '#modules/portfolio/public';
 import {
   portfolioRoutes,
@@ -36,6 +39,8 @@ export interface BuildAppOptions {
   readonly getOwnedPortfolioOverview?: GetOwnedPortfolioOverview;
   readonly getOwnedPortfolioPositions?: GetOwnedPortfolioPositions;
   readonly setPortfolioReportingCurrency?: SetPortfolioReportingCurrency;
+  readonly getPortfolioAllocation?: GetPortfolioAllocation;
+  readonly setPortfolioAllocationPlan?: SetPortfolioAllocationPlan;
   readonly portfolioSynchronization?: PortfolioRoutesOptions['portfolioSynchronization'];
   readonly portfolioAccountAccess: PortfolioAccountAccess;
   readonly registerIbkrFlexCredentials?: Pick<
@@ -110,6 +115,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       : {
           setPortfolioReportingCurrency: options.setPortfolioReportingCurrency,
         }),
+    ...(options.getPortfolioAllocation === undefined
+      ? {}
+      : { getPortfolioAllocation: options.getPortfolioAllocation }),
+    ...(options.setPortfolioAllocationPlan === undefined
+      ? {}
+      : { setPortfolioAllocationPlan: options.setPortfolioAllocationPlan }),
     ...(options.portfolioSynchronization === undefined
       ? {}
       : { portfolioSynchronization: options.portfolioSynchronization }),
@@ -160,6 +171,13 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
         statusCode: 503,
         error: 'Service Unavailable',
         message: 'Broker credential service unavailable',
+      });
+    }
+    if (error instanceof InvalidPortfolioAllocationPlanError) {
+      return reply.status(400).send({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: error.message,
       });
     }
     if (typeof error === 'object' && error !== null && 'validation' in error) {

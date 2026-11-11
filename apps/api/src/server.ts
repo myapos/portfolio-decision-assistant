@@ -25,12 +25,15 @@ import {
   GetOwnedPortfolioOverview,
   GetPortfolioPositions,
   SetPortfolioReportingCurrency,
+  GetPortfolioAllocation,
+  SetPortfolioAllocationPlan,
 } from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 import { PrismaPortfolioAccountAccess } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-access';
 import { PrismaPortfolioAccountOwnership } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-ownership';
 import { PrismaPortfolioValuationPreference } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-valuation-preference';
+import { PrismaPortfolioAllocationPlanRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-allocation-plan-repository';
 import { EcbReferenceExchangeRates } from '#modules/portfolio/infrastructure/ecb/ecb-reference-exchange-rates';
 import { resolveLocalOnlyHost } from '#shared/infrastructure/runtime/listen-host';
 import {
@@ -70,6 +73,9 @@ const portfolioAccountOwnership = new PrismaPortfolioAccountOwnership(prisma);
 const portfolioValuationPreference = new PrismaPortfolioValuationPreference(
   prisma,
 );
+const portfolioAllocationPlans = new PrismaPortfolioAllocationPlanRepository(
+  prisma,
+);
 const getOwnedPortfolioPositions = new GetOwnedPortfolioPositions(
   portfolioRepository,
   portfolioAccountOwnership,
@@ -85,6 +91,11 @@ const ibkrCpgwConnectionProbe = new IbkrCpgwConnectionProbe({
     : { baseUrl: process.env.IBKR_CPGW_BASE_URL }),
 });
 const configuredCredentialVaults = createConfiguredCredentialVaults();
+const getOwnedPortfolioOverview = new GetOwnedPortfolioOverview(
+  getOwnedPortfolioPositions,
+  portfolioValuationPreference,
+  new EcbReferenceExchangeRates(),
+);
 const portfolioSynchronization = new PortfolioSynchronizationCoordinator(
   (userId) =>
     new SynchronizeOwnedPortfolioAccounts({
@@ -147,14 +158,18 @@ const app = buildApp({
     portfolioRepository,
     portfolioAccountAccess,
   ),
-  getOwnedPortfolioOverview: new GetOwnedPortfolioOverview(
-    getOwnedPortfolioPositions,
-    portfolioValuationPreference,
-    new EcbReferenceExchangeRates(),
-  ),
+  getOwnedPortfolioOverview,
   getOwnedPortfolioPositions,
   setPortfolioReportingCurrency: new SetPortfolioReportingCurrency(
     portfolioValuationPreference,
+  ),
+  getPortfolioAllocation: new GetPortfolioAllocation(
+    getOwnedPortfolioOverview,
+    portfolioAllocationPlans,
+  ),
+  setPortfolioAllocationPlan: new SetPortfolioAllocationPlan(
+    portfolioAllocationPlans,
+    getOwnedPortfolioPositions,
   ),
   getBrokerConnectionStatus: new GetBrokerConnectionStatus(
     ibkrCpgwConnectionProbe,

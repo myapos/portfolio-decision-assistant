@@ -587,6 +587,13 @@ margin, pending activity, and liabilities remain explicitly excluded.
 
 ### 15. Target allocation and drift
 
+Status: **complete**. ADR-015 defines an
+application-owned asset-class plan, exact current allocation and signed drift,
+per-instrument classification overrides, and explicit unavailable and warning
+states. Local acceptance confirmed target persistence, classification, drift,
+and concentration behavior. Geography, sector, and strategy remain unsupported
+rather than being inferred from unreliable broker fields.
+
 - Add application-owned target allocations independently of broker-owned
   holdings.
 - Define the classification source for asset class, geography, sector, and
@@ -595,6 +602,20 @@ margin, pending activity, and liabilities remain explicitly excluded.
   rounding rules.
 - Surface concentration, missing-classification, stale-valuation, and
   unavailable-data limitations rather than hiding them in a percentage.
+
+Planned allocation UX improvements:
+
+- Add accessible visualizations for current versus target allocation and
+  signed drift. Charts must complement, not replace, the exact values, warning
+  text, and accessible table; they must remain understandable without color.
+- Keep a compact allocation summary and analysis on the main portfolio page,
+  but move target editing and instrument-classification overrides to a
+  dedicated settings page.
+- Preserve unsaved-form behavior, keyboard access, semantic design tokens, and
+  light, dark, and system themes when the editor moves.
+- Select a charting approach only during implementation, based on bundle size,
+  accessibility, responsive behavior, and the limited chart types actually
+  required.
 
 ### 16. Contribution recommendations
 

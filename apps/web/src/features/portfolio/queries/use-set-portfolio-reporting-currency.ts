@@ -7,6 +7,7 @@ import {
 } from '@/features/portfolio/queries/portfolio-request-error';
 import {
   getGetPortfolioValuationQueryKey,
+  getGetPortfolioAllocationQueryKey,
   setPortfolioReportingCurrency,
 } from '@/generated/api/portfolio-api';
 
@@ -40,6 +41,9 @@ export function useSetPortfolioReportingCurrency() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: getGetPortfolioValuationQueryKey(),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: getGetPortfolioAllocationQueryKey(),
       });
     },
   });

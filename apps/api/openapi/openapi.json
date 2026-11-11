@@ -836,6 +836,415 @@
           "message": { "type": "string" }
         }
       },
+      "PortfolioAllocationPlan": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["targets", "overrides"],
+        "properties": {
+          "targets": {
+            "type": "array",
+            "items": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": ["assetClass", "targetPercentage"],
+              "properties": {
+                "assetClass": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["stock"] },
+                    { "type": "string", "enum": ["fund"] },
+                    { "type": "string", "enum": ["bond"] },
+                    { "type": "string", "enum": ["option"] },
+                    { "type": "string", "enum": ["future"] },
+                    { "type": "string", "enum": ["forex"] },
+                    { "type": "string", "enum": ["crypto"] },
+                    { "type": "string", "enum": ["cash"] },
+                    { "type": "string", "enum": ["other"] }
+                  ]
+                },
+                "targetPercentage": {
+                  "pattern": "^(?:100(?:\\.0{1,4})?|(?:\\d|[1-9]\\d)(?:\\.\\d{1,4})?)$",
+                  "description": "Positive percentage no greater than 100, with up to 4 decimals",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "provider",
+                "providerAccountId",
+                "providerInstrumentId",
+                "assetClass"
+              ],
+              "properties": {
+                "provider": { "minLength": 1, "type": "string" },
+                "providerAccountId": { "minLength": 1, "type": "string" },
+                "providerInstrumentId": { "minLength": 1, "type": "string" },
+                "assetClass": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["stock"] },
+                    { "type": "string", "enum": ["fund"] },
+                    { "type": "string", "enum": ["bond"] },
+                    { "type": "string", "enum": ["option"] },
+                    { "type": "string", "enum": ["future"] },
+                    { "type": "string", "enum": ["forex"] },
+                    { "type": "string", "enum": ["crypto"] },
+                    { "type": "string", "enum": ["other"] }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "PortfolioAllocationResponse": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": ["status", "classifications"],
+            "properties": {
+              "status": { "type": "string", "enum": ["unconfigured"] },
+              "classifications": {
+                "type": "array",
+                "items": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "provider",
+                    "providerAccountId",
+                    "providerInstrumentId",
+                    "canonicalAssetClass",
+                    "effectiveAssetClass",
+                    "source"
+                  ],
+                  "properties": {
+                    "provider": { "type": "string" },
+                    "providerAccountId": { "type": "string" },
+                    "providerInstrumentId": { "type": "string" },
+                    "symbol": { "type": "string" },
+                    "canonicalAssetClass": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            { "type": "string", "enum": ["stock"] },
+                            { "type": "string", "enum": ["fund"] },
+                            { "type": "string", "enum": ["bond"] },
+                            { "type": "string", "enum": ["option"] },
+                            { "type": "string", "enum": ["future"] },
+                            { "type": "string", "enum": ["forex"] },
+                            { "type": "string", "enum": ["crypto"] },
+                            { "type": "string", "enum": ["other"] }
+                          ]
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "effectiveAssetClass": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            { "type": "string", "enum": ["stock"] },
+                            { "type": "string", "enum": ["fund"] },
+                            { "type": "string", "enum": ["bond"] },
+                            { "type": "string", "enum": ["option"] },
+                            { "type": "string", "enum": ["future"] },
+                            { "type": "string", "enum": ["forex"] },
+                            { "type": "string", "enum": ["crypto"] },
+                            { "type": "string", "enum": ["cash"] },
+                            { "type": "string", "enum": ["other"] }
+                          ]
+                        },
+                        { "type": "string", "enum": ["unclassified"] }
+                      ]
+                    },
+                    "source": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["canonical"] },
+                        { "type": "string", "enum": ["user-override"] },
+                        { "type": "string", "enum": ["unclassified"] }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": ["status", "targets", "classifications", "reasons"],
+            "properties": {
+              "status": { "type": "string", "enum": ["unavailable"] },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": ["assetClass", "targetPercentage"],
+                  "properties": {
+                    "assetClass": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["stock"] },
+                        { "type": "string", "enum": ["fund"] },
+                        { "type": "string", "enum": ["bond"] },
+                        { "type": "string", "enum": ["option"] },
+                        { "type": "string", "enum": ["future"] },
+                        { "type": "string", "enum": ["forex"] },
+                        { "type": "string", "enum": ["crypto"] },
+                        { "type": "string", "enum": ["cash"] },
+                        { "type": "string", "enum": ["other"] }
+                      ]
+                    },
+                    "targetPercentage": {
+                      "pattern": "^(?:100(?:\\.0{1,4})?|(?:\\d|[1-9]\\d)(?:\\.\\d{1,4})?)$",
+                      "description": "Positive percentage no greater than 100, with up to 4 decimals",
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "classifications": {
+                "type": "array",
+                "items": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "provider",
+                    "providerAccountId",
+                    "providerInstrumentId",
+                    "canonicalAssetClass",
+                    "effectiveAssetClass",
+                    "source"
+                  ],
+                  "properties": {
+                    "provider": { "type": "string" },
+                    "providerAccountId": { "type": "string" },
+                    "providerInstrumentId": { "type": "string" },
+                    "symbol": { "type": "string" },
+                    "canonicalAssetClass": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            { "type": "string", "enum": ["stock"] },
+                            { "type": "string", "enum": ["fund"] },
+                            { "type": "string", "enum": ["bond"] },
+                            { "type": "string", "enum": ["option"] },
+                            { "type": "string", "enum": ["future"] },
+                            { "type": "string", "enum": ["forex"] },
+                            { "type": "string", "enum": ["crypto"] },
+                            { "type": "string", "enum": ["other"] }
+                          ]
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "effectiveAssetClass": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            { "type": "string", "enum": ["stock"] },
+                            { "type": "string", "enum": ["fund"] },
+                            { "type": "string", "enum": ["bond"] },
+                            { "type": "string", "enum": ["option"] },
+                            { "type": "string", "enum": ["future"] },
+                            { "type": "string", "enum": ["forex"] },
+                            { "type": "string", "enum": ["crypto"] },
+                            { "type": "string", "enum": ["cash"] },
+                            { "type": "string", "enum": ["other"] }
+                          ]
+                        },
+                        { "type": "string", "enum": ["unclassified"] }
+                      ]
+                    },
+                    "source": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["canonical"] },
+                        { "type": "string", "enum": ["user-override"] },
+                        { "type": "string", "enum": ["unclassified"] }
+                      ]
+                    }
+                  }
+                }
+              },
+              "reasons": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["positions-unavailable"] },
+                    { "type": "string", "enum": ["market-value-unavailable"] },
+                    { "type": "string", "enum": ["cash-balances-unavailable"] },
+                    { "type": "string", "enum": ["exchange-rate-unavailable"] },
+                    { "type": "string", "enum": ["exchange-rate-stale"] },
+                    {
+                      "type": "string",
+                      "enum": ["exchange-rate-source-unavailable"]
+                    },
+                    { "type": "string", "enum": ["non-positive-total"] }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "status",
+              "currency",
+              "totalValue",
+              "categories",
+              "classifications",
+              "warnings"
+            ],
+            "properties": {
+              "status": { "type": "string", "enum": ["available"] },
+              "currency": { "pattern": "^[A-Z]{3}$", "type": "string" },
+              "totalValue": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                "type": "string"
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "assetClass",
+                    "currentValue",
+                    "currentPercentage",
+                    "targetPercentage",
+                    "driftPercentage",
+                    "concentrated"
+                  ],
+                  "properties": {
+                    "assetClass": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            { "type": "string", "enum": ["stock"] },
+                            { "type": "string", "enum": ["fund"] },
+                            { "type": "string", "enum": ["bond"] },
+                            { "type": "string", "enum": ["option"] },
+                            { "type": "string", "enum": ["future"] },
+                            { "type": "string", "enum": ["forex"] },
+                            { "type": "string", "enum": ["crypto"] },
+                            { "type": "string", "enum": ["cash"] },
+                            { "type": "string", "enum": ["other"] }
+                          ]
+                        },
+                        { "type": "string", "enum": ["unclassified"] }
+                      ]
+                    },
+                    "currentValue": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                      "type": "string"
+                    },
+                    "currentPercentage": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                      "type": "string"
+                    },
+                    "targetPercentage": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                      "type": "string"
+                    },
+                    "driftPercentage": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                      "type": "string"
+                    },
+                    "concentrated": { "type": "boolean" }
+                  }
+                }
+              },
+              "classifications": {
+                "type": "array",
+                "items": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "provider",
+                    "providerAccountId",
+                    "providerInstrumentId",
+                    "canonicalAssetClass",
+                    "effectiveAssetClass",
+                    "source"
+                  ],
+                  "properties": {
+                    "provider": { "type": "string" },
+                    "providerAccountId": { "type": "string" },
+                    "providerInstrumentId": { "type": "string" },
+                    "symbol": { "type": "string" },
+                    "canonicalAssetClass": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            { "type": "string", "enum": ["stock"] },
+                            { "type": "string", "enum": ["fund"] },
+                            { "type": "string", "enum": ["bond"] },
+                            { "type": "string", "enum": ["option"] },
+                            { "type": "string", "enum": ["future"] },
+                            { "type": "string", "enum": ["forex"] },
+                            { "type": "string", "enum": ["crypto"] },
+                            { "type": "string", "enum": ["other"] }
+                          ]
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "effectiveAssetClass": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            { "type": "string", "enum": ["stock"] },
+                            { "type": "string", "enum": ["fund"] },
+                            { "type": "string", "enum": ["bond"] },
+                            { "type": "string", "enum": ["option"] },
+                            { "type": "string", "enum": ["future"] },
+                            { "type": "string", "enum": ["forex"] },
+                            { "type": "string", "enum": ["crypto"] },
+                            { "type": "string", "enum": ["cash"] },
+                            { "type": "string", "enum": ["other"] }
+                          ]
+                        },
+                        { "type": "string", "enum": ["unclassified"] }
+                      ]
+                    },
+                    "source": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["canonical"] },
+                        { "type": "string", "enum": ["user-override"] },
+                        { "type": "string", "enum": ["unclassified"] }
+                      ]
+                    }
+                  }
+                }
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["missing-classification"] },
+                    { "type": "string", "enum": ["stale-valuation"] },
+                    { "type": "string", "enum": ["mixed-observation-times"] },
+                    { "type": "string", "enum": ["concentration"] }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "SavedPortfolioAllocationPlan": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["status"],
+        "properties": { "status": { "type": "string", "enum": ["saved"] } }
+      },
       "BrokerConnectionStatusResponse": {
         "additionalProperties": false,
         "type": "object",
@@ -873,6 +1282,100 @@
     }
   },
   "paths": {
+    "/api/portfolio/allocation": {
+      "get": {
+        "operationId": "getPortfolioAllocation",
+        "summary": "Get current allocation and drift from configured targets",
+        "tags": ["Portfolio"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioAllocationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthenticationError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationServiceUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portfolio/allocation-plan": {
+      "put": {
+        "operationId": "setPortfolioAllocationPlan",
+        "summary": "Replace allocation targets and classification overrides",
+        "tags": ["Portfolio"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioAllocationPlan"
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPortfolioAllocationPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiValidationError" }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthenticationError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationServiceUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/portfolio/accounts/positions": {
       "get": {
         "operationId": "getOwnedPortfolioPositions",

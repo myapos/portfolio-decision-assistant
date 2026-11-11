@@ -99,6 +99,28 @@ vi.mock('@/features/portfolio/queries/use-portfolio-valuation', () => ({
   }),
 }));
 
+vi.mock('@/features/portfolio/queries/use-portfolio-allocation', () => ({
+  usePortfolioAllocation: () => ({
+    data: { status: 'unconfigured', classifications: [] },
+    isError: false,
+    isPending: false,
+    isSuccess: true,
+  }),
+}));
+
+vi.mock(
+  '@/features/portfolio/queries/use-set-portfolio-allocation-plan',
+  () => ({
+    useSetPortfolioAllocationPlan: () => ({
+      isError: false,
+      isPending: false,
+      isSuccess: false,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+    }),
+  }),
+);
+
 vi.mock(
   '@/features/portfolio/queries/use-set-portfolio-reporting-currency',
   () => ({

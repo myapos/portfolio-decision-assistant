@@ -11,10 +11,13 @@ import {
   GetOwnedPortfolioOverview,
   GetPortfolioPositions,
   SetPortfolioReportingCurrency,
+  GetPortfolioAllocation,
+  SetPortfolioAllocationPlan,
 } from '#modules/portfolio/public';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
 import { InMemoryPortfolioAccountAccess } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-account-access';
 import { InMemoryPortfolioValuationPreference } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-valuation-preference';
+import { InMemoryPortfolioAllocationPlanRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-allocation-plan-repository';
 import { CurrencyCode } from '#shared/domain/currency-code';
 import { ExactDecimal } from '#shared/domain/exact-decimal';
 
@@ -24,11 +27,30 @@ const outputPath = fileURLToPath(
 const portfolioAccountAccess = new InMemoryPortfolioAccountAccess();
 const portfolioRepository = new InMemoryPortfolioRepository();
 const valuationPreference = new InMemoryPortfolioValuationPreference();
+const allocationPlans = new InMemoryPortfolioAllocationPlanRepository();
 const portfolioAccountOwnership = {
   assign: () => Promise.resolve(),
   listOwnedAccountIds: () => Promise.resolve([]),
   listOwnedAccounts: () => Promise.resolve([]),
 };
+const ownedPositions = new GetOwnedPortfolioPositions(
+  portfolioRepository,
+  portfolioAccountOwnership,
+);
+const ownedOverview = new GetOwnedPortfolioOverview(
+  ownedPositions,
+  valuationPreference,
+  {
+    getLatest: () =>
+      Promise.resolve({
+        baseCurrency: CurrencyCode.from('EUR'),
+        rates: new Map([['USD', ExactDecimal.from('1.1')]]),
+        observedOn: '2026-11-06',
+        retrievedAt: '2026-11-07T00:00:00.000Z',
+        source: 'ecb-reference-rates' as const,
+      }),
+  },
+);
 const app = buildApp({
   authenticateUser: createTestAuthenticateUser(),
   getBrokerConnectionStatus: new GetBrokerConnectionStatus({
@@ -43,29 +65,18 @@ const app = buildApp({
     portfolioRepository,
     portfolioAccountAccess,
   ),
-  getOwnedPortfolioOverview: new GetOwnedPortfolioOverview(
-    new GetOwnedPortfolioPositions(
-      portfolioRepository,
-      portfolioAccountOwnership,
-    ),
-    valuationPreference,
-    {
-      getLatest: () =>
-        Promise.resolve({
-          baseCurrency: CurrencyCode.from('EUR'),
-          rates: new Map([['USD', ExactDecimal.from('1.1')]]),
-          observedOn: '2026-11-06',
-          retrievedAt: '2026-11-07T00:00:00.000Z',
-          source: 'ecb-reference-rates' as const,
-        }),
-    },
-  ),
-  getOwnedPortfolioPositions: new GetOwnedPortfolioPositions(
-    portfolioRepository,
-    portfolioAccountOwnership,
-  ),
+  getOwnedPortfolioOverview: ownedOverview,
+  getOwnedPortfolioPositions: ownedPositions,
   setPortfolioReportingCurrency: new SetPortfolioReportingCurrency(
     valuationPreference,
+  ),
+  getPortfolioAllocation: new GetPortfolioAllocation(
+    ownedOverview,
+    allocationPlans,
+  ),
+  setPortfolioAllocationPlan: new SetPortfolioAllocationPlan(
+    allocationPlans,
+    ownedPositions,
   ),
   portfolioSynchronization: {
     request: () => ({
