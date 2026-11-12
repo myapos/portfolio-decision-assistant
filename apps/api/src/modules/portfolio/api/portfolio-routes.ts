@@ -6,6 +6,12 @@ import type { GetPortfolioPositions } from '#modules/portfolio/application/get-p
 import type { GetOwnedPortfolioOverview } from '#modules/portfolio/application/get-owned-portfolio-overview';
 import type { GetOwnedPortfolioPositions } from '#modules/portfolio/application/get-owned-portfolio-positions';
 import type { SetPortfolioReportingCurrency } from '#modules/portfolio/application/set-portfolio-reporting-currency';
+import type { GetPortfolioAllocation } from '#modules/portfolio/application/get-portfolio-allocation';
+import type { SetPortfolioAllocationPlan } from '#modules/portfolio/application/set-portfolio-allocation-plan';
+import type {
+  AllocationAssetClass,
+  InstrumentAllocationAssetClass,
+} from '#modules/portfolio/domain/portfolio-allocation';
 import type {
   PortfolioPosition,
   PortfolioValue,
@@ -25,7 +31,13 @@ import {
   authorizationErrorResponseSchema,
   authenticationServiceUnavailableResponseSchema,
 } from '#modules/portfolio/api/portfolio-position-schemas';
-import type { ExactDecimal } from '#shared/domain/exact-decimal';
+import {
+  portfolioAllocationApiSchemas,
+  portfolioAllocationPlanSchema,
+  portfolioAllocationResponseSchema,
+  savedPortfolioAllocationPlanSchema,
+} from '#modules/portfolio/api/portfolio-allocation-schemas';
+import { ExactDecimal } from '#shared/domain/exact-decimal';
 
 export interface PortfolioRoutesOptions {
   readonly authenticateUser: AuthenticateUser;
@@ -33,6 +45,8 @@ export interface PortfolioRoutesOptions {
   readonly getOwnedPortfolioOverview?: GetOwnedPortfolioOverview;
   readonly getOwnedPortfolioPositions?: GetOwnedPortfolioPositions;
   readonly setPortfolioReportingCurrency?: SetPortfolioReportingCurrency;
+  readonly getPortfolioAllocation?: GetPortfolioAllocation;
+  readonly setPortfolioAllocationPlan?: SetPortfolioAllocationPlan;
   readonly portfolioSynchronization?: {
     request(
       userId: string,
@@ -47,6 +61,73 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
 > = async (app, options) => {
   for (const schema of portfolioApiSchemas) {
     app.addSchema(schema);
+  }
+  for (const schema of portfolioAllocationApiSchemas) {
+    app.addSchema(schema);
+  }
+
+  if (options.getPortfolioAllocation !== undefined) {
+    app.get(
+      '/api/portfolio/allocation',
+      {
+        schema: {
+          operationId: 'getPortfolioAllocation',
+          tags: ['Portfolio'],
+          summary: 'Get current allocation and drift from configured targets',
+          response: {
+            200: Type.Ref(portfolioAllocationResponseSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        return toResponseAllocation(
+          await options.getPortfolioAllocation!.execute(user.id),
+        );
+      },
+    );
+  }
+
+  if (options.setPortfolioAllocationPlan !== undefined) {
+    app.put(
+      '/api/portfolio/allocation-plan',
+      {
+        schema: {
+          operationId: 'setPortfolioAllocationPlan',
+          tags: ['Portfolio'],
+          summary: 'Replace allocation targets and classification overrides',
+          body: Type.Ref(portfolioAllocationPlanSchema),
+          response: {
+            200: Type.Ref(savedPortfolioAllocationPlanSchema),
+            400: Type.Ref(validationErrorResponseSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        await options.setPortfolioAllocationPlan!.execute(user.id, {
+          targets: request.body.targets.map((target) => ({
+            assetClass: target.assetClass as AllocationAssetClass,
+            targetPercentage: ExactDecimal.from(target.targetPercentage),
+          })),
+          overrides: request.body.overrides.map((override) => ({
+            ...override,
+            assetClass: override.assetClass as InstrumentAllocationAssetClass,
+          })),
+        });
+        return { status: 'saved' as const };
+      },
+    );
   }
 
   if (options.getOwnedPortfolioPositions !== undefined) {
@@ -319,4 +400,39 @@ function toResponseValuationAmount(
           source: rate.source,
         })),
       };
+}
+
+function toResponseAllocation(
+  allocation: Awaited<ReturnType<GetPortfolioAllocation['execute']>>,
+) {
+  if (allocation.status === 'unconfigured') {
+    return {
+      ...allocation,
+      classifications: [...allocation.classifications],
+    };
+  }
+  if (allocation.status === 'unavailable') {
+    return {
+      ...allocation,
+      classifications: [...allocation.classifications],
+      reasons: [...allocation.reasons],
+      targets: allocation.targets.map((target) => ({
+        assetClass: target.assetClass,
+        targetPercentage: target.targetPercentage.toString(),
+      })),
+    };
+  }
+  return {
+    ...allocation,
+    classifications: [...allocation.classifications],
+    warnings: [...allocation.warnings],
+    totalValue: allocation.totalValue.toString(),
+    categories: allocation.categories.map((category) => ({
+      ...category,
+      currentValue: category.currentValue.toString(),
+      currentPercentage: category.currentPercentage.toString(),
+      targetPercentage: category.targetPercentage.toString(),
+      driftPercentage: category.driftPercentage.toString(),
+    })),
+  };
 }

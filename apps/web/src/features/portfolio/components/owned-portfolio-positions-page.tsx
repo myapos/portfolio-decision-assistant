@@ -11,16 +11,19 @@ import { PortfolioLoadingState } from '@/features/portfolio/components/portfolio
 import { PortfolioPositionsTable } from '@/features/portfolio/components/portfolio-positions-table';
 import { PortfolioSynchronizationNotice } from '@/features/portfolio/components/portfolio-synchronization-notice';
 import { PortfolioValuationSummary } from '@/features/portfolio/components/portfolio-valuation-summary';
+import { PortfolioAllocationPanel } from '@/features/portfolio/components/portfolio-allocation';
 import { portfolioRefreshButtonLabel } from '@/features/portfolio/content/portfolio-synchronization-content';
 import { useOwnedPortfolioPositions } from '@/features/portfolio/queries/use-owned-portfolio-positions';
 import { usePortfolioSynchronization } from '@/features/portfolio/queries/use-portfolio-synchronization';
 import { usePortfolioValuation } from '@/features/portfolio/queries/use-portfolio-valuation';
+import { usePortfolioAllocation } from '@/features/portfolio/queries/use-portfolio-allocation';
 import { useSetPortfolioReportingCurrency } from '@/features/portfolio/queries/use-set-portfolio-reporting-currency';
 
 export function OwnedPortfolioPositionsPage() {
   const query = useOwnedPortfolioPositions();
   const synchronization = usePortfolioSynchronization();
   const valuation = usePortfolioValuation();
+  const allocation = usePortfolioAllocation();
   const reportingCurrency = useSetPortfolioReportingCurrency();
   const lastConnectionRefresh = useRef<string | undefined>(undefined);
   const ibkrAccount = query.data?.accounts.find((account) =>
@@ -136,6 +139,20 @@ export function OwnedPortfolioPositionsPage() {
             reportingCurrency.mutate(currency)
           }
         />
+      ) : null}
+      {query.isSuccess && hasAccounts && allocation.isPending ? (
+        <div className="panel p-5 text-muted-foreground" role="status">
+          Calculating current allocation…
+        </div>
+      ) : null}
+      {query.isSuccess && hasAccounts && allocation.isError ? (
+        <div className="panel p-5 text-warning" role="status">
+          Portfolio allocation is temporarily unavailable. Position and cash
+          data are still shown below.
+        </div>
+      ) : null}
+      {query.isSuccess && hasAccounts && allocation.isSuccess ? (
+        <PortfolioAllocationPanel allocation={allocation.data} />
       ) : null}
       {query.isSuccess
         ? query.data.accounts.map((account) => {

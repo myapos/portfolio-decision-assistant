@@ -5,6 +5,7 @@ import { useAccessToken } from '@/features/auth/use-access-token';
 import {
   getGetOwnedPortfolioPositionsQueryKey,
   getGetPortfolioValuationQueryKey,
+  getGetPortfolioAllocationQueryKey,
   getGetPortfolioSynchronizationStatusQueryKey,
   getPortfolioSynchronizationStatus,
   requestPortfolioSynchronization,
@@ -82,6 +83,9 @@ export function usePortfolioSynchronization() {
         void queryClient.invalidateQueries({
           queryKey: getGetPortfolioValuationQueryKey(),
         });
+        void queryClient.invalidateQueries({
+          queryKey: getGetPortfolioAllocationQueryKey(),
+        });
       }
     },
     onError: () => setRetryAt(undefined),
@@ -129,6 +133,9 @@ export function usePortfolioSynchronization() {
     });
     void queryClient.invalidateQueries({
       queryKey: getGetPortfolioValuationQueryKey(),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: getGetPortfolioAllocationQueryKey(),
     });
   }, [queryClient, statusQuery.data]);
 

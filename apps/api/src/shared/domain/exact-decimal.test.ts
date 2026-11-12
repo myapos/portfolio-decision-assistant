@@ -44,6 +44,16 @@ describe('ExactDecimal', () => {
     expect(ExactDecimal.from('-1').isPositive()).toBe(false);
   });
 
+  it('subtracts and compares without binary floating-point conversion', () => {
+    expect(
+      ExactDecimal.from('50.1').subtract(ExactDecimal.from('50')).toString(),
+    ).toBe('0.1');
+    expect(ExactDecimal.from('-0.1').isNegative()).toBe(true);
+    expect(
+      ExactDecimal.from('50').isGreaterThanOrEqualTo(ExactDecimal.from('50')),
+    ).toBe(true);
+  });
+
   it.each(['1e3', '+1', '01.2', 'NaN', 'Infinity', ''])(
     'should reject non-canonical input %j',
     (value) => {

@@ -596,6 +596,312 @@ export type AuthenticationServiceUnavailableOutput = zod.output<
   typeof AuthenticationServiceUnavailable
 >;
 
+export const portfolioAllocationPlanTargetsItemTargetPercentageRegExp =
+  new RegExp('^(?:100(?:\\.0{1,4})?|(?:\\d|[1-9]\\d)(?:\\.\\d{1,4})?)$');
+
+export const PortfolioAllocationPlan = zod.object({
+  targets: zod.array(
+    zod.object({
+      assetClass: zod.union([
+        zod.enum(['stock']),
+        zod.enum(['fund']),
+        zod.enum(['bond']),
+        zod.enum(['option']),
+        zod.enum(['future']),
+        zod.enum(['forex']),
+        zod.enum(['crypto']),
+        zod.enum(['cash']),
+        zod.enum(['other']),
+      ]),
+      targetPercentage: zod
+        .string()
+        .regex(portfolioAllocationPlanTargetsItemTargetPercentageRegExp)
+        .describe(
+          'Positive percentage no greater than 100, with up to 4 decimals',
+        ),
+    }),
+  ),
+  overrides: zod.array(
+    zod.object({
+      provider: zod.string().min(1),
+      providerAccountId: zod.string().min(1),
+      providerInstrumentId: zod.string().min(1),
+      assetClass: zod.union([
+        zod.enum(['stock']),
+        zod.enum(['fund']),
+        zod.enum(['bond']),
+        zod.enum(['option']),
+        zod.enum(['future']),
+        zod.enum(['forex']),
+        zod.enum(['crypto']),
+        zod.enum(['other']),
+      ]),
+    }),
+  ),
+});
+
+export type PortfolioAllocationPlan = zod.input<typeof PortfolioAllocationPlan>;
+export type PortfolioAllocationPlanOutput = zod.output<
+  typeof PortfolioAllocationPlan
+>;
+
+export const portfolioAllocationResponseTwoTargetsItemTargetPercentageRegExp =
+  new RegExp('^(?:100(?:\\.0{1,4})?|(?:\\d|[1-9]\\d)(?:\\.\\d{1,4})?)$');
+
+export const portfolioAllocationResponseThreeCurrencyRegExp = new RegExp(
+  '^[A-Z]{3}$',
+);
+export const portfolioAllocationResponseThreeTotalValueRegExp = new RegExp(
+  '^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$',
+);
+export const portfolioAllocationResponseThreeCategoriesItemCurrentValueRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioAllocationResponseThreeCategoriesItemCurrentPercentageRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioAllocationResponseThreeCategoriesItemTargetPercentageRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioAllocationResponseThreeCategoriesItemDriftPercentageRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+
+export const PortfolioAllocationResponse = zod.union([
+  zod.object({
+    status: zod.enum(['unconfigured']),
+    classifications: zod.array(
+      zod.object({
+        provider: zod.string(),
+        providerAccountId: zod.string(),
+        providerInstrumentId: zod.string(),
+        symbol: zod.string().optional(),
+        canonicalAssetClass: zod.union([
+          zod.union([
+            zod.enum(['stock']),
+            zod.enum(['fund']),
+            zod.enum(['bond']),
+            zod.enum(['option']),
+            zod.enum(['future']),
+            zod.enum(['forex']),
+            zod.enum(['crypto']),
+            zod.enum(['other']),
+          ]),
+          zod.null(),
+        ]),
+        effectiveAssetClass: zod.union([
+          zod.union([
+            zod.enum(['stock']),
+            zod.enum(['fund']),
+            zod.enum(['bond']),
+            zod.enum(['option']),
+            zod.enum(['future']),
+            zod.enum(['forex']),
+            zod.enum(['crypto']),
+            zod.enum(['cash']),
+            zod.enum(['other']),
+          ]),
+          zod.enum(['unclassified']),
+        ]),
+        source: zod.union([
+          zod.enum(['canonical']),
+          zod.enum(['user-override']),
+          zod.enum(['unclassified']),
+        ]),
+      }),
+    ),
+  }),
+  zod.object({
+    status: zod.enum(['unavailable']),
+    targets: zod.array(
+      zod.object({
+        assetClass: zod.union([
+          zod.enum(['stock']),
+          zod.enum(['fund']),
+          zod.enum(['bond']),
+          zod.enum(['option']),
+          zod.enum(['future']),
+          zod.enum(['forex']),
+          zod.enum(['crypto']),
+          zod.enum(['cash']),
+          zod.enum(['other']),
+        ]),
+        targetPercentage: zod
+          .string()
+          .regex(
+            portfolioAllocationResponseTwoTargetsItemTargetPercentageRegExp,
+          )
+          .describe(
+            'Positive percentage no greater than 100, with up to 4 decimals',
+          ),
+      }),
+    ),
+    classifications: zod.array(
+      zod.object({
+        provider: zod.string(),
+        providerAccountId: zod.string(),
+        providerInstrumentId: zod.string(),
+        symbol: zod.string().optional(),
+        canonicalAssetClass: zod.union([
+          zod.union([
+            zod.enum(['stock']),
+            zod.enum(['fund']),
+            zod.enum(['bond']),
+            zod.enum(['option']),
+            zod.enum(['future']),
+            zod.enum(['forex']),
+            zod.enum(['crypto']),
+            zod.enum(['other']),
+          ]),
+          zod.null(),
+        ]),
+        effectiveAssetClass: zod.union([
+          zod.union([
+            zod.enum(['stock']),
+            zod.enum(['fund']),
+            zod.enum(['bond']),
+            zod.enum(['option']),
+            zod.enum(['future']),
+            zod.enum(['forex']),
+            zod.enum(['crypto']),
+            zod.enum(['cash']),
+            zod.enum(['other']),
+          ]),
+          zod.enum(['unclassified']),
+        ]),
+        source: zod.union([
+          zod.enum(['canonical']),
+          zod.enum(['user-override']),
+          zod.enum(['unclassified']),
+        ]),
+      }),
+    ),
+    reasons: zod
+      .array(
+        zod.union([
+          zod.enum(['positions-unavailable']),
+          zod.enum(['market-value-unavailable']),
+          zod.enum(['cash-balances-unavailable']),
+          zod.enum(['exchange-rate-unavailable']),
+          zod.enum(['exchange-rate-stale']),
+          zod.enum(['exchange-rate-source-unavailable']),
+          zod.enum(['non-positive-total']),
+        ]),
+      )
+      .min(1),
+  }),
+  zod.object({
+    status: zod.enum(['available']),
+    currency: zod
+      .string()
+      .regex(portfolioAllocationResponseThreeCurrencyRegExp),
+    totalValue: zod
+      .string()
+      .regex(portfolioAllocationResponseThreeTotalValueRegExp),
+    categories: zod.array(
+      zod.object({
+        assetClass: zod.union([
+          zod.union([
+            zod.enum(['stock']),
+            zod.enum(['fund']),
+            zod.enum(['bond']),
+            zod.enum(['option']),
+            zod.enum(['future']),
+            zod.enum(['forex']),
+            zod.enum(['crypto']),
+            zod.enum(['cash']),
+            zod.enum(['other']),
+          ]),
+          zod.enum(['unclassified']),
+        ]),
+        currentValue: zod
+          .string()
+          .regex(
+            portfolioAllocationResponseThreeCategoriesItemCurrentValueRegExp,
+          ),
+        currentPercentage: zod
+          .string()
+          .regex(
+            portfolioAllocationResponseThreeCategoriesItemCurrentPercentageRegExp,
+          ),
+        targetPercentage: zod
+          .string()
+          .regex(
+            portfolioAllocationResponseThreeCategoriesItemTargetPercentageRegExp,
+          ),
+        driftPercentage: zod
+          .string()
+          .regex(
+            portfolioAllocationResponseThreeCategoriesItemDriftPercentageRegExp,
+          ),
+        concentrated: zod.boolean(),
+      }),
+    ),
+    classifications: zod.array(
+      zod.object({
+        provider: zod.string(),
+        providerAccountId: zod.string(),
+        providerInstrumentId: zod.string(),
+        symbol: zod.string().optional(),
+        canonicalAssetClass: zod.union([
+          zod.union([
+            zod.enum(['stock']),
+            zod.enum(['fund']),
+            zod.enum(['bond']),
+            zod.enum(['option']),
+            zod.enum(['future']),
+            zod.enum(['forex']),
+            zod.enum(['crypto']),
+            zod.enum(['other']),
+          ]),
+          zod.null(),
+        ]),
+        effectiveAssetClass: zod.union([
+          zod.union([
+            zod.enum(['stock']),
+            zod.enum(['fund']),
+            zod.enum(['bond']),
+            zod.enum(['option']),
+            zod.enum(['future']),
+            zod.enum(['forex']),
+            zod.enum(['crypto']),
+            zod.enum(['cash']),
+            zod.enum(['other']),
+          ]),
+          zod.enum(['unclassified']),
+        ]),
+        source: zod.union([
+          zod.enum(['canonical']),
+          zod.enum(['user-override']),
+          zod.enum(['unclassified']),
+        ]),
+      }),
+    ),
+    warnings: zod.array(
+      zod.union([
+        zod.enum(['missing-classification']),
+        zod.enum(['stale-valuation']),
+        zod.enum(['mixed-observation-times']),
+        zod.enum(['concentration']),
+      ]),
+    ),
+  }),
+]);
+
+export type PortfolioAllocationResponse = zod.input<
+  typeof PortfolioAllocationResponse
+>;
+export type PortfolioAllocationResponseOutput = zod.output<
+  typeof PortfolioAllocationResponse
+>;
+
+export const SavedPortfolioAllocationPlan = zod.object({
+  status: zod.enum(['saved']),
+});
+
+export type SavedPortfolioAllocationPlan = zod.input<
+  typeof SavedPortfolioAllocationPlan
+>;
+export type SavedPortfolioAllocationPlanOutput = zod.output<
+  typeof SavedPortfolioAllocationPlan
+>;
+
 export const BrokerConnectionStatusResponse = zod.object({
   provider: zod.enum(['ibkr']),
   state: zod.union([
@@ -638,6 +944,18 @@ export type DisconnectIbkrFlexCredentialResponse = zod.input<
 export type DisconnectIbkrFlexCredentialResponseOutput = zod.output<
   typeof DisconnectIbkrFlexCredentialResponse
 >;
+/**
+ * @summary Get current allocation and drift from configured targets
+ */
+export const GetPortfolioAllocationResponse = PortfolioAllocationResponse;
+
+/**
+ * @summary Replace allocation targets and classification overrides
+ */
+export const SetPortfolioAllocationPlanBody = PortfolioAllocationPlan;
+
+export const SetPortfolioAllocationPlanResponse = SavedPortfolioAllocationPlan;
+
 /**
  * @summary Get current positions across owned broker accounts
  */

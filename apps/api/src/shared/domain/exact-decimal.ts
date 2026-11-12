@@ -36,6 +36,10 @@ export class ExactDecimal {
     return new ExactDecimal(this.#value.plus(other.#value));
   }
 
+  subtract(other: ExactDecimal): ExactDecimal {
+    return new ExactDecimal(this.#value.minus(other.#value));
+  }
+
   divide(other: ExactDecimal, decimalPlaces: number): ExactDecimal {
     if (!Number.isInteger(decimalPlaces) || decimalPlaces < 0) {
       throw new TypeError('Decimal places must be a non-negative integer');
@@ -58,6 +62,14 @@ export class ExactDecimal {
 
   isPositive(): boolean {
     return this.#value.isPositive() && !this.#value.isZero();
+  }
+
+  isNegative(): boolean {
+    return this.#value.isNegative() && !this.#value.isZero();
+  }
+
+  isGreaterThanOrEqualTo(other: ExactDecimal): boolean {
+    return this.#value.greaterThanOrEqualTo(other.#value);
   }
 
   toString(): string {

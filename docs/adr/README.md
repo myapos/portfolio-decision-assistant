@@ -15,7 +15,7 @@ ADRs should be added when a decision has meaningful architectural impact or intr
 The goal is not to document every implementation detail, but to preserve the reasoning behind decisions that may matter later.
 
 Accepted decisions currently run through
-[ADR-012](012-broker-credential-encryption-key-management.md).
+[ADR-015](015-target-allocation-and-classification-policy.md).
 
 ## ADR format
 
