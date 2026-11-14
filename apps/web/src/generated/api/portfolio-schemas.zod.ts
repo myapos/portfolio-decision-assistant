@@ -1051,6 +1051,129 @@ export type PortfolioContributionRecommendationOutput = zod.output<
   typeof PortfolioContributionRecommendation
 >;
 
+export const portfolioRebalancingGuidanceThreeCurrencyRegExp = new RegExp(
+  '^[A-Z]{3}$',
+);
+export const portfolioRebalancingGuidanceThreePortfolioValueRegExp = new RegExp(
+  '^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$',
+);
+export const portfolioRebalancingGuidanceThreeRecommendationsItemAmountRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioRebalancingGuidanceThreeRecommendationsItemCurrentValueRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioRebalancingGuidanceThreeRecommendationsItemTargetValueRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioRebalancingGuidanceThreeRecommendationsItemCurrentPercentageRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioRebalancingGuidanceThreeRecommendationsItemTargetPercentageRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+
+export const PortfolioRebalancingGuidance = zod.union([
+  zod.object({
+    status: zod.enum(['unconfigured']),
+  }),
+  zod.object({
+    status: zod.enum(['unavailable']),
+    reasons: zod
+      .array(
+        zod.union([
+          zod.union([
+            zod.enum(['positions-unavailable']),
+            zod.enum(['market-value-unavailable']),
+            zod.enum(['cash-balances-unavailable']),
+            zod.enum(['exchange-rate-unavailable']),
+            zod.enum(['exchange-rate-stale']),
+            zod.enum(['exchange-rate-source-unavailable']),
+            zod.enum(['non-positive-total']),
+          ]),
+          zod.enum(['unclassified-holdings']),
+        ]),
+      )
+      .min(1),
+  }),
+  zod.object({
+    status: zod.enum(['available']),
+    currency: zod
+      .string()
+      .regex(portfolioRebalancingGuidanceThreeCurrencyRegExp),
+    portfolioValue: zod
+      .string()
+      .regex(portfolioRebalancingGuidanceThreePortfolioValueRegExp),
+    valuationCalculatedAt: zod.iso.datetime({ offset: true }),
+    method: zod.enum(['full-target-rebalance']),
+    recommendations: zod
+      .array(
+        zod.object({
+          assetClass: zod.union([
+            zod.enum(['stock']),
+            zod.enum(['fund']),
+            zod.enum(['bond']),
+            zod.enum(['option']),
+            zod.enum(['future']),
+            zod.enum(['forex']),
+            zod.enum(['crypto']),
+            zod.enum(['cash']),
+            zod.enum(['other']),
+          ]),
+          action: zod.union([
+            zod.enum(['increase']),
+            zod.enum(['decrease']),
+            zod.enum(['hold']),
+          ]),
+          amount: zod
+            .string()
+            .regex(
+              portfolioRebalancingGuidanceThreeRecommendationsItemAmountRegExp,
+            ),
+          currentValue: zod
+            .string()
+            .regex(
+              portfolioRebalancingGuidanceThreeRecommendationsItemCurrentValueRegExp,
+            ),
+          targetValue: zod
+            .string()
+            .regex(
+              portfolioRebalancingGuidanceThreeRecommendationsItemTargetValueRegExp,
+            ),
+          currentPercentage: zod
+            .string()
+            .regex(
+              portfolioRebalancingGuidanceThreeRecommendationsItemCurrentPercentageRegExp,
+            ),
+          targetPercentage: zod
+            .string()
+            .regex(
+              portfolioRebalancingGuidanceThreeRecommendationsItemTargetPercentageRegExp,
+            ),
+        }),
+      )
+      .min(1),
+    warnings: zod.array(
+      zod.union([
+        zod.enum(['missing-classification']),
+        zod.enum(['stale-valuation']),
+        zod.enum(['mixed-observation-times']),
+        zod.enum(['concentration']),
+      ]),
+    ),
+    limitations: zod.array(
+      zod.union([
+        zod.enum(['asset-class-only']),
+        zod.enum(['instrument-and-account-selection-unavailable']),
+        zod.enum(['fees-taxes-lots-and-liquidity-unavailable']),
+        zod.enum(['no-order-execution']),
+      ]),
+    ),
+  }),
+]);
+
+export type PortfolioRebalancingGuidance = zod.input<
+  typeof PortfolioRebalancingGuidance
+>;
+export type PortfolioRebalancingGuidanceOutput = zod.output<
+  typeof PortfolioRebalancingGuidance
+>;
+
 export const BrokerConnectionStatusResponse = zod.object({
   provider: zod.enum(['ibkr']),
   state: zod.union([
@@ -1112,6 +1235,12 @@ export const RecommendPortfolioContributionBody = PortfolioContributionRequest;
 
 export const RecommendPortfolioContributionResponse =
   PortfolioContributionRecommendation;
+
+/**
+ * @summary Get read-only asset-class guidance for reaching allocation targets
+ */
+export const GetPortfolioRebalancingGuidanceResponse =
+  PortfolioRebalancingGuidance;
 
 /**
  * @summary Get current positions across owned broker accounts

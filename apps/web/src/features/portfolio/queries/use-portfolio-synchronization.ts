@@ -6,6 +6,7 @@ import {
   getGetOwnedPortfolioPositionsQueryKey,
   getGetPortfolioValuationQueryKey,
   getGetPortfolioAllocationQueryKey,
+  getGetPortfolioRebalancingGuidanceQueryKey,
   getGetPortfolioSynchronizationStatusQueryKey,
   getPortfolioSynchronizationStatus,
   requestPortfolioSynchronization,
@@ -86,6 +87,9 @@ export function usePortfolioSynchronization() {
         void queryClient.invalidateQueries({
           queryKey: getGetPortfolioAllocationQueryKey(),
         });
+        void queryClient.invalidateQueries({
+          queryKey: getGetPortfolioRebalancingGuidanceQueryKey(),
+        });
       }
     },
     onError: () => setRetryAt(undefined),
@@ -136,6 +140,9 @@ export function usePortfolioSynchronization() {
     });
     void queryClient.invalidateQueries({
       queryKey: getGetPortfolioAllocationQueryKey(),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: getGetPortfolioRebalancingGuidanceQueryKey(),
     });
   }, [queryClient, statusQuery.data]);
 

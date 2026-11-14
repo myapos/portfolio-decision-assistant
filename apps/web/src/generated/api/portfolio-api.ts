@@ -41,6 +41,7 @@ import type {
   PortfolioContributionRecommendation,
   PortfolioContributionRequest,
   PortfolioPositionsResponse,
+  PortfolioRebalancingGuidance,
   PortfolioReportingCurrency,
   PortfolioSynchronizationRequest,
   PortfolioSynchronizationRequestResponse,
@@ -583,6 +584,205 @@ export const useRecommendPortfolioContribution = <
     queryClient,
   );
 };
+
+export type getPortfolioRebalancingGuidanceResponse200 = {
+  data: PortfolioRebalancingGuidance;
+  status: 200;
+};
+
+export type getPortfolioRebalancingGuidanceResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type getPortfolioRebalancingGuidanceResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type getPortfolioRebalancingGuidanceResponseSuccess =
+  getPortfolioRebalancingGuidanceResponse200 & {
+    headers: Headers;
+  };
+export type getPortfolioRebalancingGuidanceResponseError = (
+  | getPortfolioRebalancingGuidanceResponse401
+  | getPortfolioRebalancingGuidanceResponse503
+) & {
+  headers: Headers;
+};
+
+export type getPortfolioRebalancingGuidanceResponse =
+  | getPortfolioRebalancingGuidanceResponseSuccess
+  | getPortfolioRebalancingGuidanceResponseError;
+
+export const getGetPortfolioRebalancingGuidanceUrl = () => {
+  return `/api/portfolio/rebalancing-guidance`;
+};
+
+/**
+ * @summary Get read-only asset-class guidance for reaching allocation targets
+ */
+export const getPortfolioRebalancingGuidance = async (
+  options?: RequestInit,
+): Promise<getPortfolioRebalancingGuidanceResponse> => {
+  const res = await fetch(getGetPortfolioRebalancingGuidanceUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getPortfolioRebalancingGuidanceResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getPortfolioRebalancingGuidanceResponse;
+};
+
+export const getGetPortfolioRebalancingGuidanceQueryKey = () => {
+  return [`/api/portfolio/rebalancing-guidance`] as const;
+};
+
+export const getGetPortfolioRebalancingGuidanceQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+      TError,
+      TData
+    >
+  >;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPortfolioRebalancingGuidanceQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>
+  > = ({ signal }) =>
+    getPortfolioRebalancingGuidance({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPortfolioRebalancingGuidanceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>
+>;
+export type GetPortfolioRebalancingGuidanceQueryError =
+  AuthenticationError | AuthenticationServiceUnavailable;
+
+export function useGetPortfolioRebalancingGuidance<
+  TData = Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioRebalancingGuidance<
+  TData = Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioRebalancingGuidance<
+  TData = Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Get read-only asset-class guidance for reaching allocation targets
+ */
+
+export function useGetPortfolioRebalancingGuidance<
+  TData = Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioRebalancingGuidance>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetPortfolioRebalancingGuidanceQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export type getOwnedPortfolioPositionsResponse200 = {
   data: OwnedPortfolioPositionsResponse;

@@ -174,6 +174,59 @@ describe('portfolio allocation routes', () => {
     expect(response.statusCode).toBe(200);
     expect(execute).toHaveBeenCalledWith('test-user', ExactDecimal.from('0.1'));
   });
+
+  it('serializes read-only rebalancing guidance as decimal strings', async () => {
+    const execute = vi.fn(() =>
+      Promise.resolve({
+        status: 'available' as const,
+        currency: 'EUR',
+        portfolioValue: ExactDecimal.from('1000'),
+        valuationCalculatedAt: '2026-11-14T12:00:00.000Z',
+        method: 'full-target-rebalance' as const,
+        recommendations: [
+          {
+            assetClass: 'stock' as const,
+            action: 'increase' as const,
+            amount: ExactDecimal.from('300'),
+            currentValue: ExactDecimal.from('500'),
+            targetValue: ExactDecimal.from('800'),
+            currentPercentage: ExactDecimal.from('50'),
+            targetPercentage: ExactDecimal.from('80'),
+          },
+        ],
+        warnings: [],
+        limitations: [
+          'asset-class-only' as const,
+          'instrument-and-account-selection-unavailable' as const,
+          'fees-taxes-lots-and-liquidity-unavailable' as const,
+          'no-order-execution' as const,
+        ],
+      }),
+    );
+    app = buildAllocationApp({
+      getPortfolioRebalancingGuidance: { execute } as never,
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/portfolio/rebalancing-guidance',
+      headers: { authorization: 'Bearer test-token' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(execute).toHaveBeenCalledWith('test-user');
+    expect(response.json()).toMatchObject({
+      status: 'available',
+      portfolioValue: '1000',
+      recommendations: [
+        {
+          action: 'increase',
+          amount: '300',
+          targetValue: '800',
+        },
+      ],
+    });
+  });
 });
 
 function buildAllocationApp(
@@ -182,6 +235,7 @@ function buildAllocationApp(
     | 'getPortfolioAllocation'
     | 'setPortfolioAllocationPlan'
     | 'recommendPortfolioContribution'
+    | 'getPortfolioRebalancingGuidance'
   >,
 ) {
   const accountAccess = new InMemoryPortfolioAccountAccess();

@@ -52,6 +52,14 @@ export class ExactDecimal {
     );
   }
 
+  shiftDecimalPlaces(decimalPlaces: number): ExactDecimal {
+    if (!Number.isInteger(decimalPlaces)) {
+      throw new TypeError('Decimal places must be an integer');
+    }
+    const decimalShift = new ExactDecimalValue(10).pow(decimalPlaces);
+    return new ExactDecimal(this.#value.times(decimalShift));
+  }
+
   equals(other: ExactDecimal): boolean {
     return this.#value.equals(other.#value);
   }

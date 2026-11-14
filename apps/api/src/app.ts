@@ -27,6 +27,7 @@ import {
   InvalidPortfolioAllocationPlanError,
   InvalidPortfolioContributionError,
   type RecommendPortfolioContribution,
+  type GetPortfolioRebalancingGuidance,
 } from '#modules/portfolio/public';
 import {
   portfolioRoutes,
@@ -44,6 +45,7 @@ export interface BuildAppOptions {
   readonly getPortfolioAllocation?: GetPortfolioAllocation;
   readonly setPortfolioAllocationPlan?: SetPortfolioAllocationPlan;
   readonly recommendPortfolioContribution?: RecommendPortfolioContribution;
+  readonly getPortfolioRebalancingGuidance?: GetPortfolioRebalancingGuidance;
   readonly portfolioSynchronization?: PortfolioRoutesOptions['portfolioSynchronization'];
   readonly portfolioAccountAccess: PortfolioAccountAccess;
   readonly registerIbkrFlexCredentials?: Pick<
@@ -129,6 +131,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       : {
           recommendPortfolioContribution:
             options.recommendPortfolioContribution,
+        }),
+    ...(options.getPortfolioRebalancingGuidance === undefined
+      ? {}
+      : {
+          getPortfolioRebalancingGuidance:
+            options.getPortfolioRebalancingGuidance,
         }),
     ...(options.portfolioSynchronization === undefined
       ? {}

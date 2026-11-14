@@ -6,7 +6,9 @@ Accepted
 
 Extended by
 [ADR-016](016-hypothetical-contribution-recommendation-policy.md) for
-hypothetical new-money guidance.
+hypothetical new-money guidance and
+[ADR-017](017-read-only-rebalancing-guidance-policy.md) for reallocating
+existing portfolio value.
 
 ## Context
 

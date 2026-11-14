@@ -156,7 +156,7 @@ Portfolio analysis and decision logic should remain separate from external integ
 
 ## Current state
 
-Architecture decisions are accepted through ADR-016. The workspace foundation,
+Architecture decisions are accepted through ADR-017. The workspace foundation,
 canonical broker observations and deterministic mock adapter, and idempotent
 portfolio position synchronization with Prisma/PostgreSQL persistence are
 implemented. The positions read API, generated OpenAPI contract, generated
@@ -219,3 +219,9 @@ amount in the reporting currency is distributed proportionally across positive
 post-contribution asset-class shortfalls using exact decimals and explicit
 rounding. The result discloses its valuation time, inherited warnings, and the
 absence of instrument, account, fee, tax, and execution behavior.
+
+ADR-017 adds ephemeral, read-only rebalancing guidance. It compares current
+asset-class values with target values at the current portfolio total, exposes
+increase, decrease, or hold differences, and remains unavailable when
+unclassified holdings prevent a complete calculation. It does not select
+instruments or accounts and never prepares or places orders.

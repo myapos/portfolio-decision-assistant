@@ -56,6 +56,7 @@ export * from './portfolioContributionRequest';
 export * from './portfolioPosition';
 export * from './portfolioPositionSecurityType';
 export * from './portfolioPositionsResponse';
+export * from './portfolioRebalancingGuidance';
 export * from './portfolioReportingCurrency';
 export * from './portfolioSynchronizationRequest';
 export * from './portfolioSynchronizationRequestMode';

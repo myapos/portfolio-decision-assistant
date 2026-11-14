@@ -1,13 +1,23 @@
-import type { PortfolioAllocationResponse } from '@/generated/api/models';
+import type {
+  PortfolioAllocationResponse,
+  PortfolioRebalancingGuidance,
+} from '@/generated/api/models';
 
 type AllocationUnavailableReason = Extract<
   PortfolioAllocationResponse,
   { readonly status: 'unavailable' }
 >['reasons'][number];
 
+type RebalancingUnavailableReason = Extract<
+  PortfolioRebalancingGuidance,
+  { readonly status: 'unavailable' }
+>['reasons'][number];
+
 export function allocationUnavailableReasonMessage(
-  reason: AllocationUnavailableReason,
+  reason: AllocationUnavailableReason | RebalancingUnavailableReason,
 ): string {
+  if (reason === 'unclassified-holdings')
+    return 'Classify every holding before calculating a complete rebalance.';
   if (reason === 'positions-unavailable')
     return 'Position data has not synchronized successfully.';
   if (reason === 'market-value-unavailable')

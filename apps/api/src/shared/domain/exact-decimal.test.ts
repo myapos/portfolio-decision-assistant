@@ -30,6 +30,20 @@ describe('ExactDecimal', () => {
     ).toBe('0.12');
   });
 
+  it('shifts decimal places without introducing rounding', () => {
+    expect(
+      ExactDecimal.from('56.1728394506172839')
+        .shiftDecimalPlaces(-2)
+        .toString(),
+    ).toBe('0.561728394506172839');
+    expect(ExactDecimal.from('1.25').shiftDecimalPlaces(2).toString()).toBe(
+      '125',
+    );
+    expect(() => ExactDecimal.from('1').shiftDecimalPlaces(0.5)).toThrow(
+      TypeError,
+    );
+  });
+
   it('preserves database-scale precision through multiplication', () => {
     expect(
       ExactDecimal.from('12345678901234567890.12345678901234567890123456789')

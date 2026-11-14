@@ -8,6 +8,7 @@ import {
 import {
   getGetPortfolioValuationQueryKey,
   getGetPortfolioAllocationQueryKey,
+  getGetPortfolioRebalancingGuidanceQueryKey,
   setPortfolioReportingCurrency,
 } from '@/generated/api/portfolio-api';
 
@@ -44,6 +45,9 @@ export function useSetPortfolioReportingCurrency() {
       });
       await queryClient.invalidateQueries({
         queryKey: getGetPortfolioAllocationQueryKey(),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: getGetPortfolioRebalancingGuidanceQueryKey(),
       });
     },
   });

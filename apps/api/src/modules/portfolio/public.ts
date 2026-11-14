@@ -20,6 +20,7 @@ export {
   InvalidPortfolioContributionError,
   RecommendPortfolioContribution,
 } from '#modules/portfolio/application/recommend-portfolio-contribution';
+export { GetPortfolioRebalancingGuidance } from '#modules/portfolio/application/get-portfolio-rebalancing-guidance';
 export type {
   FailedPositionsRefresh,
   PortfolioPositionsState,
