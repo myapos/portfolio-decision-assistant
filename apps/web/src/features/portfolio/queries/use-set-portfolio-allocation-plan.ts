@@ -7,6 +7,7 @@ import {
 } from '@/features/portfolio/queries/portfolio-request-error';
 import {
   getGetPortfolioAllocationQueryKey,
+  getGetPortfolioRebalancingGuidanceQueryKey,
   setPortfolioAllocationPlan,
 } from '@/generated/api/portfolio-api';
 import type { PortfolioAllocationPlan } from '@/generated/api/models';
@@ -37,6 +38,9 @@ export function useSetPortfolioAllocationPlan() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: getGetPortfolioAllocationQueryKey(),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: getGetPortfolioRebalancingGuidanceQueryKey(),
       });
     },
   });

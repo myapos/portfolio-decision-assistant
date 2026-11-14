@@ -1414,6 +1414,172 @@
           }
         ]
       },
+      "PortfolioRebalancingGuidance": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": ["status"],
+            "properties": {
+              "status": { "type": "string", "enum": ["unconfigured"] }
+            }
+          },
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": ["status", "reasons"],
+            "properties": {
+              "status": { "type": "string", "enum": ["unavailable"] },
+              "reasons": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        { "type": "string", "enum": ["positions-unavailable"] },
+                        {
+                          "type": "string",
+                          "enum": ["market-value-unavailable"]
+                        },
+                        {
+                          "type": "string",
+                          "enum": ["cash-balances-unavailable"]
+                        },
+                        {
+                          "type": "string",
+                          "enum": ["exchange-rate-unavailable"]
+                        },
+                        { "type": "string", "enum": ["exchange-rate-stale"] },
+                        {
+                          "type": "string",
+                          "enum": ["exchange-rate-source-unavailable"]
+                        },
+                        { "type": "string", "enum": ["non-positive-total"] }
+                      ]
+                    },
+                    { "type": "string", "enum": ["unclassified-holdings"] }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "status",
+              "currency",
+              "portfolioValue",
+              "valuationCalculatedAt",
+              "method",
+              "recommendations",
+              "warnings",
+              "limitations"
+            ],
+            "properties": {
+              "status": { "type": "string", "enum": ["available"] },
+              "currency": { "pattern": "^[A-Z]{3}$", "type": "string" },
+              "portfolioValue": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                "type": "string"
+              },
+              "valuationCalculatedAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "method": { "type": "string", "enum": ["full-target-rebalance"] },
+              "recommendations": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "assetClass",
+                    "action",
+                    "amount",
+                    "currentValue",
+                    "targetValue",
+                    "currentPercentage",
+                    "targetPercentage"
+                  ],
+                  "properties": {
+                    "assetClass": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["stock"] },
+                        { "type": "string", "enum": ["fund"] },
+                        { "type": "string", "enum": ["bond"] },
+                        { "type": "string", "enum": ["option"] },
+                        { "type": "string", "enum": ["future"] },
+                        { "type": "string", "enum": ["forex"] },
+                        { "type": "string", "enum": ["crypto"] },
+                        { "type": "string", "enum": ["cash"] },
+                        { "type": "string", "enum": ["other"] }
+                      ]
+                    },
+                    "action": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["increase"] },
+                        { "type": "string", "enum": ["decrease"] },
+                        { "type": "string", "enum": ["hold"] }
+                      ]
+                    },
+                    "amount": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                      "type": "string"
+                    },
+                    "currentValue": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                      "type": "string"
+                    },
+                    "targetValue": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                      "type": "string"
+                    },
+                    "currentPercentage": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                      "type": "string"
+                    },
+                    "targetPercentage": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["missing-classification"] },
+                    { "type": "string", "enum": ["stale-valuation"] },
+                    { "type": "string", "enum": ["mixed-observation-times"] },
+                    { "type": "string", "enum": ["concentration"] }
+                  ]
+                }
+              },
+              "limitations": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["asset-class-only"] },
+                    {
+                      "type": "string",
+                      "enum": ["instrument-and-account-selection-unavailable"]
+                    },
+                    {
+                      "type": "string",
+                      "enum": ["fees-taxes-lots-and-liquidity-unavailable"]
+                    },
+                    { "type": "string", "enum": ["no-order-execution"] }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
       "BrokerConnectionStatusResponse": {
         "additionalProperties": false,
         "type": "object",
@@ -1577,6 +1743,44 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiValidationError" }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthenticationError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationServiceUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portfolio/rebalancing-guidance": {
+      "get": {
+        "operationId": "getPortfolioRebalancingGuidance",
+        "summary": "Get read-only asset-class guidance for reaching allocation targets",
+        "tags": ["Portfolio"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioRebalancingGuidance"
+                }
               }
             }
           },

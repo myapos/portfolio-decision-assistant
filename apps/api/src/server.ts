@@ -28,6 +28,7 @@ import {
   GetPortfolioAllocation,
   SetPortfolioAllocationPlan,
   RecommendPortfolioContribution,
+  GetPortfolioRebalancingGuidance,
 } from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
@@ -174,6 +175,9 @@ const app = buildApp({
     getOwnedPortfolioPositions,
   ),
   recommendPortfolioContribution: new RecommendPortfolioContribution(
+    getPortfolioAllocation,
+  ),
+  getPortfolioRebalancingGuidance: new GetPortfolioRebalancingGuidance(
     getPortfolioAllocation,
   ),
   getBrokerConnectionStatus: new GetBrokerConnectionStatus(

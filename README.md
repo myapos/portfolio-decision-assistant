@@ -65,7 +65,7 @@ The project is also a Staff-level engineering learning environment. Architectura
 |   14 | Account balances and cash           | Complete | Broker cash, independent freshness, conversion, and combined valuation verified    |
 |   15 | Target allocation and drift         | Complete | Exact targets, classification, drift, warnings, and local acceptance verified      |
 |   16 | Contribution recommendations        | Complete | Hypothetical contributions, asset-class guidance, drift, and limitations verified  |
-|   17 | Read-only rebalancing guidance      | Planned  | Produce explainable suggestions without executing trades                           |
+|   17 | Read-only rebalancing guidance      | Complete | Balanced asset-class increases and decreases verified with read-only limitations   |
 |   18 | Transactions and performance        | Planned  | Add cash flows, coherent snapshots, and documented return calculations             |
 |   19 | Alerts and explainable insights     | Planned  | Add deterministic rules with visible evidence and limitations                      |
 

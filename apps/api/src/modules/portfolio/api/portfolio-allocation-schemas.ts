@@ -156,7 +156,7 @@ export const savedPortfolioAllocationPlanSchema = Type.Object(
   { $id: 'SavedPortfolioAllocationPlan', additionalProperties: false },
 );
 
-const contributionUnavailableReasonSchema = Type.Union([
+const allocationGuidanceUnavailableReasonSchema = Type.Union([
   Type.Literal('positions-unavailable'),
   Type.Literal('market-value-unavailable'),
   Type.Literal('cash-balances-unavailable'),
@@ -164,6 +164,11 @@ const contributionUnavailableReasonSchema = Type.Union([
   Type.Literal('exchange-rate-stale'),
   Type.Literal('exchange-rate-source-unavailable'),
   Type.Literal('non-positive-total'),
+]);
+
+const rebalancingUnavailableReasonSchema = Type.Union([
+  allocationGuidanceUnavailableReasonSchema,
+  Type.Literal('unclassified-holdings'),
 ]);
 
 export const portfolioContributionRequestSchema = Type.Object(
@@ -180,7 +185,7 @@ export const portfolioContributionRecommendationSchema = Type.Union(
     Type.Object(
       {
         status: Type.Literal('unavailable'),
-        reasons: Type.Array(contributionUnavailableReasonSchema, {
+        reasons: Type.Array(allocationGuidanceUnavailableReasonSchema, {
           minItems: 1,
         }),
       },
@@ -232,10 +237,75 @@ export const portfolioContributionRecommendationSchema = Type.Union(
   { $id: 'PortfolioContributionRecommendation' },
 );
 
+export const portfolioRebalancingGuidanceSchema = Type.Union(
+  [
+    Type.Object(
+      { status: Type.Literal('unconfigured') },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      {
+        status: Type.Literal('unavailable'),
+        reasons: Type.Array(rebalancingUnavailableReasonSchema, {
+          minItems: 1,
+        }),
+      },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      {
+        status: Type.Literal('available'),
+        currency: Type.String({ pattern: '^[A-Z]{3}$' }),
+        portfolioValue: plainDecimal,
+        valuationCalculatedAt: Type.String({ format: 'date-time' }),
+        method: Type.Literal('full-target-rebalance'),
+        recommendations: Type.Array(
+          Type.Object(
+            {
+              assetClass: targetAssetClassSchema,
+              action: Type.Union([
+                Type.Literal('increase'),
+                Type.Literal('decrease'),
+                Type.Literal('hold'),
+              ]),
+              amount: plainDecimal,
+              currentValue: plainDecimal,
+              targetValue: plainDecimal,
+              currentPercentage: plainDecimal,
+              targetPercentage: plainDecimal,
+            },
+            { additionalProperties: false },
+          ),
+          { minItems: 1 },
+        ),
+        warnings: Type.Array(
+          Type.Union([
+            Type.Literal('missing-classification'),
+            Type.Literal('stale-valuation'),
+            Type.Literal('mixed-observation-times'),
+            Type.Literal('concentration'),
+          ]),
+        ),
+        limitations: Type.Array(
+          Type.Union([
+            Type.Literal('asset-class-only'),
+            Type.Literal('instrument-and-account-selection-unavailable'),
+            Type.Literal('fees-taxes-lots-and-liquidity-unavailable'),
+            Type.Literal('no-order-execution'),
+          ]),
+        ),
+      },
+      { additionalProperties: false },
+    ),
+  ],
+  { $id: 'PortfolioRebalancingGuidance' },
+);
+
 export const portfolioAllocationApiSchemas = [
   portfolioAllocationPlanSchema,
   portfolioAllocationResponseSchema,
   savedPortfolioAllocationPlanSchema,
   portfolioContributionRequestSchema,
   portfolioContributionRecommendationSchema,
+  portfolioRebalancingGuidanceSchema,
 ];

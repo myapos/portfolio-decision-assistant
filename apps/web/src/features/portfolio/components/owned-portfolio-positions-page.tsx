@@ -13,6 +13,7 @@ import { PortfolioSynchronizationNotice } from '@/features/portfolio/components/
 import { PortfolioValuationSummary } from '@/features/portfolio/components/portfolio-valuation-summary';
 import { PortfolioAllocationPanel } from '@/features/portfolio/components/portfolio-allocation';
 import { PortfolioContributionRecommendation } from '@/features/portfolio/components/portfolio-contribution-recommendation';
+import { PortfolioRebalancingGuidance } from '@/features/portfolio/components/portfolio-rebalancing-guidance';
 import { portfolioRefreshButtonLabel } from '@/features/portfolio/content/portfolio-synchronization-content';
 import { useOwnedPortfolioPositions } from '@/features/portfolio/queries/use-owned-portfolio-positions';
 import { usePortfolioSynchronization } from '@/features/portfolio/queries/use-portfolio-synchronization';
@@ -216,12 +217,15 @@ export function OwnedPortfolioPositionsPage() {
         condition={canRecommendPortfolioContribution && availableAllocation}
       >
         {(recommendationAllocation) => (
-          <PortfolioContributionRecommendation
-            allocationRevision={contributionRecommendationRevision(
-              recommendationAllocation,
-            )}
-            currency={recommendationAllocation.currency}
-          />
+          <>
+            <PortfolioContributionRecommendation
+              allocationRevision={contributionRecommendationRevision(
+                recommendationAllocation,
+              )}
+              currency={recommendationAllocation.currency}
+            />
+            <PortfolioRebalancingGuidance />
+          </>
         )}
       </RenderWhen>
       <RenderWhen condition={query.isSuccess && query.data.accounts}>

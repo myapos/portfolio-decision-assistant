@@ -9,6 +9,7 @@ import type { SetPortfolioReportingCurrency } from '#modules/portfolio/applicati
 import type { GetPortfolioAllocation } from '#modules/portfolio/application/get-portfolio-allocation';
 import type { SetPortfolioAllocationPlan } from '#modules/portfolio/application/set-portfolio-allocation-plan';
 import type { RecommendPortfolioContribution } from '#modules/portfolio/application/recommend-portfolio-contribution';
+import type { GetPortfolioRebalancingGuidance } from '#modules/portfolio/application/get-portfolio-rebalancing-guidance';
 import type {
   AllocationAssetClass,
   InstrumentAllocationAssetClass,
@@ -38,6 +39,7 @@ import {
   portfolioAllocationResponseSchema,
   portfolioContributionRecommendationSchema,
   portfolioContributionRequestSchema,
+  portfolioRebalancingGuidanceSchema,
   savedPortfolioAllocationPlanSchema,
 } from '#modules/portfolio/api/portfolio-allocation-schemas';
 import { ExactDecimal } from '#shared/domain/exact-decimal';
@@ -51,6 +53,7 @@ export interface PortfolioRoutesOptions {
   readonly getPortfolioAllocation?: GetPortfolioAllocation;
   readonly setPortfolioAllocationPlan?: SetPortfolioAllocationPlan;
   readonly recommendPortfolioContribution?: RecommendPortfolioContribution;
+  readonly getPortfolioRebalancingGuidance?: GetPortfolioRebalancingGuidance;
   readonly portfolioSynchronization?: {
     request(
       userId: string,
@@ -162,6 +165,34 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
             user.id,
             ExactDecimal.from(request.body.contributionAmount),
           ),
+        );
+      },
+    );
+  }
+
+  if (options.getPortfolioRebalancingGuidance !== undefined) {
+    app.get(
+      '/api/portfolio/rebalancing-guidance',
+      {
+        schema: {
+          operationId: 'getPortfolioRebalancingGuidance',
+          tags: ['Portfolio'],
+          summary:
+            'Get read-only asset-class guidance for reaching allocation targets',
+          response: {
+            200: Type.Ref(portfolioRebalancingGuidanceSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        return toResponseRebalancingGuidance(
+          await options.getPortfolioRebalancingGuidance!.execute(user.id),
         );
       },
     );
@@ -499,5 +530,29 @@ function toResponseContributionRecommendation(
     })),
     warnings: [...recommendation.warnings],
     limitations: [...recommendation.limitations],
+  };
+}
+
+function toResponseRebalancingGuidance(
+  guidance: Awaited<ReturnType<GetPortfolioRebalancingGuidance['execute']>>,
+) {
+  if (guidance.status !== 'available') {
+    return guidance.status === 'unavailable'
+      ? { ...guidance, reasons: [...guidance.reasons] }
+      : guidance;
+  }
+  return {
+    ...guidance,
+    portfolioValue: guidance.portfolioValue.toString(),
+    recommendations: guidance.recommendations.map((item) => ({
+      ...item,
+      amount: item.amount.toString(),
+      currentValue: item.currentValue.toString(),
+      targetValue: item.targetValue.toString(),
+      currentPercentage: item.currentPercentage.toString(),
+      targetPercentage: item.targetPercentage.toString(),
+    })),
+    warnings: [...guidance.warnings],
+    limitations: [...guidance.limitations],
   };
 }

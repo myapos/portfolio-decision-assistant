@@ -14,6 +14,7 @@ import {
   GetPortfolioAllocation,
   SetPortfolioAllocationPlan,
   RecommendPortfolioContribution,
+  GetPortfolioRebalancingGuidance,
 } from '#modules/portfolio/public';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
 import { InMemoryPortfolioAccountAccess } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-account-access';
@@ -81,6 +82,9 @@ const app = buildApp({
     ownedPositions,
   ),
   recommendPortfolioContribution: new RecommendPortfolioContribution(
+    getPortfolioAllocation,
+  ),
+  getPortfolioRebalancingGuidance: new GetPortfolioRebalancingGuidance(
     getPortfolioAllocation,
   ),
   portfolioSynchronization: {

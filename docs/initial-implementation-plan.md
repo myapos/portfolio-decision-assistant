@@ -639,6 +639,15 @@ broker order or money movement.
 
 ### 17. Read-only rebalancing guidance
 
+Status: **complete**. ADR-017 defines deterministic asset-class increases,
+decreases, and holds at the current total portfolio value. Guidance is
+unavailable for incomplete valuation or unclassified holdings and explicitly
+excludes instruments, accounts, fees, taxes, lots, liquidity, and execution.
+Local acceptance on November 14, 2026 verified that the proposed increases
+exactly balanced the decreases and reallocations, current and target values were
+clearly disclosed, concentration remained visible, and no executable broker
+operation was offered.
+
 - Produce hypothetical buy/sell guidance against target allocations without
   placing or preparing executable broker orders.
 - Model fees, taxes, lot constraints, and liquidity only when reliable inputs
