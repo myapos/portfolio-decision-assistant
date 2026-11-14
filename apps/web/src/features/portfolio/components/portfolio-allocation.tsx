@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 
+import { allocationUnavailableReasonMessage } from '@/features/portfolio/content/portfolio-allocation-content';
 import type { PortfolioAllocation } from '@/features/portfolio/types/portfolio-types';
 import {
   formatPortfolioMoney,
@@ -171,7 +172,7 @@ export function PortfolioAllocationPanel({
           Allocation is unavailable:
           <ul className="mt-2 list-disc pl-5">
             {allocation.reasons.map((reason) => (
-              <li key={reason}>{unavailableReasonMessage(reason)}</li>
+              <li key={reason}>{allocationUnavailableReasonMessage(reason)}</li>
             ))}
           </ul>
           <p className="mt-2">Your saved targets are retained.</p>
@@ -389,22 +390,6 @@ function warningMessage(warning: string): string {
   if (warning === 'mixed-observation-times')
     return 'The valuation combines inputs observed more than a day apart.';
   return 'At least one asset class is 50% or more of the portfolio.';
-}
-
-function unavailableReasonMessage(reason: string): string {
-  if (reason === 'positions-unavailable')
-    return 'Position data has not synchronized successfully.';
-  if (reason === 'market-value-unavailable')
-    return 'At least one position market value is unavailable.';
-  if (reason === 'cash-balances-unavailable')
-    return 'Cash balances have not synchronized successfully.';
-  if (reason === 'exchange-rate-unavailable')
-    return 'A required exchange rate is unavailable.';
-  if (reason === 'exchange-rate-stale')
-    return 'A required exchange rate is too old.';
-  if (reason === 'exchange-rate-source-unavailable')
-    return 'The exchange-rate source is unavailable.';
-  return 'The combined portfolio value is not positive.';
 }
 
 function classificationKey(classification: {

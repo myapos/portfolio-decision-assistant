@@ -8,6 +8,7 @@ import type { GetOwnedPortfolioPositions } from '#modules/portfolio/application/
 import type { SetPortfolioReportingCurrency } from '#modules/portfolio/application/set-portfolio-reporting-currency';
 import type { GetPortfolioAllocation } from '#modules/portfolio/application/get-portfolio-allocation';
 import type { SetPortfolioAllocationPlan } from '#modules/portfolio/application/set-portfolio-allocation-plan';
+import type { RecommendPortfolioContribution } from '#modules/portfolio/application/recommend-portfolio-contribution';
 import type {
   AllocationAssetClass,
   InstrumentAllocationAssetClass,
@@ -35,6 +36,8 @@ import {
   portfolioAllocationApiSchemas,
   portfolioAllocationPlanSchema,
   portfolioAllocationResponseSchema,
+  portfolioContributionRecommendationSchema,
+  portfolioContributionRequestSchema,
   savedPortfolioAllocationPlanSchema,
 } from '#modules/portfolio/api/portfolio-allocation-schemas';
 import { ExactDecimal } from '#shared/domain/exact-decimal';
@@ -47,6 +50,7 @@ export interface PortfolioRoutesOptions {
   readonly setPortfolioReportingCurrency?: SetPortfolioReportingCurrency;
   readonly getPortfolioAllocation?: GetPortfolioAllocation;
   readonly setPortfolioAllocationPlan?: SetPortfolioAllocationPlan;
+  readonly recommendPortfolioContribution?: RecommendPortfolioContribution;
   readonly portfolioSynchronization?: {
     request(
       userId: string,
@@ -126,6 +130,39 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
           })),
         });
         return { status: 'saved' as const };
+      },
+    );
+  }
+
+  if (options.recommendPortfolioContribution !== undefined) {
+    app.post(
+      '/api/portfolio/contribution-recommendation',
+      {
+        schema: {
+          operationId: 'recommendPortfolioContribution',
+          tags: ['Portfolio'],
+          summary:
+            'Recommend how a hypothetical contribution could reduce allocation drift',
+          body: Type.Ref(portfolioContributionRequestSchema),
+          response: {
+            200: Type.Ref(portfolioContributionRecommendationSchema),
+            400: Type.Ref(validationErrorResponseSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        return toResponseContributionRecommendation(
+          await options.recommendPortfolioContribution!.execute(
+            user.id,
+            ExactDecimal.from(request.body.contributionAmount),
+          ),
+        );
       },
     );
   }
@@ -434,5 +471,33 @@ function toResponseAllocation(
       targetPercentage: category.targetPercentage.toString(),
       driftPercentage: category.driftPercentage.toString(),
     })),
+  };
+}
+
+function toResponseContributionRecommendation(
+  recommendation: Awaited<
+    ReturnType<RecommendPortfolioContribution['execute']>
+  >,
+) {
+  if (recommendation.status !== 'available') {
+    return recommendation.status === 'unavailable'
+      ? { ...recommendation, reasons: [...recommendation.reasons] }
+      : recommendation;
+  }
+  return {
+    ...recommendation,
+    contributionAmount: recommendation.contributionAmount.toString(),
+    portfolioValueBefore: recommendation.portfolioValueBefore.toString(),
+    portfolioValueAfter: recommendation.portfolioValueAfter.toString(),
+    recommendations: recommendation.recommendations.map((item) => ({
+      ...item,
+      currentPercentage: item.currentPercentage.toString(),
+      targetPercentage: item.targetPercentage.toString(),
+      recommendedContribution: item.recommendedContribution.toString(),
+      estimatedPercentage: item.estimatedPercentage.toString(),
+      estimatedDriftPercentage: item.estimatedDriftPercentage.toString(),
+    })),
+    warnings: [...recommendation.warnings],
+    limitations: [...recommendation.limitations],
   };
 }

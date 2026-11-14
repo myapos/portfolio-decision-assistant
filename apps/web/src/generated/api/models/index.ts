@@ -51,6 +51,8 @@ export * from './portfolioAllocationPlanOverridesItemAssetClass';
 export * from './portfolioAllocationPlanTargetsItem';
 export * from './portfolioAllocationPlanTargetsItemAssetClass';
 export * from './portfolioAllocationResponse';
+export * from './portfolioContributionRecommendation';
+export * from './portfolioContributionRequest';
 export * from './portfolioPosition';
 export * from './portfolioPositionSecurityType';
 export * from './portfolioPositionsResponse';

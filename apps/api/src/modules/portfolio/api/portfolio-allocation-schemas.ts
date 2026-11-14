@@ -1,11 +1,19 @@
 import { Type } from '@sinclair/typebox';
 
+import { portfolioContributionAmountPattern } from '#modules/portfolio/domain/portfolio-contribution';
+
 const plainDecimal = Type.String({
   pattern: '^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$',
 });
 const targetPercentage = Type.String({
   pattern: '^(?:100(?:\\.0{1,4})?|(?:\\d|[1-9]\\d)(?:\\.\\d{1,4})?)$',
   description: 'Positive percentage no greater than 100, with up to 4 decimals',
+});
+const contributionAmount = Type.String({
+  pattern: portfolioContributionAmountPattern,
+  maxLength: 32,
+  description:
+    'Positive contribution in the reporting currency with at most 2 decimals',
 });
 
 const targetAssetClassSchema = Type.Union([
@@ -113,6 +121,7 @@ export const portfolioAllocationResponseSchema = Type.Union(
         status: Type.Literal('available'),
         currency: Type.String({ pattern: '^[A-Z]{3}$' }),
         totalValue: plainDecimal,
+        valuationCalculatedAt: Type.String({ format: 'date-time' }),
         categories: Type.Array(
           Type.Object(
             {
@@ -147,8 +156,86 @@ export const savedPortfolioAllocationPlanSchema = Type.Object(
   { $id: 'SavedPortfolioAllocationPlan', additionalProperties: false },
 );
 
+const contributionUnavailableReasonSchema = Type.Union([
+  Type.Literal('positions-unavailable'),
+  Type.Literal('market-value-unavailable'),
+  Type.Literal('cash-balances-unavailable'),
+  Type.Literal('exchange-rate-unavailable'),
+  Type.Literal('exchange-rate-stale'),
+  Type.Literal('exchange-rate-source-unavailable'),
+  Type.Literal('non-positive-total'),
+]);
+
+export const portfolioContributionRequestSchema = Type.Object(
+  { contributionAmount },
+  { $id: 'PortfolioContributionRequest', additionalProperties: false },
+);
+
+export const portfolioContributionRecommendationSchema = Type.Union(
+  [
+    Type.Object(
+      { status: Type.Literal('unconfigured') },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      {
+        status: Type.Literal('unavailable'),
+        reasons: Type.Array(contributionUnavailableReasonSchema, {
+          minItems: 1,
+        }),
+      },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      {
+        status: Type.Literal('available'),
+        currency: Type.String({ pattern: '^[A-Z]{3}$' }),
+        contributionAmount: plainDecimal,
+        portfolioValueBefore: plainDecimal,
+        portfolioValueAfter: plainDecimal,
+        valuationCalculatedAt: Type.String({ format: 'date-time' }),
+        method: Type.Literal('proportional-shortfall'),
+        recommendations: Type.Array(
+          Type.Object(
+            {
+              assetClass: targetAssetClassSchema,
+              currentPercentage: plainDecimal,
+              targetPercentage: plainDecimal,
+              recommendedContribution: plainDecimal,
+              estimatedPercentage: plainDecimal,
+              estimatedDriftPercentage: plainDecimal,
+            },
+            { additionalProperties: false },
+          ),
+          { minItems: 1 },
+        ),
+        warnings: Type.Array(
+          Type.Union([
+            Type.Literal('missing-classification'),
+            Type.Literal('stale-valuation'),
+            Type.Literal('mixed-observation-times'),
+            Type.Literal('concentration'),
+          ]),
+        ),
+        limitations: Type.Array(
+          Type.Union([
+            Type.Literal('asset-class-only'),
+            Type.Literal('reporting-currency-only'),
+            Type.Literal('fees-and-taxes-excluded'),
+            Type.Literal('no-order-execution'),
+          ]),
+        ),
+      },
+      { additionalProperties: false },
+    ),
+  ],
+  { $id: 'PortfolioContributionRecommendation' },
+);
+
 export const portfolioAllocationApiSchemas = [
   portfolioAllocationPlanSchema,
   portfolioAllocationResponseSchema,
   savedPortfolioAllocationPlanSchema,
+  portfolioContributionRequestSchema,
+  portfolioContributionRecommendationSchema,
 ];

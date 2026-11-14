@@ -12,12 +12,14 @@ import { PortfolioPositionsTable } from '@/features/portfolio/components/portfol
 import { PortfolioSynchronizationNotice } from '@/features/portfolio/components/portfolio-synchronization-notice';
 import { PortfolioValuationSummary } from '@/features/portfolio/components/portfolio-valuation-summary';
 import { PortfolioAllocationPanel } from '@/features/portfolio/components/portfolio-allocation';
+import { PortfolioContributionRecommendation } from '@/features/portfolio/components/portfolio-contribution-recommendation';
 import { portfolioRefreshButtonLabel } from '@/features/portfolio/content/portfolio-synchronization-content';
 import { useOwnedPortfolioPositions } from '@/features/portfolio/queries/use-owned-portfolio-positions';
 import { usePortfolioSynchronization } from '@/features/portfolio/queries/use-portfolio-synchronization';
 import { usePortfolioValuation } from '@/features/portfolio/queries/use-portfolio-valuation';
 import { usePortfolioAllocation } from '@/features/portfolio/queries/use-portfolio-allocation';
 import { useSetPortfolioReportingCurrency } from '@/features/portfolio/queries/use-set-portfolio-reporting-currency';
+import { RenderWhen } from '@/shared/components/render-when';
 
 export function OwnedPortfolioPositionsPage() {
   const query = useOwnedPortfolioPositions();
@@ -35,6 +37,12 @@ export function OwnedPortfolioPositionsPage() {
     ibkrAccount?.providerAccountId ?? '',
     ibkrAccount !== undefined,
   );
+  const availableAllocation =
+    allocation.isSuccess && allocation.data.status === 'available'
+      ? allocation.data
+      : undefined;
+  const canRecommendPortfolioContribution =
+    query.isSuccess && hasAccounts && availableAllocation !== undefined;
 
   useEffect(() => {
     if (
@@ -92,70 +100,133 @@ export function OwnedPortfolioPositionsPage() {
         status={synchronization.status}
       />
 
-      {query.isPending ? <PortfolioLoadingState /> : null}
-      {ibkrAccount !== undefined ? (
-        <IbkrConnectionStatus
-          {...(connectionQuery.isError
-            ? { errorKind: getBrokerConnectionErrorKind(connectionQuery.error) }
-            : {})}
-          isFetching={connectionQuery.isFetching}
-          isPending={connectionQuery.isPending}
-          onRetry={() => void connectionQuery.refetch()}
-          {...(connectionQuery.data
-            ? { state: connectionQuery.data.state }
-            : {})}
-        />
-      ) : null}
+      <RenderWhen condition={query.isPending}>
+        {() => <PortfolioLoadingState />}
+      </RenderWhen>
+      <RenderWhen condition={ibkrAccount}>
+        {() => (
+          <IbkrConnectionStatus
+            {...(connectionQuery.isError
+              ? {
+                  errorKind: getBrokerConnectionErrorKind(
+                    connectionQuery.error,
+                  ),
+                }
+              : {})}
+            isFetching={connectionQuery.isFetching}
+            isPending={connectionQuery.isPending}
+            onRetry={() => void connectionQuery.refetch()}
+            {...(connectionQuery.data
+              ? { state: connectionQuery.data.state }
+              : {})}
+          />
+        )}
+      </RenderWhen>
 
-      {query.isError ? (
-        <PortfolioErrorState
-          error={query.error}
-          onRetry={() => void query.refetch()}
-        />
-      ) : null}
-      {query.isSuccess && query.data.accounts.length === 0 ? (
-        <div className="panel p-6 text-muted-foreground" role="status">
-          No connected portfolio accounts are available.
-        </div>
-      ) : null}
-      {query.isSuccess && hasAccounts && valuation.isPending ? (
-        <div className="panel p-5 text-muted-foreground" role="status">
-          Calculating the estimated portfolio value…
-        </div>
-      ) : null}
-      {query.isSuccess && hasAccounts && valuation.isError ? (
-        <div className="panel p-5 text-warning" role="status">
-          Portfolio valuation is temporarily unavailable. Existing account data
-          is still shown below.
-        </div>
-      ) : null}
-      {query.isSuccess && hasAccounts && valuation.isSuccess ? (
-        <PortfolioValuationSummary
-          accounts={query.data.accounts}
-          isUpdatingCurrency={reportingCurrency.isPending}
-          reportingCurrencyError={reportingCurrency.isError}
-          valuation={valuation.data}
-          onReportingCurrencyChange={(currency) =>
-            reportingCurrency.mutate(currency)
+      <RenderWhen condition={query.isError && query.error}>
+        {(error) => (
+          <PortfolioErrorState
+            error={error}
+            onRetry={() => void query.refetch()}
+          />
+        )}
+      </RenderWhen>
+      <RenderWhen
+        condition={query.isSuccess && query.data.accounts.length === 0}
+      >
+        {() => (
+          <div className="panel p-6 text-muted-foreground" role="status">
+            No connected portfolio accounts are available.
+          </div>
+        )}
+      </RenderWhen>
+      <RenderWhen
+        condition={query.isSuccess && hasAccounts && valuation.isPending}
+      >
+        {() => (
+          <div className="panel p-5 text-muted-foreground" role="status">
+            Calculating the estimated portfolio value…
+          </div>
+        )}
+      </RenderWhen>
+      <RenderWhen
+        condition={query.isSuccess && hasAccounts && valuation.isError}
+      >
+        {() => (
+          <div className="panel p-5 text-warning" role="status">
+            Portfolio valuation is temporarily unavailable. Existing account
+            data is still shown below.
+          </div>
+        )}
+      </RenderWhen>
+      <RenderWhen
+        condition={
+          query.isSuccess &&
+          hasAccounts &&
+          valuation.isSuccess && {
+            accounts: query.data.accounts,
+            valuation: valuation.data,
           }
-        />
-      ) : null}
-      {query.isSuccess && hasAccounts && allocation.isPending ? (
-        <div className="panel p-5 text-muted-foreground" role="status">
-          Calculating current allocation…
-        </div>
-      ) : null}
-      {query.isSuccess && hasAccounts && allocation.isError ? (
-        <div className="panel p-5 text-warning" role="status">
-          Portfolio allocation is temporarily unavailable. Position and cash
-          data are still shown below.
-        </div>
-      ) : null}
-      {query.isSuccess && hasAccounts && allocation.isSuccess ? (
-        <PortfolioAllocationPanel allocation={allocation.data} />
-      ) : null}
-      {query.isSuccess
-        ? query.data.accounts.map((account) => {
+        }
+      >
+        {({ accounts, valuation: availableValuation }) => (
+          <PortfolioValuationSummary
+            accounts={accounts}
+            isUpdatingCurrency={reportingCurrency.isPending}
+            reportingCurrencyError={reportingCurrency.isError}
+            valuation={availableValuation}
+            onReportingCurrencyChange={(currency) =>
+              reportingCurrency.mutate(currency)
+            }
+          />
+        )}
+      </RenderWhen>
+      <RenderWhen
+        condition={query.isSuccess && hasAccounts && allocation.isPending}
+      >
+        {() => (
+          <div className="panel p-5 text-muted-foreground" role="status">
+            Calculating current allocation…
+          </div>
+        )}
+      </RenderWhen>
+      <RenderWhen
+        condition={query.isSuccess && hasAccounts && allocation.isError}
+      >
+        {() => (
+          <div className="panel p-5 text-warning" role="status">
+            Portfolio allocation is temporarily unavailable. Position and cash
+            data are still shown below.
+          </div>
+        )}
+      </RenderWhen>
+      <RenderWhen
+        condition={
+          query.isSuccess &&
+          hasAccounts &&
+          allocation.isSuccess &&
+          allocation.data
+        }
+      >
+        {(availablePortfolioAllocation) => (
+          <PortfolioAllocationPanel allocation={availablePortfolioAllocation} />
+        )}
+      </RenderWhen>
+      <RenderWhen
+        condition={canRecommendPortfolioContribution && availableAllocation}
+      >
+        {(recommendationAllocation) => (
+          <PortfolioContributionRecommendation
+            allocationRevision={contributionRecommendationRevision(
+              recommendationAllocation,
+            )}
+            currency={recommendationAllocation.currency}
+          />
+        )}
+      </RenderWhen>
+      <RenderWhen condition={query.isSuccess && query.data.accounts}>
+        {(accounts) =>
+          accounts.map((account) => {
             const headingId = `account-${account.provider}-${account.providerAccountId}`;
             return (
               <section
@@ -193,7 +264,8 @@ export function OwnedPortfolioPositionsPage() {
               </section>
             );
           })
-        : null}
+        }
+      </RenderWhen>
     </section>
   );
 }
@@ -208,4 +280,26 @@ function sourceLabel(provider: string): string {
   if (provider === 'ibkr-cpgw') return 'Client Portal Gateway';
   if (provider === 'ibkr-flex') return 'Flex';
   return provider.replaceAll('-', ' ');
+}
+
+function contributionRecommendationRevision(allocation: {
+  readonly currency: string;
+  readonly totalValue: string;
+  readonly categories: readonly {
+    readonly assetClass: string;
+    readonly currentValue: string;
+    readonly targetPercentage: string;
+  }[];
+  readonly warnings: readonly string[];
+}): string {
+  return JSON.stringify([
+    allocation.currency,
+    allocation.totalValue,
+    allocation.categories.map((category) => [
+      category.assetClass,
+      category.currentValue,
+      category.targetPercentage,
+    ]),
+    allocation.warnings,
+  ]);
 }

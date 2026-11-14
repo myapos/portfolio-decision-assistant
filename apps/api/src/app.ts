@@ -25,6 +25,8 @@ import {
   type GetPortfolioAllocation,
   type SetPortfolioAllocationPlan,
   InvalidPortfolioAllocationPlanError,
+  InvalidPortfolioContributionError,
+  type RecommendPortfolioContribution,
 } from '#modules/portfolio/public';
 import {
   portfolioRoutes,
@@ -41,6 +43,7 @@ export interface BuildAppOptions {
   readonly setPortfolioReportingCurrency?: SetPortfolioReportingCurrency;
   readonly getPortfolioAllocation?: GetPortfolioAllocation;
   readonly setPortfolioAllocationPlan?: SetPortfolioAllocationPlan;
+  readonly recommendPortfolioContribution?: RecommendPortfolioContribution;
   readonly portfolioSynchronization?: PortfolioRoutesOptions['portfolioSynchronization'];
   readonly portfolioAccountAccess: PortfolioAccountAccess;
   readonly registerIbkrFlexCredentials?: Pick<
@@ -121,6 +124,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     ...(options.setPortfolioAllocationPlan === undefined
       ? {}
       : { setPortfolioAllocationPlan: options.setPortfolioAllocationPlan }),
+    ...(options.recommendPortfolioContribution === undefined
+      ? {}
+      : {
+          recommendPortfolioContribution:
+            options.recommendPortfolioContribution,
+        }),
     ...(options.portfolioSynchronization === undefined
       ? {}
       : { portfolioSynchronization: options.portfolioSynchronization }),
@@ -174,6 +183,13 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       });
     }
     if (error instanceof InvalidPortfolioAllocationPlanError) {
+      return reply.status(400).send({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: error.message,
+      });
+    }
+    if (error instanceof InvalidPortfolioContributionError) {
       return reply.status(400).send({
         statusCode: 400,
         error: 'Bad Request',

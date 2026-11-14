@@ -101,6 +101,7 @@ export type PortfolioAllocationResponse =
       currency: string;
       /** @pattern ^-?(?:0|[1-9]\d*)(?:\.\d+)?$ */
       totalValue: string;
+      valuationCalculatedAt: string;
       categories: {
         assetClass:
           | 'stock'
