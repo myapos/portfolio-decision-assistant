@@ -16,6 +16,10 @@ export {
   InvalidPortfolioAllocationPlanError,
   SetPortfolioAllocationPlan,
 } from '#modules/portfolio/application/set-portfolio-allocation-plan';
+export {
+  InvalidPortfolioContributionError,
+  RecommendPortfolioContribution,
+} from '#modules/portfolio/application/recommend-portfolio-contribution';
 export type {
   FailedPositionsRefresh,
   PortfolioPositionsState,

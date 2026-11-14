@@ -794,6 +794,7 @@ export const PortfolioAllocationResponse = zod.union([
     totalValue: zod
       .string()
       .regex(portfolioAllocationResponseThreeTotalValueRegExp),
+    valuationCalculatedAt: zod.iso.datetime({ offset: true }),
     categories: zod.array(
       zod.object({
         assetClass: zod.union([
@@ -902,6 +903,154 @@ export type SavedPortfolioAllocationPlanOutput = zod.output<
   typeof SavedPortfolioAllocationPlan
 >;
 
+export const portfolioContributionRequestContributionAmountMax = 32;
+
+export const portfolioContributionRequestContributionAmountRegExp = new RegExp(
+  '^(?:0\\.(?:0[1-9]|[1-9]\\d?)|[1-9]\\d*(?:\\.\\d{1,2})?)$',
+);
+
+export const PortfolioContributionRequest = zod.object({
+  contributionAmount: zod
+    .string()
+    .max(portfolioContributionRequestContributionAmountMax)
+    .regex(portfolioContributionRequestContributionAmountRegExp)
+    .describe(
+      'Positive contribution in the reporting currency with at most 2 decimals',
+    ),
+});
+
+export type PortfolioContributionRequest = zod.input<
+  typeof PortfolioContributionRequest
+>;
+export type PortfolioContributionRequestOutput = zod.output<
+  typeof PortfolioContributionRequest
+>;
+
+export const portfolioContributionRecommendationThreeCurrencyRegExp =
+  new RegExp('^[A-Z]{3}$');
+export const portfolioContributionRecommendationThreeContributionAmountRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioContributionRecommendationThreePortfolioValueBeforeRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioContributionRecommendationThreePortfolioValueAfterRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioContributionRecommendationThreeRecommendationsItemCurrentPercentageRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioContributionRecommendationThreeRecommendationsItemTargetPercentageRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioContributionRecommendationThreeRecommendationsItemRecommendedContributionRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioContributionRecommendationThreeRecommendationsItemEstimatedPercentageRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioContributionRecommendationThreeRecommendationsItemEstimatedDriftPercentageRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+
+export const PortfolioContributionRecommendation = zod.union([
+  zod.object({
+    status: zod.enum(['unconfigured']),
+  }),
+  zod.object({
+    status: zod.enum(['unavailable']),
+    reasons: zod
+      .array(
+        zod.union([
+          zod.enum(['positions-unavailable']),
+          zod.enum(['market-value-unavailable']),
+          zod.enum(['cash-balances-unavailable']),
+          zod.enum(['exchange-rate-unavailable']),
+          zod.enum(['exchange-rate-stale']),
+          zod.enum(['exchange-rate-source-unavailable']),
+          zod.enum(['non-positive-total']),
+        ]),
+      )
+      .min(1),
+  }),
+  zod.object({
+    status: zod.enum(['available']),
+    currency: zod
+      .string()
+      .regex(portfolioContributionRecommendationThreeCurrencyRegExp),
+    contributionAmount: zod
+      .string()
+      .regex(portfolioContributionRecommendationThreeContributionAmountRegExp),
+    portfolioValueBefore: zod
+      .string()
+      .regex(
+        portfolioContributionRecommendationThreePortfolioValueBeforeRegExp,
+      ),
+    portfolioValueAfter: zod
+      .string()
+      .regex(portfolioContributionRecommendationThreePortfolioValueAfterRegExp),
+    valuationCalculatedAt: zod.iso.datetime({ offset: true }),
+    method: zod.enum(['proportional-shortfall']),
+    recommendations: zod
+      .array(
+        zod.object({
+          assetClass: zod.union([
+            zod.enum(['stock']),
+            zod.enum(['fund']),
+            zod.enum(['bond']),
+            zod.enum(['option']),
+            zod.enum(['future']),
+            zod.enum(['forex']),
+            zod.enum(['crypto']),
+            zod.enum(['cash']),
+            zod.enum(['other']),
+          ]),
+          currentPercentage: zod
+            .string()
+            .regex(
+              portfolioContributionRecommendationThreeRecommendationsItemCurrentPercentageRegExp,
+            ),
+          targetPercentage: zod
+            .string()
+            .regex(
+              portfolioContributionRecommendationThreeRecommendationsItemTargetPercentageRegExp,
+            ),
+          recommendedContribution: zod
+            .string()
+            .regex(
+              portfolioContributionRecommendationThreeRecommendationsItemRecommendedContributionRegExp,
+            ),
+          estimatedPercentage: zod
+            .string()
+            .regex(
+              portfolioContributionRecommendationThreeRecommendationsItemEstimatedPercentageRegExp,
+            ),
+          estimatedDriftPercentage: zod
+            .string()
+            .regex(
+              portfolioContributionRecommendationThreeRecommendationsItemEstimatedDriftPercentageRegExp,
+            ),
+        }),
+      )
+      .min(1),
+    warnings: zod.array(
+      zod.union([
+        zod.enum(['missing-classification']),
+        zod.enum(['stale-valuation']),
+        zod.enum(['mixed-observation-times']),
+        zod.enum(['concentration']),
+      ]),
+    ),
+    limitations: zod.array(
+      zod.union([
+        zod.enum(['asset-class-only']),
+        zod.enum(['reporting-currency-only']),
+        zod.enum(['fees-and-taxes-excluded']),
+        zod.enum(['no-order-execution']),
+      ]),
+    ),
+  }),
+]);
+
+export type PortfolioContributionRecommendation = zod.input<
+  typeof PortfolioContributionRecommendation
+>;
+export type PortfolioContributionRecommendationOutput = zod.output<
+  typeof PortfolioContributionRecommendation
+>;
+
 export const BrokerConnectionStatusResponse = zod.object({
   provider: zod.enum(['ibkr']),
   state: zod.union([
@@ -955,6 +1104,14 @@ export const GetPortfolioAllocationResponse = PortfolioAllocationResponse;
 export const SetPortfolioAllocationPlanBody = PortfolioAllocationPlan;
 
 export const SetPortfolioAllocationPlanResponse = SavedPortfolioAllocationPlan;
+
+/**
+ * @summary Recommend how a hypothetical contribution could reduce allocation drift
+ */
+export const RecommendPortfolioContributionBody = PortfolioContributionRequest;
+
+export const RecommendPortfolioContributionResponse =
+  PortfolioContributionRecommendation;
 
 /**
  * @summary Get current positions across owned broker accounts

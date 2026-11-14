@@ -156,7 +156,7 @@ Portfolio analysis and decision logic should remain separate from external integ
 
 ## Current state
 
-Architecture decisions are accepted through ADR-015. The workspace foundation,
+Architecture decisions are accepted through ADR-016. The workspace foundation,
 canonical broker observations and deterministic mock adapter, and idempotent
 portfolio position synchronization with Prisma/PostgreSQL persistence are
 implemented. The positions read API, generated OpenAPI contract, generated
@@ -213,3 +213,9 @@ ADR-015 adds application-owned asset-class targets and instrument
 classification overrides. Allocation reuses the accepted combined valuation,
 keeps configuration separate from broker-owned state, and exposes exact signed
 drift plus classification, freshness, time-skew, and concentration limitations.
+
+ADR-016 adds ephemeral, read-only contribution recommendations. A hypothetical
+amount in the reporting currency is distributed proportionally across positive
+post-contribution asset-class shortfalls using exact decimals and explicit
+rounding. The result discloses its valuation time, inherited warnings, and the
+absence of instrument, account, fee, tax, and execution behavior.

@@ -619,6 +619,14 @@ Planned allocation UX improvements:
 
 ### 16. Contribution recommendations
 
+Status: **complete**. ADR-016 defines a deterministic proportional-shortfall
+policy for hypothetical new money in the reporting currency. Recommendations
+remain ephemeral, asset-class-level, and read-only, with explicit valuation
+time, warnings, and limitations. Local acceptance on November 14, 2026 verified
+amount validation, exact allocation of a hypothetical contribution, estimated
+post-contribution drift, inherited portfolio warnings, and the absence of any
+broker order or money movement.
+
 - Accept an application-owned hypothetical contribution amount without
   initiating broker transfers or orders.
 - Recommend how new money could reduce allocation drift under explicit
@@ -667,6 +675,22 @@ Steps 12–18 turn the validated aggregation foundation into the intended
 decision-support product. They remain read-only: trading, money movement, and
 automatic order execution require a separate security and architecture
 decision.
+
+### Post-MVP frontend improvements
+
+- Review existing `condition ? <Component /> : null` rendering across the SPA
+  and adopt the shared `RenderWhen` component where it improves readability.
+  Keep ordinary JSX when it is clearer, especially for true/false alternatives,
+  and preserve TypeScript narrowing, accessibility, and existing behavior.
+- Redesign the portfolio page so detailed positions, cash, freshness, and other
+  tables are easier to browse per broker or account. Evaluate accessible tabs
+  or dedicated broker routes instead of placing every table in one long page.
+- Add aggregate portfolio views for cross-broker totals, allocation, valuation,
+  and decision-support features, while retaining clear links to the underlying
+  broker data and provenance.
+- Preserve keyboard navigation, meaningful URLs or deep links, small-screen
+  usability, and visible stale or failed-data warnings when selecting the final
+  navigation pattern.
 
 ## Verification
 

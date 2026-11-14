@@ -4,6 +4,10 @@
 
 Accepted
 
+Extended by
+[ADR-016](016-hypothetical-contribution-recommendation-policy.md) for
+hypothetical new-money guidance.
+
 ## Context
 
 The application can now value positions and cash from multiple brokers in one

@@ -24,6 +24,7 @@ describe('PortfolioAllocationPanel', () => {
           status: 'available',
           currency: 'EUR',
           totalValue: '100',
+          valuationCalculatedAt: '2026-11-14T12:00:00.000Z',
           categories: [
             {
               assetClass: 'fund',

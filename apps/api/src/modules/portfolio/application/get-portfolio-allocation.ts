@@ -44,6 +44,7 @@ export type PortfolioAllocation =
       readonly status: 'available';
       readonly currency: string;
       readonly totalValue: ExactDecimal;
+      readonly valuationCalculatedAt: string;
       readonly categories: readonly {
         readonly assetClass: EffectiveAllocationAssetClass;
         readonly currentValue: ExactDecimal;
@@ -203,6 +204,7 @@ export class GetPortfolioAllocation {
       status: 'available',
       currency: total.currency.toString(),
       totalValue: total.value,
+      valuationCalculatedAt: total.calculatedAt,
       categories,
       classifications,
       warnings: [...warnings],

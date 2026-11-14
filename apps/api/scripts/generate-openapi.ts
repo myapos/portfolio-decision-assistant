@@ -13,6 +13,7 @@ import {
   SetPortfolioReportingCurrency,
   GetPortfolioAllocation,
   SetPortfolioAllocationPlan,
+  RecommendPortfolioContribution,
 } from '#modules/portfolio/public';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
 import { InMemoryPortfolioAccountAccess } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-account-access';
@@ -51,6 +52,10 @@ const ownedOverview = new GetOwnedPortfolioOverview(
       }),
   },
 );
+const getPortfolioAllocation = new GetPortfolioAllocation(
+  ownedOverview,
+  allocationPlans,
+);
 const app = buildApp({
   authenticateUser: createTestAuthenticateUser(),
   getBrokerConnectionStatus: new GetBrokerConnectionStatus({
@@ -70,13 +75,13 @@ const app = buildApp({
   setPortfolioReportingCurrency: new SetPortfolioReportingCurrency(
     valuationPreference,
   ),
-  getPortfolioAllocation: new GetPortfolioAllocation(
-    ownedOverview,
-    allocationPlans,
-  ),
+  getPortfolioAllocation,
   setPortfolioAllocationPlan: new SetPortfolioAllocationPlan(
     allocationPlans,
     ownedPositions,
+  ),
+  recommendPortfolioContribution: new RecommendPortfolioContribution(
+    getPortfolioAllocation,
   ),
   portfolioSynchronization: {
     request: () => ({

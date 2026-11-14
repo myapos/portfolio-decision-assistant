@@ -38,6 +38,8 @@ import type {
   OwnedPortfolioPositionsResponse,
   PortfolioAllocationPlan,
   PortfolioAllocationResponse,
+  PortfolioContributionRecommendation,
+  PortfolioContributionRequest,
   PortfolioPositionsResponse,
   PortfolioReportingCurrency,
   PortfolioSynchronizationRequest,
@@ -421,6 +423,163 @@ export const useSetPortfolioAllocationPlan = <
 > => {
   return useMutation(
     getSetPortfolioAllocationPlanMutationOptions(options),
+    queryClient,
+  );
+};
+
+export type recommendPortfolioContributionResponse200 = {
+  data: PortfolioContributionRecommendation;
+  status: 200;
+};
+
+export type recommendPortfolioContributionResponse400 = {
+  data: ApiValidationError;
+  status: 400;
+};
+
+export type recommendPortfolioContributionResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type recommendPortfolioContributionResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type recommendPortfolioContributionResponseSuccess =
+  recommendPortfolioContributionResponse200 & {
+    headers: Headers;
+  };
+export type recommendPortfolioContributionResponseError = (
+  | recommendPortfolioContributionResponse400
+  | recommendPortfolioContributionResponse401
+  | recommendPortfolioContributionResponse503
+) & {
+  headers: Headers;
+};
+
+export type recommendPortfolioContributionResponse =
+  | recommendPortfolioContributionResponseSuccess
+  | recommendPortfolioContributionResponseError;
+
+export const getRecommendPortfolioContributionUrl = () => {
+  return `/api/portfolio/contribution-recommendation`;
+};
+
+/**
+ * @summary Recommend how a hypothetical contribution could reduce allocation drift
+ */
+export const recommendPortfolioContribution = async (
+  portfolioContributionRequest: PortfolioContributionRequest,
+  options?: RequestInit,
+): Promise<recommendPortfolioContributionResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit['headers']>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+  const res = await fetch(getRecommendPortfolioContributionUrl(), {
+    ...options,
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(portfolioContributionRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: recommendPortfolioContributionResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as recommendPortfolioContributionResponse;
+};
+
+export const getRecommendPortfolioContributionMutationOptions = <
+  TError =
+    ApiValidationError | AuthenticationError | AuthenticationServiceUnavailable,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recommendPortfolioContribution>>,
+    TError,
+    RecommendPortfolioContributionMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recommendPortfolioContribution>>,
+  TError,
+  RecommendPortfolioContributionMutationVariables,
+  TContext
+> => {
+  const mutationKey = ['recommendPortfolioContribution'];
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recommendPortfolioContribution>>,
+    RecommendPortfolioContributionMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return recommendPortfolioContribution(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecommendPortfolioContributionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recommendPortfolioContribution>>
+>;
+export type RecommendPortfolioContributionMutationBody =
+  PortfolioContributionRequest;
+export type RecommendPortfolioContributionMutationError =
+  ApiValidationError | AuthenticationError | AuthenticationServiceUnavailable;
+export type RecommendPortfolioContributionMutationVariables = {
+  data: PortfolioContributionRequest;
+};
+
+/**
+ * @summary Recommend how a hypothetical contribution could reduce allocation drift
+ */
+export const useRecommendPortfolioContribution = <
+  TError =
+    ApiValidationError | AuthenticationError | AuthenticationServiceUnavailable,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recommendPortfolioContribution>>,
+      TError,
+      RecommendPortfolioContributionMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recommendPortfolioContribution>>,
+  TError,
+  RecommendPortfolioContributionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRecommendPortfolioContributionMutationOptions(options),
     queryClient,
   );
 };

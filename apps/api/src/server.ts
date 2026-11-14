@@ -27,6 +27,7 @@ import {
   SetPortfolioReportingCurrency,
   GetPortfolioAllocation,
   SetPortfolioAllocationPlan,
+  RecommendPortfolioContribution,
 } from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
@@ -96,6 +97,10 @@ const getOwnedPortfolioOverview = new GetOwnedPortfolioOverview(
   portfolioValuationPreference,
   new EcbReferenceExchangeRates(),
 );
+const getPortfolioAllocation = new GetPortfolioAllocation(
+  getOwnedPortfolioOverview,
+  portfolioAllocationPlans,
+);
 const portfolioSynchronization = new PortfolioSynchronizationCoordinator(
   (userId) =>
     new SynchronizeOwnedPortfolioAccounts({
@@ -163,13 +168,13 @@ const app = buildApp({
   setPortfolioReportingCurrency: new SetPortfolioReportingCurrency(
     portfolioValuationPreference,
   ),
-  getPortfolioAllocation: new GetPortfolioAllocation(
-    getOwnedPortfolioOverview,
-    portfolioAllocationPlans,
-  ),
+  getPortfolioAllocation,
   setPortfolioAllocationPlan: new SetPortfolioAllocationPlan(
     portfolioAllocationPlans,
     getOwnedPortfolioPositions,
+  ),
+  recommendPortfolioContribution: new RecommendPortfolioContribution(
+    getPortfolioAllocation,
   ),
   getBrokerConnectionStatus: new GetBrokerConnectionStatus(
     ibkrCpgwConnectionProbe,
