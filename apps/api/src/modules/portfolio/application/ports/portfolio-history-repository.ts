@@ -16,7 +16,10 @@ export interface PortfolioHistoryRepository {
     providerAccountId: string,
     synchronizedAt: string,
   ): Promise<void>;
-  hasCompleteTransactionHistory(userId: string): Promise<boolean>;
+  hasCompleteTransactionHistory(
+    userId: string,
+    synchronizedThrough: string,
+  ): Promise<boolean>;
   getTransactions(
     userId: string,
     from: string,

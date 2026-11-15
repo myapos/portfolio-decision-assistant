@@ -156,6 +156,35 @@ export const savedPortfolioAllocationPlanSchema = Type.Object(
   { $id: 'SavedPortfolioAllocationPlan', additionalProperties: false },
 );
 
+export const portfolioInsightsResponseSchema = Type.Object(
+  {
+    evaluatedAt: Type.String({ format: 'date-time' }),
+    insights: Type.Array(
+      Type.Object(
+        {
+          id: Type.String({ minLength: 1 }),
+          kind: Type.Union([
+            Type.Literal('allocation-drift'),
+            Type.Literal('concentration'),
+            Type.Literal('stale-data'),
+            Type.Literal('synchronization-failure'),
+          ]),
+          severity: Type.Union([
+            Type.Literal('information'),
+            Type.Literal('warning'),
+          ]),
+          title: Type.String({ minLength: 1 }),
+          explanation: Type.String({ minLength: 1 }),
+          evidence: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
+        },
+        { additionalProperties: false },
+      ),
+    ),
+    limitations: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
+  },
+  { $id: 'PortfolioInsightsResponse', additionalProperties: false },
+);
+
 const allocationGuidanceUnavailableReasonSchema = Type.Union([
   Type.Literal('positions-unavailable'),
   Type.Literal('market-value-unavailable'),
@@ -305,6 +334,7 @@ export const portfolioAllocationApiSchemas = [
   portfolioAllocationPlanSchema,
   portfolioAllocationResponseSchema,
   savedPortfolioAllocationPlanSchema,
+  portfolioInsightsResponseSchema,
   portfolioContributionRequestSchema,
   portfolioContributionRecommendationSchema,
   portfolioRebalancingGuidanceSchema,

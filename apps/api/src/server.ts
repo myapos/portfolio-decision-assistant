@@ -31,6 +31,7 @@ import {
   GetPortfolioRebalancingGuidance,
   CapturePortfolioSnapshot,
   GetPortfolioPerformance,
+  GetPortfolioInsights,
 } from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
@@ -81,7 +82,11 @@ const portfolioValuationPreference = new PrismaPortfolioValuationPreference(
 const portfolioAllocationPlans = new PrismaPortfolioAllocationPlanRepository(
   prisma,
 );
-const portfolioHistory = new PrismaPortfolioHistoryRepository(prisma);
+const portfolioHistory = new PrismaPortfolioHistoryRepository(prisma, {
+  historyProviderByOwnedProvider: { 'ibkr-cpgw': 'ibkr-flex' },
+  isProviderVisible: (provider) =>
+    provider !== 'mock' || process.env.PDA_ENABLE_MOCK_BROKER === 'true',
+});
 const getOwnedPortfolioPositions = new GetOwnedPortfolioPositions(
   portfolioRepository,
   portfolioAccountOwnership,
@@ -122,6 +127,7 @@ const portfolioSynchronization = new PortfolioSynchronizationCoordinator(
             : { baseUrl: process.env.IBKR_CPGW_BASE_URL }),
         }),
       portfolioRepository,
+      portfolioHistory,
       portfolioAccountOwnership,
     }).execute(userId),
   {
@@ -189,6 +195,10 @@ const app = buildApp({
     portfolioHistory,
   ),
   getPortfolioPerformance: new GetPortfolioPerformance(portfolioHistory),
+  getPortfolioInsights: new GetPortfolioInsights(
+    getPortfolioAllocation,
+    getOwnedPortfolioPositions,
+  ),
   getBrokerConnectionStatus: new GetBrokerConnectionStatus(
     ibkrCpgwConnectionProbe,
   ),
@@ -241,6 +251,7 @@ function createFlexScheduler(intervalMs: number): IbkrFlexScheduler {
     credentialVault,
     brokerFactory: new IbkrFlexBrokerFactory(credentialVault),
     portfolioRepository,
+    portfolioHistory,
     portfolioAccountOwnership,
   });
   return new IbkrFlexScheduler(() => workflow.execute(), intervalMs, {

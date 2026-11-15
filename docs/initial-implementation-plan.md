@@ -682,6 +682,24 @@ providers do not yet expose complete transaction history.
 
 ### 19. Alerts and explainable insights
 
+Status: **complete**. ADR-019 assigns IBKR Flex as the history authority for an
+IBKR logical account, imports only provider-supported monetary Alpaca activity,
+and defines deterministic in-application rules for allocation drift,
+concentration, stale valuation, and synchronization failure. Live local
+validation on November 15, 2026 verified one IBKR position with four normalized
+transactions and one Alpaca position and cash balance. Alpaca's `JNLC` activity
+was presented as `Journal cash between accounts` in the paper dashboard and is
+normalized as a signed cash transfer without relying on the unrelated raw
+description field. Two distinct coherent live snapshots produced an available
+0.00% Modified Dietz return over a no-flow interval at an unchanged EUR
+1,093,332.55 valuation. Local browser acceptance verified drift,
+concentration, stale-data and synchronization-failure evidence, stable cards
+across refreshes, keyboard operation, readable light and dark themes, and
+textual warning meaning. The light theme was readable but was not the tester's
+visual preference. Historical-FX unavailability remains covered by
+deterministic automated behavior because the live interval contained no
+cross-currency external flow.
+
 - Complete the real-provider performance path by validating and implementing
   read-only transaction, dividend, fee, deposit, and withdrawal capabilities
   for IBKR and Alpaca. Integrate each supported resource with the Step 18

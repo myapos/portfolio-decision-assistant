@@ -2,7 +2,7 @@ import type { CurrencyCode } from '#shared/domain/currency-code';
 import type { ExactDecimal } from '#shared/domain/exact-decimal';
 
 export type PortfolioTransactionType =
-  'trade' | 'dividend' | 'fee' | 'deposit' | 'withdrawal';
+  'trade' | 'dividend' | 'interest' | 'fee' | 'deposit' | 'withdrawal';
 
 export interface PortfolioTransaction {
   readonly provider: string;

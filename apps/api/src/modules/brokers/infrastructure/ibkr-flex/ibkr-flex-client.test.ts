@@ -77,6 +77,61 @@ describe('IbkrFlexClient', () => {
     });
   });
 
+  it('normalizes execution trades and signed external cash flows with timezone provenance', async () => {
+    const responses = [
+      new Response(
+        '<FlexStatementResponse><Status>Success</Status><ReferenceCode>987654</ReferenceCode></FlexStatementResponse>',
+      ),
+      new Response(
+        '<FlexQueryResponse><FlexStatements><FlexStatement accountId="PAPER-ACCOUNT" toDate="20261115"><OpenPositions /><CashTransactions><CashTransaction accountId="PAPER-ACCOUNT" transactionID="cash-1" type="Deposits/Withdrawals" dateTime="20261110;120000 EDT" currency="USD" amount="100.25" /></CashTransactions><Trades><Trade accountId="PAPER-ACCOUNT" tradeID="trade-1" dateTime="20261111;093000 EST" currency="USD" netCash="-50.125" /></Trades></FlexStatement></FlexStatements></FlexQueryResponse>',
+      ),
+    ];
+    const client = new IbkrFlexClient({
+      token: '123456789',
+      queryId: '12345',
+      fetch: vi.fn(async () => responses.shift()!),
+    });
+
+    const report = await client.getPositionsReport();
+
+    expect(report.transactionHistoryComplete).toBe(true);
+    expect(report.transactions).toEqual([
+      expect.objectContaining({
+        providerTransactionId: 'cash:cash-1',
+        type: 'deposit',
+        effectiveAt: '2026-11-10T16:00:00.000Z',
+      }),
+      expect.objectContaining({
+        providerTransactionId: 'trade:trade-1',
+        type: 'trade',
+        effectiveAt: '2026-11-11T14:30:00.000Z',
+      }),
+    ]);
+    expect(report.transactions[0]?.amount.toString()).toBe('100.25');
+    expect(report.transactions[1]?.amount.toString()).toBe('-50.125');
+  });
+
+  it('rejects a transaction timestamp whose components overflow', async () => {
+    const responses = [
+      new Response(
+        '<FlexStatementResponse><Status>Success</Status><ReferenceCode>987654</ReferenceCode></FlexStatementResponse>',
+      ),
+      new Response(
+        '<FlexQueryResponse><FlexStatements><FlexStatement accountId="PAPER-ACCOUNT" toDate="20261115"><OpenPositions /><CashTransactions><CashTransaction accountId="PAPER-ACCOUNT" transactionID="cash-1" type="Deposits/Withdrawals" dateTime="20261340;256199 EDT" currency="USD" amount="100.25" /></CashTransactions><Trades /></FlexStatement></FlexStatements></FlexQueryResponse>',
+      ),
+    ];
+    const client = new IbkrFlexClient({
+      token: '123456789',
+      queryId: '12345',
+      fetch: vi.fn(async () => responses.shift()!),
+    });
+
+    await expect(client.getPositionsReport()).rejects.toMatchObject({
+      code: 'INVALID_BROKER_DATA',
+      retryable: false,
+    });
+  });
+
   it('should fail closed when a position lacks the validated fields', async () => {
     const responses = [
       new Response(
@@ -139,6 +194,15 @@ describe('IbkrFlexClient', () => {
       ],
       hasOpenPositionsSection: true,
       openPositionCount: 1,
+      sectionFields: {
+        OpenPositions: ['position', 'symbol'],
+        CashTransactions: [],
+        Trades: [],
+        TransactionTaxes: [],
+      },
+      cashTransactionTypes: [],
+      timeZoneLabels: [],
+      dateTimeShapes: [],
     });
     expect(JSON.stringify(result)).not.toContain('SENSITIVE');
     expect(JSON.stringify(result)).not.toContain('SECRET');

@@ -41,6 +41,7 @@ import type {
   PortfolioAllocationResponse,
   PortfolioContributionRecommendation,
   PortfolioContributionRequest,
+  PortfolioInsightsResponse,
   PortfolioPerformanceResponse,
   PortfolioPositionsResponse,
   PortfolioRebalancingGuidance,
@@ -589,6 +590,201 @@ export function useGetPortfolioAllocation<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getGetPortfolioAllocationQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type getPortfolioInsightsResponse200 = {
+  data: PortfolioInsightsResponse;
+  status: 200;
+};
+
+export type getPortfolioInsightsResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type getPortfolioInsightsResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type getPortfolioInsightsResponseSuccess =
+  getPortfolioInsightsResponse200 & {
+    headers: Headers;
+  };
+export type getPortfolioInsightsResponseError = (
+  getPortfolioInsightsResponse401 | getPortfolioInsightsResponse503
+) & {
+  headers: Headers;
+};
+
+export type getPortfolioInsightsResponse =
+  getPortfolioInsightsResponseSuccess | getPortfolioInsightsResponseError;
+
+export const getGetPortfolioInsightsUrl = () => {
+  return `/api/portfolio/insights`;
+};
+
+/**
+ * @summary Get deterministic explainable portfolio insights
+ */
+export const getPortfolioInsights = async (
+  options?: RequestInit,
+): Promise<getPortfolioInsightsResponse> => {
+  const res = await fetch(getGetPortfolioInsightsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getPortfolioInsightsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getPortfolioInsightsResponse;
+};
+
+export const getGetPortfolioInsightsQueryKey = () => {
+  return [`/api/portfolio/insights`] as const;
+};
+
+export const getGetPortfolioInsightsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPortfolioInsights>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getPortfolioInsights>>,
+      TError,
+      TData
+    >
+  >;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPortfolioInsightsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPortfolioInsights>>
+  > = ({ signal }) => getPortfolioInsights({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPortfolioInsights>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPortfolioInsightsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPortfolioInsights>>
+>;
+export type GetPortfolioInsightsQueryError =
+  AuthenticationError | AuthenticationServiceUnavailable;
+
+export function useGetPortfolioInsights<
+  TData = Awaited<ReturnType<typeof getPortfolioInsights>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioInsights>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioInsights>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioInsights>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioInsights<
+  TData = Awaited<ReturnType<typeof getPortfolioInsights>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioInsights>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioInsights>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioInsights>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioInsights<
+  TData = Awaited<ReturnType<typeof getPortfolioInsights>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioInsights>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Get deterministic explainable portfolio insights
+ */
+
+export function useGetPortfolioInsights<
+  TData = Awaited<ReturnType<typeof getPortfolioInsights>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioInsights>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetPortfolioInsightsQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,

@@ -7,11 +7,16 @@ import { IbkrFlexBrokerFactory } from '#modules/brokers/infrastructure/ibkr-flex
 import { IbkrFlexCredentialCipher } from '#modules/brokers/infrastructure/ibkr-flex/ibkr-flex-credential-cipher';
 import { PrismaIbkrFlexCredentialVault } from '#modules/brokers/infrastructure/ibkr-flex/prisma-ibkr-flex-credential-vault';
 import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/prisma/prisma-user-identity-repository';
-import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
+import {
+  SynchronizePortfolioPositions,
+  SynchronizePortfolioTransactions,
+} from '#modules/portfolio/public';
+import type { TransactionCapability } from '#modules/brokers/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { loopbackHostnames } from '#shared/infrastructure/runtime/loopback-hostnames';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
 import { PrismaPortfolioAccountOwnership } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-ownership';
+import { PrismaPortfolioHistoryRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-history-repository';
 
 const root = new URL('../../../', import.meta.url);
 const webConfigPath = fileURLToPath(new URL('.local/ibkr/web.json', root));
@@ -24,29 +29,26 @@ loadEnvironment({
 const databaseUrl = requireEnvironment('DATABASE_URL');
 assertLocalDatabase(databaseUrl);
 
-const providerSubject = process.argv[2];
-if (providerSubject === undefined || providerSubject.length === 0) {
-  throw new Error(
-    'Auth0 subject is required: npm run portfolio:sync-ibkr-flex -- <auth0-subject>',
-  );
-}
-
 const provider = 'ibkr-flex';
 const prisma = createPrismaClient(databaseUrl);
 
 try {
-  const user = await new PrismaUserIdentityRepository(prisma).resolve({
-    provider: 'auth0',
-    providerSubject,
-  });
-
   const cipher = new IbkrFlexCredentialCipher({
     keyBase64: requireEnvironment('BROKER_CREDENTIAL_KEY_BASE64'),
     keyVersion: requireEnvironment('BROKER_CREDENTIAL_KEY_VERSION'),
   });
-  const broker = await new IbkrFlexBrokerFactory(
-    new PrismaIbkrFlexCredentialVault(prisma, cipher),
-  ).forUser(user.id);
+  const vault = new PrismaIbkrFlexCredentialVault(prisma, cipher);
+  const providerSubject = process.argv[2];
+  const userId =
+    providerSubject === undefined || providerSubject.length === 0
+      ? await requireOnlyOwner(vault)
+      : (
+          await new PrismaUserIdentityRepository(prisma).resolve({
+            provider: 'auth0',
+            providerSubject,
+          })
+        ).id;
+  const broker = await new IbkrFlexBrokerFactory(vault).forUser(userId);
   const accounts = await broker.getAccounts();
   if (accounts.length !== 1 || accounts[0] === undefined) {
     throw new Error('The Flex spike requires exactly one account statement.');
@@ -63,9 +65,23 @@ try {
   if (outcome.status === 'failed') {
     throw new Error(`IBKR Flex synchronization failed: ${outcome.errorCode}`);
   }
+  if (!hasTransactionCapability(broker)) {
+    throw new Error(
+      'The configured IBKR Flex query has no transaction capability.',
+    );
+  }
+  const transactionOutcome = await new SynchronizePortfolioTransactions(
+    broker,
+    new PrismaPortfolioHistoryRepository(prisma),
+  ).execute(provider, providerAccountId);
+  if (transactionOutcome.status === 'failed') {
+    throw new Error(
+      `IBKR Flex transaction synchronization failed: ${transactionOutcome.errorCode}`,
+    );
+  }
 
   await new PrismaPortfolioAccountOwnership(prisma).assign(
-    user.id,
+    userId,
     provider,
     providerAccountId,
   );
@@ -79,10 +95,32 @@ try {
     { mode: 0o600 },
   );
 
-  console.log(`Synchronized ${outcome.positionCount} IBKR Flex positions.`);
+  console.log(
+    `Synchronized ${outcome.positionCount} IBKR Flex positions and ${transactionOutcome.transactionCount} transactions.`,
+  );
   console.log('Prepared the ignored local UI account configuration.');
 } finally {
   await prisma.$disconnect();
+}
+
+async function requireOnlyOwner(
+  vault: PrismaIbkrFlexCredentialVault,
+): Promise<string> {
+  const userIds = await vault.listOwnerUserIds();
+  if (userIds.length !== 1) {
+    throw new Error(
+      'Pass an Auth0 subject when there is not exactly one registered Flex owner.',
+    );
+  }
+  return userIds[0]!;
+}
+
+function hasTransactionCapability(
+  broker: object,
+): broker is TransactionCapability {
+  return (
+    'getTransactions' in broker && typeof broker.getTransactions === 'function'
+  );
 }
 
 function requireSafeResourceId(value: string): string {

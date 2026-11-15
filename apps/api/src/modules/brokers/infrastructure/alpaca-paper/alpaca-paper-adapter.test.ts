@@ -90,6 +90,119 @@ describe('AlpacaPaperAdapter', () => {
     expect(balance?.providerObservedAt).toBeNull();
   });
 
+  it('normalizes monetary activities while leaving asset-denominated internal activity to snapshots', async () => {
+    const request = vi
+      .fn<AlpacaPaperRequest>()
+      .mockResolvedValueOnce({ statusCode: 200, body: account })
+      .mockResolvedValueOnce({
+        statusCode: 200,
+        body: JSON.stringify([
+          {
+            id: 'deposit-1',
+            activity_type: 'CSD',
+            created_at: '2026-10-20T10:30:00Z',
+            date: '2026-10-20',
+            currency: 'USD',
+            net_amount: '250.125',
+          },
+          {
+            id: 'fee-1',
+            activity_type: 'FEE',
+            date: '2026-10-21',
+            currency: 'USD',
+            net_amount: '-0.15',
+          },
+          {
+            id: 'crypto-fee-1',
+            activity_type: 'CFEE',
+            date: '2026-10-21',
+            currency: 'USD',
+            net_amount: '0',
+            qty: '-0.000001',
+          },
+          {
+            id: 'fill-1',
+            activity_type: 'FILL',
+            transaction_time: '2026-10-21T12:00:00Z',
+          },
+        ]),
+      });
+    const adapter = new AlpacaPaperAdapter({ credentials, now, request });
+
+    const transactions = await adapter.getTransactions('paper-account-id');
+
+    expect(transactions).toEqual([
+      expect.objectContaining({
+        providerTransactionId: 'activity:deposit-1',
+        type: 'deposit',
+        effectiveAt: '2026-10-20T10:30:00.000Z',
+      }),
+      expect.objectContaining({
+        providerTransactionId: 'activity:fee-1',
+        type: 'fee',
+        effectiveAt: '2026-10-21T12:00:00.000Z',
+      }),
+    ]);
+    expect(transactions[0]?.amount.toString()).toBe('250.125');
+    expect(transactions[1]?.amount.toString()).toBe('-0.15');
+  });
+
+  it('rejects a zero-valued between-accounts cash journal', async () => {
+    const request = vi
+      .fn<AlpacaPaperRequest>()
+      .mockResolvedValueOnce({ statusCode: 200, body: account })
+      .mockResolvedValueOnce({
+        statusCode: 200,
+        body: JSON.stringify([
+          {
+            id: 'journal-1',
+            activity_type: 'JNLC',
+            created_at: '2026-10-20T10:30:00Z',
+            currency: 'USD',
+            net_amount: '0',
+          },
+        ]),
+      });
+    const adapter = new AlpacaPaperAdapter({ credentials, now, request });
+
+    await expect(
+      adapter.getTransactions('paper-account-id'),
+    ).rejects.toMatchObject({
+      code: 'INVALID_BROKER_DATA',
+      retryable: false,
+    });
+  });
+
+  it('normalizes the dashboard-validated between-accounts cash journal by its signed amount', async () => {
+    const request = vi
+      .fn<AlpacaPaperRequest>()
+      .mockResolvedValueOnce({ statusCode: 200, body: account })
+      .mockResolvedValueOnce({
+        statusCode: 200,
+        body: JSON.stringify([
+          {
+            id: 'journal-1',
+            activity_type: 'JNLC',
+            created_at: '2026-11-02T12:00:00Z',
+            currency: 'USD',
+            description: 'provider-specific text',
+            net_amount: '100000.00',
+          },
+        ]),
+      });
+    const adapter = new AlpacaPaperAdapter({ credentials, now, request });
+
+    const transactions = await adapter.getTransactions('paper-account-id');
+
+    expect(transactions).toEqual([
+      expect.objectContaining({
+        providerTransactionId: 'activity:journal-1',
+        type: 'deposit',
+      }),
+    ]);
+    expect(transactions[0]?.amount.toString()).toBe('100000');
+  });
+
   it.each([
     [401, 'AUTHENTICATION', false],
     [403, 'AUTHORIZATION', false],

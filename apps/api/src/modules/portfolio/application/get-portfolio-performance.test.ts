@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { GetPortfolioPerformance } from '#modules/portfolio/application/get-portfolio-performance';
+import type { PortfolioHistoryRepository } from '#modules/portfolio/application/ports/portfolio-history-repository';
 import { InMemoryPortfolioHistoryRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-history-repository';
 import { CurrencyCode } from '#shared/domain/currency-code';
 import { ExactDecimal } from '#shared/domain/exact-decimal';
@@ -67,6 +68,54 @@ describe('GetPortfolioPerformance', () => {
     expect(result.status === 'available' && result.returnRate.toString()).toBe(
       '0.01',
     );
+  });
+
+  it('uses the latest two snapshots instead of mixing an older seeded series', async () => {
+    const history = new InMemoryPortfolioHistoryRepository();
+    await history.appendSnapshot(
+      snapshot('old-seed', '2026-01-01T00:00:00.000Z', '100'),
+    );
+    await history.appendSnapshot(
+      snapshot('live-start', '2026-11-01T00:00:00.000Z', '1000'),
+    );
+    await history.appendSnapshot(
+      snapshot('live-end', '2026-11-11T00:00:00.000Z', '1100'),
+    );
+
+    const result = await new GetPortfolioPerformance(history).execute('user');
+
+    expect(result.status).toBe('available');
+    if (result.status === 'available') {
+      expect(result.from).toBe('2026-11-01T00:00:00.000Z');
+      expect(result.to).toBe('2026-11-11T00:00:00.000Z');
+      expect(result.returnRate.toString()).toBe('0.1');
+    }
+  });
+
+  it('requires history through the latest valuation input rather than capture time', async () => {
+    let requiredThrough: string | undefined;
+    const start = snapshot('start', '2026-11-15T12:00:00.000Z', '1000');
+    const end = {
+      ...snapshot('end', '2026-11-15T13:00:00.000Z', '1100'),
+      capturedAt: '2026-11-15T13:05:00.000Z',
+      latestInputAt: '2026-11-15T12:59:00.000Z',
+    };
+    const history = {
+      listSnapshots: () =>
+        Promise.resolve([
+          { ...start, id: '1' },
+          { ...end, id: '2' },
+        ]),
+      hasCompleteTransactionHistory: (_userId: string, through: string) => {
+        requiredThrough = through;
+        return Promise.resolve(true);
+      },
+      getTransactions: () => Promise.resolve([]),
+    } as unknown as PortfolioHistoryRepository;
+
+    await new GetPortfolioPerformance(history).execute('user');
+
+    expect(requiredThrough).toBe('2026-11-15T12:59:00.000Z');
   });
 });
 

@@ -9,6 +9,8 @@ describe('IbkrFlexAdapter', () => {
       getPositionsReport: vi.fn(async () => ({
         providerAccountIds: ['PAPER-ACCOUNT'],
         positions: [],
+        transactions: [],
+        transactionHistoryComplete: true,
         retrievedAt: '2026-09-12T16:37:52.151Z',
       })),
     } as unknown as IbkrFlexClient;
@@ -23,6 +25,7 @@ describe('IbkrFlexAdapter', () => {
       },
     ]);
     await expect(adapter.getPositions('PAPER-ACCOUNT')).resolves.toEqual([]);
+    await expect(adapter.getTransactions('PAPER-ACCOUNT')).resolves.toEqual([]);
     await expect(adapter.getPositions('OTHER')).rejects.toMatchObject({
       code: 'AUTHORIZATION',
       retryable: false,

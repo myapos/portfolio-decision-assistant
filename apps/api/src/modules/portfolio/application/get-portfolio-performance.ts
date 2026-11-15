@@ -19,8 +19,8 @@ export type PortfolioPerformance =
     };
 
 /**
- * Calculates a non-annualized Modified Dietz return between the earliest and
- * latest comparable portfolio snapshots.
+ * Calculates a non-annualized Modified Dietz return between the latest two
+ * comparable portfolio snapshots.
  *
  * Modified Dietz estimates the return for a period while adjusting for the
  * amount and timing of external cash flows:
@@ -42,12 +42,6 @@ export class GetPortfolioPerformance {
   constructor(private readonly history: PortfolioHistoryRepository) {}
 
   async execute(userId: string): Promise<PortfolioPerformance> {
-    if (!(await this.history.hasCompleteTransactionHistory(userId))) {
-      return {
-        status: 'unavailable',
-        reasons: ['transaction-history-unavailable'],
-      };
-    }
     const snapshots = await this.history.listSnapshots(userId);
     if (snapshots.length < 2) {
       return { status: 'unavailable', reasons: ['insufficient-snapshots'] };
@@ -55,8 +49,19 @@ export class GetPortfolioPerformance {
     const sorted = [...snapshots].sort(
       (a, b) => Date.parse(a.valuationAt) - Date.parse(b.valuationAt),
     );
-    const beginning = sorted[0]!;
+    const beginning = sorted.at(-2)!;
     const ending = sorted.at(-1)!;
+    if (
+      !(await this.history.hasCompleteTransactionHistory(
+        userId,
+        ending.latestInputAt ?? ending.valuationAt,
+      ))
+    ) {
+      return {
+        status: 'unavailable',
+        reasons: ['transaction-history-unavailable'],
+      };
+    }
     if (!beginning.currency.equals(ending.currency)) {
       return { status: 'unavailable', reasons: ['reporting-currency-changed'] };
     }
@@ -120,7 +125,8 @@ function performance(
     limitations: [
       'Estimated from period-end values and time-weighted external cash flows.',
       'Not annualized and not a time-weighted or internal rate of return.',
-      'Trades, dividends, and fees are treated as internal portfolio effects.',
+      'Trades, dividends, interest, and fees are treated as internal portfolio effects.',
+      'Provider activities reported with date-only precision are weighted at midday UTC.',
     ],
   };
 }

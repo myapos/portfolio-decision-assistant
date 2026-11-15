@@ -1,12 +1,19 @@
-import type { BrokerAdapter } from '#modules/brokers/public';
+import type {
+  BrokerAdapter,
+  TransactionCapability,
+} from '#modules/brokers/public';
 import { BrokerIntegrationError } from '#modules/brokers/public';
 import type { IbkrFlexCredentialVault } from '#modules/brokers/application/ports/ibkr-flex-credential-vault';
 import type { IbkrFlexBrokerFactory } from '#modules/brokers/infrastructure/ibkr-flex/ibkr-flex-broker-factory';
 import type {
   PortfolioAccountOwnership,
+  PortfolioHistoryRepository,
   PortfolioRepository,
 } from '#modules/portfolio/public';
-import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
+import {
+  SynchronizePortfolioPositions,
+  SynchronizePortfolioTransactions,
+} from '#modules/portfolio/public';
 
 const provider = 'ibkr-flex';
 
@@ -20,6 +27,7 @@ export interface SynchronizeOwnedIbkrFlexPortfoliosDependencies {
   readonly credentialVault: IbkrFlexCredentialVault;
   readonly brokerFactory: Pick<IbkrFlexBrokerFactory, 'forUser'>;
   readonly portfolioRepository: PortfolioRepository;
+  readonly portfolioHistory: PortfolioHistoryRepository;
   readonly portfolioAccountOwnership: PortfolioAccountOwnership;
   readonly maxAttempts?: number;
   readonly retryDelayMs?: number;
@@ -33,6 +41,7 @@ export class SynchronizeOwnedIbkrFlexPortfolios {
       | 'credentialVault'
       | 'brokerFactory'
       | 'portfolioRepository'
+      | 'portfolioHistory'
       | 'portfolioAccountOwnership'
     >
   > &
@@ -41,6 +50,7 @@ export class SynchronizeOwnedIbkrFlexPortfolios {
       | 'credentialVault'
       | 'brokerFactory'
       | 'portfolioRepository'
+      | 'portfolioHistory'
       | 'portfolioAccountOwnership'
     >;
 
@@ -155,6 +165,16 @@ export class SynchronizeOwnedIbkrFlexPortfolios {
       if (outcome === false) {
         return { succeeded: false, synchronizedAccountCount };
       }
+      if (!hasTransactionCapability(broker)) {
+        return { succeeded: false, synchronizedAccountCount };
+      }
+      const transactionOutcome = await new SynchronizePortfolioTransactions(
+        broker,
+        this.#dependencies.portfolioHistory,
+      ).execute(provider, account.providerAccountId);
+      if (transactionOutcome.status === 'failed') {
+        return { succeeded: false, synchronizedAccountCount };
+      }
       await this.#dependencies.portfolioAccountOwnership.assign(
         userId,
         provider,
@@ -175,6 +195,14 @@ export class SynchronizeOwnedIbkrFlexPortfolios {
     }).execute(provider, providerAccountId);
     return outcome.status === 'synchronized';
   }
+}
+
+function hasTransactionCapability(
+  broker: BrokerAdapter,
+): broker is BrokerAdapter & TransactionCapability {
+  return (
+    'getTransactions' in broker && typeof broker.getTransactions === 'function'
+  );
 }
 
 function wait(milliseconds: number): Promise<void> {

@@ -30,6 +30,7 @@ import {
   type GetPortfolioRebalancingGuidance,
   type CapturePortfolioSnapshot,
   type GetPortfolioPerformance,
+  type GetPortfolioInsights,
 } from '#modules/portfolio/public';
 import {
   portfolioRoutes,
@@ -50,6 +51,7 @@ export interface BuildAppOptions {
   readonly getPortfolioRebalancingGuidance?: GetPortfolioRebalancingGuidance;
   readonly capturePortfolioSnapshot?: CapturePortfolioSnapshot;
   readonly getPortfolioPerformance?: GetPortfolioPerformance;
+  readonly getPortfolioInsights?: GetPortfolioInsights;
   readonly portfolioSynchronization?: PortfolioRoutesOptions['portfolioSynchronization'];
   readonly portfolioAccountAccess: PortfolioAccountAccess;
   readonly registerIbkrFlexCredentials?: Pick<
@@ -148,6 +150,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     ...(options.getPortfolioPerformance === undefined
       ? {}
       : { getPortfolioPerformance: options.getPortfolioPerformance }),
+    ...(options.getPortfolioInsights === undefined
+      ? {}
+      : { getPortfolioInsights: options.getPortfolioInsights }),
     ...(options.portfolioSynchronization === undefined
       ? {}
       : { portfolioSynchronization: options.portfolioSynchronization }),

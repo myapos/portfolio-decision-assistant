@@ -136,6 +136,10 @@ vi.mock('@/features/portfolio/components/portfolio-performance', () => ({
   PortfolioPerformance: () => <div>Portfolio performance</div>,
 }));
 
+vi.mock('@/features/portfolio/components/portfolio-insights', () => ({
+  PortfolioInsights: () => <div>Portfolio insights</div>,
+}));
+
 describe('OwnedPortfolioPositionsPage', () => {
   beforeEach(() => {
     portfolioQueryState.accounts = portfolioAccounts();

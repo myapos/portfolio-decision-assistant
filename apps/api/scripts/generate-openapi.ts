@@ -17,6 +17,7 @@ import {
   GetPortfolioRebalancingGuidance,
   CapturePortfolioSnapshot,
   GetPortfolioPerformance,
+  GetPortfolioInsights,
 } from '#modules/portfolio/public';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
 import { InMemoryPortfolioAccountAccess } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-account-access';
@@ -96,6 +97,10 @@ const app = buildApp({
     portfolioHistory,
   ),
   getPortfolioPerformance: new GetPortfolioPerformance(portfolioHistory),
+  getPortfolioInsights: new GetPortfolioInsights(
+    getPortfolioAllocation,
+    ownedPositions,
+  ),
   portfolioSynchronization: {
     request: () => ({
       disposition: 'started',
