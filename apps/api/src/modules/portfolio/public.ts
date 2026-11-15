@@ -37,6 +37,10 @@ export {
   type SynchronizePositionsOutcome,
 } from '#modules/portfolio/application/synchronize-portfolio-positions';
 export { SynchronizePortfolioCashBalances } from '#modules/portfolio/application/synchronize-portfolio-cash-balances';
+export { SynchronizePortfolioTransactions } from '#modules/portfolio/application/synchronize-portfolio-transactions';
+export { CapturePortfolioSnapshot } from '#modules/portfolio/application/capture-portfolio-snapshot';
+export { GetPortfolioPerformance } from '#modules/portfolio/application/get-portfolio-performance';
+export type { PortfolioHistoryRepository } from '#modules/portfolio/application/ports/portfolio-history-repository';
 export type {
   PortfolioPosition,
   PortfolioValue,

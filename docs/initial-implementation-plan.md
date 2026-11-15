@@ -659,8 +659,20 @@ operation was offered.
 
 ### 18. Transactions, snapshots, and performance
 
-- Add broker transaction, dividend, fee, deposit, and withdrawal capabilities
-  incrementally based on validated provider support.
+Status: **complete**. ADR-018 defines optional read-only transaction
+capabilities, correction-aware idempotent reconciliation, append-only coherent
+valuation snapshots, and Modified Dietz returns. The implemented mock slice
+validates deposits, dividends, fees, snapshot eligibility, exact-decimal return
+calculation, persistence, generated API contracts, and accessible method and
+limitation disclosure. Real providers remain unsupported until their
+transaction resources are validated rather than treating missing capability as
+an empty history. Local browser acceptance on November 15, 2026 verified a
+9.52% Modified Dietz return from EUR 1,000 to EUR 1,200 with one EUR 100
+midpoint deposit, visible inputs and limitations, keyboard snapshot capture,
+explicit skip reasons, and light and dark theme rendering. The existing
+multi-provider local identity correctly remained unavailable because its real
+providers do not yet expose complete transaction history.
+
 - Create immutable historical snapshots only when ADR-008's coherent valuation
   input requirements are satisfied.
 - Select and document return methodologies before presenting performance,
@@ -670,6 +682,15 @@ operation was offered.
 
 ### 19. Alerts and explainable insights
 
+- Complete the real-provider performance path by validating and implementing
+  read-only transaction, dividend, fee, deposit, and withdrawal capabilities
+  for IBKR and Alpaca. Integrate each supported resource with the Step 18
+  correction-aware reconciliation and completeness rules; never interpret an
+  unsupported or incomplete provider history as an empty history.
+- Verify that coherent snapshots include the combined live IBKR and Alpaca
+  valuation and that Modified Dietz becomes available only when transaction
+  history is complete for every owned account. Preserve account-level failure,
+  provenance, effective-time, exact-decimal, and historical-FX semantics.
 - Begin with deterministic application-owned rules for allocation drift,
   concentration, stale data, synchronization failure, and other demonstrated
   user needs.
@@ -680,7 +701,7 @@ operation was offered.
 - Add delivery channels only after the in-application alert model and user
   preferences are proven useful.
 
-Steps 12–18 turn the validated aggregation foundation into the intended
+Steps 12–19 turn the validated aggregation foundation into the intended
 decision-support product. They remain read-only: trading, money movement, and
 automatic order execution require a separate security and architecture
 decision.

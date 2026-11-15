@@ -9,9 +9,11 @@ import {
 import {
   SynchronizePortfolioCashBalances,
   SynchronizePortfolioPositions,
+  SynchronizePortfolioTransactions,
 } from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
+import { PrismaPortfolioHistoryRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-history-repository';
 
 loadEnvironment({
   path: fileURLToPath(new URL('../../../.env', import.meta.url)),
@@ -45,9 +47,18 @@ try {
       `Mock cash synchronization failed: ${cashOutcome.errorCode}`,
     );
   }
+  const transactionOutcome = await new SynchronizePortfolioTransactions(
+    broker,
+    new PrismaPortfolioHistoryRepository(prisma),
+  ).execute('mock', mockProviderAccountId);
+  if (transactionOutcome.status === 'failed') {
+    throw new Error(
+      `Mock transaction synchronization failed: ${transactionOutcome.errorCode}`,
+    );
+  }
 
   console.log(
-    `Synchronized ${outcome.positionCount} positions and ${cashOutcome.cashBalanceCount} cash balances for ${mockProviderAccountId}.`,
+    `Synchronized ${outcome.positionCount} positions, ${cashOutcome.cashBalanceCount} cash balances, and ${transactionOutcome.transactionCount} transactions for ${mockProviderAccountId}.`,
   );
 } finally {
   await prisma.$disconnect();

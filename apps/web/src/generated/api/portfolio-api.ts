@@ -26,6 +26,7 @@ import type {
   AuthenticationServiceUnavailable,
   AuthorizationError,
   BrokerConnectionStatusResponse,
+  CapturePortfolioSnapshotResponse,
   DisconnectIbkrFlexCredential401,
   DisconnectIbkrFlexCredential503,
   DisconnectIbkrFlexCredentialResponse,
@@ -40,6 +41,7 @@ import type {
   PortfolioAllocationResponse,
   PortfolioContributionRecommendation,
   PortfolioContributionRequest,
+  PortfolioPerformanceResponse,
   PortfolioPositionsResponse,
   PortfolioRebalancingGuidance,
   PortfolioReportingCurrency,
@@ -75,6 +77,330 @@ const withQueryKey = <T extends object, K>(
   }
   return result;
 };
+
+export type capturePortfolioSnapshotResponse200 = {
+  data: CapturePortfolioSnapshotResponse;
+  status: 200;
+};
+
+export type capturePortfolioSnapshotResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type capturePortfolioSnapshotResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type capturePortfolioSnapshotResponseSuccess =
+  capturePortfolioSnapshotResponse200 & {
+    headers: Headers;
+  };
+export type capturePortfolioSnapshotResponseError = (
+  capturePortfolioSnapshotResponse401 | capturePortfolioSnapshotResponse503
+) & {
+  headers: Headers;
+};
+
+export type capturePortfolioSnapshotResponse =
+  | capturePortfolioSnapshotResponseSuccess
+  | capturePortfolioSnapshotResponseError;
+
+export const getCapturePortfolioSnapshotUrl = () => {
+  return `/api/portfolio/snapshots`;
+};
+
+/**
+ * @summary Capture an immutable coherent portfolio valuation snapshot
+ */
+export const capturePortfolioSnapshot = async (
+  options?: RequestInit,
+): Promise<capturePortfolioSnapshotResponse> => {
+  const res = await fetch(getCapturePortfolioSnapshotUrl(), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: capturePortfolioSnapshotResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as capturePortfolioSnapshotResponse;
+};
+
+export const getCapturePortfolioSnapshotMutationOptions = <
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof capturePortfolioSnapshot>>,
+    TError,
+    void,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof capturePortfolioSnapshot>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ['capturePortfolioSnapshot'];
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof capturePortfolioSnapshot>>,
+    void
+  > = () => {
+    return capturePortfolioSnapshot(fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CapturePortfolioSnapshotMutationResult = NonNullable<
+  Awaited<ReturnType<typeof capturePortfolioSnapshot>>
+>;
+
+export type CapturePortfolioSnapshotMutationError =
+  AuthenticationError | AuthenticationServiceUnavailable;
+
+/**
+ * @summary Capture an immutable coherent portfolio valuation snapshot
+ */
+export const useCapturePortfolioSnapshot = <
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof capturePortfolioSnapshot>>,
+      TError,
+      void,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof capturePortfolioSnapshot>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getCapturePortfolioSnapshotMutationOptions(options),
+    queryClient,
+  );
+};
+
+export type getPortfolioPerformanceResponse200 = {
+  data: PortfolioPerformanceResponse;
+  status: 200;
+};
+
+export type getPortfolioPerformanceResponse401 = {
+  data: AuthenticationError;
+  status: 401;
+};
+
+export type getPortfolioPerformanceResponse503 = {
+  data: AuthenticationServiceUnavailable;
+  status: 503;
+};
+
+export type getPortfolioPerformanceResponseSuccess =
+  getPortfolioPerformanceResponse200 & {
+    headers: Headers;
+  };
+export type getPortfolioPerformanceResponseError = (
+  getPortfolioPerformanceResponse401 | getPortfolioPerformanceResponse503
+) & {
+  headers: Headers;
+};
+
+export type getPortfolioPerformanceResponse =
+  getPortfolioPerformanceResponseSuccess | getPortfolioPerformanceResponseError;
+
+export const getGetPortfolioPerformanceUrl = () => {
+  return `/api/portfolio/performance`;
+};
+
+/**
+ * @summary Get the Modified Dietz return across coherent snapshots
+ */
+export const getPortfolioPerformance = async (
+  options?: RequestInit,
+): Promise<getPortfolioPerformanceResponse> => {
+  const res = await fetch(getGetPortfolioPerformanceUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getPortfolioPerformanceResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getPortfolioPerformanceResponse;
+};
+
+export const getGetPortfolioPerformanceQueryKey = () => {
+  return [`/api/portfolio/performance`] as const;
+};
+
+export const getGetPortfolioPerformanceQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPortfolioPerformance>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getPortfolioPerformance>>,
+      TError,
+      TData
+    >
+  >;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPortfolioPerformanceQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPortfolioPerformance>>
+  > = ({ signal }) => getPortfolioPerformance({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPortfolioPerformance>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPortfolioPerformanceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPortfolioPerformance>>
+>;
+export type GetPortfolioPerformanceQueryError =
+  AuthenticationError | AuthenticationServiceUnavailable;
+
+export function useGetPortfolioPerformance<
+  TData = Awaited<ReturnType<typeof getPortfolioPerformance>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioPerformance>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioPerformance>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioPerformance>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioPerformance<
+  TData = Awaited<ReturnType<typeof getPortfolioPerformance>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioPerformance>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortfolioPerformance>>,
+          TError,
+          Awaited<ReturnType<typeof getPortfolioPerformance>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetPortfolioPerformance<
+  TData = Awaited<ReturnType<typeof getPortfolioPerformance>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioPerformance>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Get the Modified Dietz return across coherent snapshots
+ */
+
+export function useGetPortfolioPerformance<
+  TData = Awaited<ReturnType<typeof getPortfolioPerformance>>,
+  TError = AuthenticationError | AuthenticationServiceUnavailable,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPortfolioPerformance>>,
+        TError,
+        TData
+      >
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetPortfolioPerformanceQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export type getPortfolioAllocationResponse200 = {
   data: PortfolioAllocationResponse;

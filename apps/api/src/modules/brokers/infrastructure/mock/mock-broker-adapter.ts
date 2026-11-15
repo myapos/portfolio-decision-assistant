@@ -3,6 +3,10 @@ import type {
   BrokerCashBalanceObservation,
   CashBalanceCapability,
 } from '#modules/brokers/application/ports/cash-balance-capability';
+import type {
+  BrokerTransactionObservation,
+  TransactionCapability,
+} from '#modules/brokers/application/ports/transaction-capability';
 import { BrokerIntegrationError } from '#modules/brokers/domain/broker-integration-error';
 import type {
   BrokerAccountObservation,
@@ -72,7 +76,9 @@ export interface MockBrokerAdapterOptions {
   readonly positionsError?: BrokerIntegrationError;
 }
 
-export class MockBrokerAdapter implements BrokerAdapter, CashBalanceCapability {
+export class MockBrokerAdapter
+  implements BrokerAdapter, CashBalanceCapability, TransactionCapability
+{
   readonly #positionsError: BrokerIntegrationError | undefined;
 
   constructor(options: MockBrokerAdapterOptions = {}) {
@@ -122,6 +128,52 @@ export class MockBrokerAdapter implements BrokerAdapter, CashBalanceCapability {
         cash: ExactDecimal.from('250.75'),
         settledCash: ExactDecimal.from('250.75'),
         providerObservedAt,
+        retrievedAt,
+      },
+    ]);
+  }
+
+  getTransactions(
+    requestedProviderAccountId: string,
+  ): Promise<readonly BrokerTransactionObservation[]> {
+    if (requestedProviderAccountId !== mockProviderAccountId) {
+      return Promise.reject(
+        new BrokerIntegrationError(
+          'INVALID_BROKER_DATA',
+          'The requested mock broker account is not configured',
+          { retryable: false },
+        ),
+      );
+    }
+    return Promise.resolve([
+      {
+        providerAccountId: mockProviderAccountId,
+        providerTransactionId: 'MOCK-DEPOSIT-001',
+        type: 'deposit',
+        effectiveAt: '2026-08-01T09:00:00.000Z',
+        currency: CurrencyCode.from('USD'),
+        amount: ExactDecimal.from('1000'),
+        providerObservedAt: '2026-08-01T09:00:00.000Z',
+        retrievedAt,
+      },
+      {
+        providerAccountId: mockProviderAccountId,
+        providerTransactionId: 'MOCK-DIVIDEND-001',
+        type: 'dividend',
+        effectiveAt: '2026-08-15T09:00:00.000Z',
+        currency: CurrencyCode.from('USD'),
+        amount: ExactDecimal.from('12.34'),
+        providerObservedAt: '2026-08-15T09:00:00.000Z',
+        retrievedAt,
+      },
+      {
+        providerAccountId: mockProviderAccountId,
+        providerTransactionId: 'MOCK-FEE-001',
+        type: 'fee',
+        effectiveAt: '2026-08-15T09:00:01.000Z',
+        currency: CurrencyCode.from('USD'),
+        amount: ExactDecimal.from('-0.35'),
+        providerObservedAt: '2026-08-15T09:00:01.000Z',
         retrievedAt,
       },
     ]);

@@ -1174,6 +1174,77 @@ export type PortfolioRebalancingGuidanceOutput = zod.output<
   typeof PortfolioRebalancingGuidance
 >;
 
+export const CapturePortfolioSnapshotResponse = zod.union([
+  zod.object({
+    status: zod.enum(['captured']),
+    snapshotId: zod.string(),
+  }),
+  zod.object({
+    status: zod.enum(['skipped']),
+    reasons: zod.array(zod.string()),
+  }),
+]);
+
+export type CapturePortfolioSnapshotResponse = zod.input<
+  typeof CapturePortfolioSnapshotResponse
+>;
+export type CapturePortfolioSnapshotResponseOutput = zod.output<
+  typeof CapturePortfolioSnapshotResponse
+>;
+
+export const portfolioPerformanceResponseTwoCurrencyRegExp = new RegExp(
+  '^[A-Z]{3}$',
+);
+export const portfolioPerformanceResponseTwoBeginningValueRegExp = new RegExp(
+  '^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$',
+);
+export const portfolioPerformanceResponseTwoEndingValueRegExp = new RegExp(
+  '^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$',
+);
+export const portfolioPerformanceResponseTwoNetExternalCashFlowRegExp =
+  new RegExp('^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$');
+export const portfolioPerformanceResponseTwoReturnRateRegExp = new RegExp(
+  '^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$',
+);
+export const portfolioPerformanceResponseTwoExternalFlowCountMin = 0;
+
+export const PortfolioPerformanceResponse = zod.union([
+  zod.object({
+    status: zod.enum(['unavailable']),
+    reasons: zod.array(zod.string()).min(1),
+  }),
+  zod.object({
+    status: zod.enum(['available']),
+    methodology: zod.enum(['modified-dietz']),
+    from: zod.iso.datetime({ offset: true }),
+    to: zod.iso.datetime({ offset: true }),
+    currency: zod.string().regex(portfolioPerformanceResponseTwoCurrencyRegExp),
+    beginningValue: zod
+      .string()
+      .regex(portfolioPerformanceResponseTwoBeginningValueRegExp),
+    endingValue: zod
+      .string()
+      .regex(portfolioPerformanceResponseTwoEndingValueRegExp),
+    netExternalCashFlow: zod
+      .string()
+      .regex(portfolioPerformanceResponseTwoNetExternalCashFlowRegExp),
+    returnRate: zod
+      .string()
+      .regex(portfolioPerformanceResponseTwoReturnRateRegExp),
+    externalFlowCount: zod
+      .int()
+      .min(portfolioPerformanceResponseTwoExternalFlowCountMin),
+    limitations: zod.array(zod.string()),
+  }),
+]);
+
+export type PortfolioPerformanceResponse = zod.input<
+  typeof PortfolioPerformanceResponse
+>;
+export type PortfolioPerformanceResponseOutput = zod.output<
+  typeof PortfolioPerformanceResponse
+>;
+
 export const BrokerConnectionStatusResponse = zod.object({
   provider: zod.enum(['ibkr']),
   state: zod.union([
@@ -1216,6 +1287,17 @@ export type DisconnectIbkrFlexCredentialResponse = zod.input<
 export type DisconnectIbkrFlexCredentialResponseOutput = zod.output<
   typeof DisconnectIbkrFlexCredentialResponse
 >;
+/**
+ * @summary Capture an immutable coherent portfolio valuation snapshot
+ */
+export const CapturePortfolioSnapshotResponseSchema =
+  CapturePortfolioSnapshotResponse;
+
+/**
+ * @summary Get the Modified Dietz return across coherent snapshots
+ */
+export const GetPortfolioPerformanceResponse = PortfolioPerformanceResponse;
+
 /**
  * @summary Get current allocation and drift from configured targets
  */

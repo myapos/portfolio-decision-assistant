@@ -10,3 +10,15 @@ test('should require authentication before displaying portfolio data', async ({
     page.getByRole('heading', { name: 'Portfolio positions' }),
   ).not.toBeVisible();
 });
+
+test('should create the test session from the sign-in action', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: 'Sign in' }).click();
+
+  await expect(
+    page.getByRole('heading', { name: 'Portfolio positions' }),
+  ).toBeVisible();
+});

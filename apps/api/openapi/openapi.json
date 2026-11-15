@@ -1580,6 +1580,87 @@
           }
         ]
       },
+      "CapturePortfolioSnapshotResponse": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": ["status", "snapshotId"],
+            "properties": {
+              "status": { "type": "string", "enum": ["captured"] },
+              "snapshotId": { "type": "string" }
+            }
+          },
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": ["status", "reasons"],
+            "properties": {
+              "status": { "type": "string", "enum": ["skipped"] },
+              "reasons": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        ]
+      },
+      "PortfolioPerformanceResponse": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": ["status", "reasons"],
+            "properties": {
+              "status": { "type": "string", "enum": ["unavailable"] },
+              "reasons": {
+                "minItems": 1,
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          },
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "status",
+              "methodology",
+              "from",
+              "to",
+              "currency",
+              "beginningValue",
+              "endingValue",
+              "netExternalCashFlow",
+              "returnRate",
+              "externalFlowCount",
+              "limitations"
+            ],
+            "properties": {
+              "status": { "type": "string", "enum": ["available"] },
+              "methodology": { "type": "string", "enum": ["modified-dietz"] },
+              "from": { "format": "date-time", "type": "string" },
+              "to": { "format": "date-time", "type": "string" },
+              "currency": { "pattern": "^[A-Z]{3}$", "type": "string" },
+              "beginningValue": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                "type": "string"
+              },
+              "endingValue": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                "type": "string"
+              },
+              "netExternalCashFlow": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                "type": "string"
+              },
+              "returnRate": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                "type": "string"
+              },
+              "externalFlowCount": { "minimum": 0, "type": "integer" },
+              "limitations": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        ]
+      },
       "BrokerConnectionStatusResponse": {
         "additionalProperties": false,
         "type": "object",
@@ -1617,6 +1698,82 @@
     }
   },
   "paths": {
+    "/api/portfolio/snapshots": {
+      "post": {
+        "operationId": "capturePortfolioSnapshot",
+        "summary": "Capture an immutable coherent portfolio valuation snapshot",
+        "tags": ["Portfolio"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapturePortfolioSnapshotResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthenticationError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationServiceUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portfolio/performance": {
+      "get": {
+        "operationId": "getPortfolioPerformance",
+        "summary": "Get the Modified Dietz return across coherent snapshots",
+        "tags": ["Portfolio"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioPerformanceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthenticationError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationServiceUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/portfolio/allocation": {
       "get": {
         "operationId": "getPortfolioAllocation",

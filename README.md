@@ -66,8 +66,8 @@ The project is also a Staff-level engineering learning environment. Architectura
 |   15 | Target allocation and drift         | Complete | Exact targets, classification, drift, warnings, and local acceptance verified      |
 |   16 | Contribution recommendations        | Complete | Hypothetical contributions, asset-class guidance, drift, and limitations verified  |
 |   17 | Read-only rebalancing guidance      | Complete | Balanced asset-class increases and decreases verified with read-only limitations   |
-|   18 | Transactions and performance        | Planned  | Add cash flows, coherent snapshots, and documented return calculations             |
-|   19 | Alerts and explainable insights     | Planned  | Add deterministic rules with visible evidence and limitations                      |
+|   18 | Transactions and performance        | Complete | Cash flows, coherent snapshots, and Modified Dietz returns with visible limitations |
+|   19 | Live performance and insights       | Planned  | Enable supported live broker history, then add explainable deterministic alerts    |
 
 See the [initial implementation plan](docs/initial-implementation-plan.md) for
 the detailed scope, evidence, and acceptance criteria for each step.
