@@ -126,3 +126,21 @@ export const mockPortfolioResponse = {
   positions: [mockPosition],
   freshness: mockFreshness,
 };
+
+export const mockPortfolioPerformanceResponse = {
+  status: 'available',
+  methodology: 'modified-dietz',
+  from: '2026-08-10T12:00:00.000Z',
+  to: '2026-08-20T12:00:00.000Z',
+  currency: 'EUR',
+  beginningValue: '1000',
+  endingValue: '1200',
+  netExternalCashFlow: '100',
+  returnRate: '0.095238095238095238',
+  externalFlowCount: 1,
+  limitations: [
+    'Estimated from period-end values and time-weighted external cash flows.',
+    'Not annualized and not a time-weighted or internal rate of return.',
+    'Trades, dividends, and fees are treated as internal portfolio effects.',
+  ],
+};

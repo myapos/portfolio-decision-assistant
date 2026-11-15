@@ -24,7 +24,11 @@ export function Auth0Provider({ children }: { readonly children: ReactNode }) {
     getAccessTokenSilently: () => Promise.resolve('e2e-dummy-access-token'),
     isAuthenticated,
     isLoading: false,
-    loginWithRedirect: () => Promise.resolve(),
+    loginWithRedirect: () => {
+      document.cookie = `${authCookie}=true; Path=/; Secure; SameSite=Lax`;
+      setIsAuthenticated(true);
+      return Promise.resolve();
+    },
     logout: () => {
       document.cookie = `${authCookie}=; Max-Age=0; Path=/; Secure; SameSite=Lax`;
       setIsAuthenticated(false);

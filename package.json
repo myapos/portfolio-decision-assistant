@@ -31,6 +31,7 @@
     "portfolio:sync-ibkr-flex": "npm run portfolio:sync-ibkr-flex --workspace @portfolio-decision-assistant/api",
     "portfolio:sync-alpaca-paper": "npm run portfolio:sync-alpaca-paper --workspace @portfolio-decision-assistant/api",
     "portfolio:sync-ibkr-cpgw": "npm run portfolio:sync-ibkr-cpgw --workspace @portfolio-decision-assistant/api",
+    "portfolio:seed-mock-performance": "npm run portfolio:seed-mock-performance --workspace @portfolio-decision-assistant/api",
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "playwright test",

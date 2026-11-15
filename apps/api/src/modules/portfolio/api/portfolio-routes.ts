@@ -10,6 +10,8 @@ import type { GetPortfolioAllocation } from '#modules/portfolio/application/get-
 import type { SetPortfolioAllocationPlan } from '#modules/portfolio/application/set-portfolio-allocation-plan';
 import type { RecommendPortfolioContribution } from '#modules/portfolio/application/recommend-portfolio-contribution';
 import type { GetPortfolioRebalancingGuidance } from '#modules/portfolio/application/get-portfolio-rebalancing-guidance';
+import type { CapturePortfolioSnapshot } from '#modules/portfolio/application/capture-portfolio-snapshot';
+import type { GetPortfolioPerformance } from '#modules/portfolio/application/get-portfolio-performance';
 import type {
   AllocationAssetClass,
   InstrumentAllocationAssetClass,
@@ -42,6 +44,11 @@ import {
   portfolioRebalancingGuidanceSchema,
   savedPortfolioAllocationPlanSchema,
 } from '#modules/portfolio/api/portfolio-allocation-schemas';
+import {
+  capturePortfolioSnapshotResponseSchema,
+  portfolioHistoryApiSchemas,
+  portfolioPerformanceResponseSchema,
+} from '#modules/portfolio/api/portfolio-history-schemas';
 import { ExactDecimal } from '#shared/domain/exact-decimal';
 
 export interface PortfolioRoutesOptions {
@@ -54,6 +61,8 @@ export interface PortfolioRoutesOptions {
   readonly setPortfolioAllocationPlan?: SetPortfolioAllocationPlan;
   readonly recommendPortfolioContribution?: RecommendPortfolioContribution;
   readonly getPortfolioRebalancingGuidance?: GetPortfolioRebalancingGuidance;
+  readonly capturePortfolioSnapshot?: CapturePortfolioSnapshot;
+  readonly getPortfolioPerformance?: GetPortfolioPerformance;
   readonly portfolioSynchronization?: {
     request(
       userId: string,
@@ -71,6 +80,70 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
   }
   for (const schema of portfolioAllocationApiSchemas) {
     app.addSchema(schema);
+  }
+  for (const schema of portfolioHistoryApiSchemas) app.addSchema(schema);
+
+  if (options.capturePortfolioSnapshot !== undefined) {
+    app.post(
+      '/api/portfolio/snapshots',
+      {
+        schema: {
+          operationId: 'capturePortfolioSnapshot',
+          tags: ['Portfolio'],
+          summary: 'Capture an immutable coherent portfolio valuation snapshot',
+          response: {
+            200: Type.Ref(capturePortfolioSnapshotResponseSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        const result = await options.capturePortfolioSnapshot!.execute(user.id);
+        return result.status === 'captured'
+          ? result
+          : { ...result, reasons: [...result.reasons] };
+      },
+    );
+  }
+
+  if (options.getPortfolioPerformance !== undefined) {
+    app.get(
+      '/api/portfolio/performance',
+      {
+        schema: {
+          operationId: 'getPortfolioPerformance',
+          tags: ['Portfolio'],
+          summary: 'Get the Modified Dietz return across coherent snapshots',
+          response: {
+            200: Type.Ref(portfolioPerformanceResponseSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        const result = await options.getPortfolioPerformance!.execute(user.id);
+        return result.status === 'unavailable'
+          ? { ...result, reasons: [...result.reasons] }
+          : {
+              ...result,
+              beginningValue: result.beginningValue.toString(),
+              endingValue: result.endingValue.toString(),
+              netExternalCashFlow: result.netExternalCashFlow.toString(),
+              returnRate: result.returnRate.toString(),
+              limitations: [...result.limitations],
+            };
+      },
+    );
   }
 
   if (options.getPortfolioAllocation !== undefined) {

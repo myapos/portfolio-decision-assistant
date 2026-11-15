@@ -156,7 +156,7 @@ Portfolio analysis and decision logic should remain separate from external integ
 
 ## Current state
 
-Architecture decisions are accepted through ADR-017. The workspace foundation,
+Architecture decisions are accepted through ADR-018. The workspace foundation,
 canonical broker observations and deterministic mock adapter, and idempotent
 portfolio position synchronization with Prisma/PostgreSQL persistence are
 implemented. The positions read API, generated OpenAPI contract, generated
@@ -225,3 +225,9 @@ asset-class values with target values at the current portfolio total, exposes
 increase, decrease, or hold differences, and remains unavailable when
 unclassified holdings prevent a complete calculation. It does not select
 instruments or accounts and never prepares or places orders.
+
+ADR-018 adds optional read-only transaction observations, immutable coherent
+valuation snapshots, and exact-decimal Modified Dietz returns. Deposits and
+withdrawals are time-weighted external cash flows; trades, dividends, and fees
+remain internal portfolio effects. Returns disclose their inputs and
+limitations and are unavailable without two comparable coherent snapshots.

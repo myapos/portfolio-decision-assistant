@@ -29,6 +29,8 @@ import {
   SetPortfolioAllocationPlan,
   RecommendPortfolioContribution,
   GetPortfolioRebalancingGuidance,
+  CapturePortfolioSnapshot,
+  GetPortfolioPerformance,
 } from '#modules/portfolio/public';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
@@ -36,6 +38,7 @@ import { PrismaPortfolioAccountAccess } from '#modules/portfolio/infrastructure/
 import { PrismaPortfolioAccountOwnership } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-ownership';
 import { PrismaPortfolioValuationPreference } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-valuation-preference';
 import { PrismaPortfolioAllocationPlanRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-allocation-plan-repository';
+import { PrismaPortfolioHistoryRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-history-repository';
 import { EcbReferenceExchangeRates } from '#modules/portfolio/infrastructure/ecb/ecb-reference-exchange-rates';
 import { resolveLocalOnlyHost } from '#shared/infrastructure/runtime/listen-host';
 import {
@@ -78,6 +81,7 @@ const portfolioValuationPreference = new PrismaPortfolioValuationPreference(
 const portfolioAllocationPlans = new PrismaPortfolioAllocationPlanRepository(
   prisma,
 );
+const portfolioHistory = new PrismaPortfolioHistoryRepository(prisma);
 const getOwnedPortfolioPositions = new GetOwnedPortfolioPositions(
   portfolioRepository,
   portfolioAccountOwnership,
@@ -180,6 +184,11 @@ const app = buildApp({
   getPortfolioRebalancingGuidance: new GetPortfolioRebalancingGuidance(
     getPortfolioAllocation,
   ),
+  capturePortfolioSnapshot: new CapturePortfolioSnapshot(
+    getOwnedPortfolioOverview,
+    portfolioHistory,
+  ),
+  getPortfolioPerformance: new GetPortfolioPerformance(portfolioHistory),
   getBrokerConnectionStatus: new GetBrokerConnectionStatus(
     ibkrCpgwConnectionProbe,
   ),

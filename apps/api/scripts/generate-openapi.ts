@@ -15,11 +15,14 @@ import {
   SetPortfolioAllocationPlan,
   RecommendPortfolioContribution,
   GetPortfolioRebalancingGuidance,
+  CapturePortfolioSnapshot,
+  GetPortfolioPerformance,
 } from '#modules/portfolio/public';
 import { InMemoryPortfolioRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-repository';
 import { InMemoryPortfolioAccountAccess } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-account-access';
 import { InMemoryPortfolioValuationPreference } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-valuation-preference';
 import { InMemoryPortfolioAllocationPlanRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-allocation-plan-repository';
+import { InMemoryPortfolioHistoryRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-history-repository';
 import { CurrencyCode } from '#shared/domain/currency-code';
 import { ExactDecimal } from '#shared/domain/exact-decimal';
 
@@ -30,6 +33,7 @@ const portfolioAccountAccess = new InMemoryPortfolioAccountAccess();
 const portfolioRepository = new InMemoryPortfolioRepository();
 const valuationPreference = new InMemoryPortfolioValuationPreference();
 const allocationPlans = new InMemoryPortfolioAllocationPlanRepository();
+const portfolioHistory = new InMemoryPortfolioHistoryRepository();
 const portfolioAccountOwnership = {
   assign: () => Promise.resolve(),
   listOwnedAccountIds: () => Promise.resolve([]),
@@ -87,6 +91,11 @@ const app = buildApp({
   getPortfolioRebalancingGuidance: new GetPortfolioRebalancingGuidance(
     getPortfolioAllocation,
   ),
+  capturePortfolioSnapshot: new CapturePortfolioSnapshot(
+    ownedOverview,
+    portfolioHistory,
+  ),
+  getPortfolioPerformance: new GetPortfolioPerformance(portfolioHistory),
   portfolioSynchronization: {
     request: () => ({
       disposition: 'started',

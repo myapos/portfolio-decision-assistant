@@ -4,6 +4,11 @@ export type {
   CashBalanceCapability,
 } from '#modules/brokers/application/ports/cash-balance-capability';
 export type {
+  BrokerTransactionObservation,
+  BrokerTransactionType,
+  TransactionCapability,
+} from '#modules/brokers/application/ports/transaction-capability';
+export type {
   AlpacaPaperCredentials,
   AlpacaPaperCredentialVault,
 } from '#modules/brokers/application/ports/alpaca-paper-credential-vault';

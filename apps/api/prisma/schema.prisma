@@ -13,6 +13,7 @@ model User {
   alpacaPaperCredential   AlpacaPaperCredential?
   allocationTargets       PortfolioAllocationTarget[]
   classificationOverrides PortfolioInstrumentClassificationOverride[]
+  portfolioSnapshots      PortfolioSnapshot[]
 }
 
 model AlpacaPaperCredential {
@@ -193,4 +194,50 @@ model PortfolioInstrumentClassificationOverride {
 
   @@id([userId, provider, providerAccountId, providerInstrumentId])
   @@index([userId])
+}
+
+model PortfolioTransaction {
+  provider              String
+  providerAccountId     String
+  providerTransactionId String
+  type                  String
+  effectiveAt           DateTime
+  currency              String    @db.VarChar(3)
+  amount                Decimal   @db.Decimal(65, 30)
+  providerObservedAt    DateTime?
+  retrievedAt           DateTime
+  revision              Int       @default(1)
+  correctedAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@id([provider, providerAccountId, providerTransactionId])
+  @@index([provider, providerAccountId, effectiveAt])
+}
+
+model TransactionsFreshness {
+  provider          String
+  providerAccountId String
+  lastSuccessfulAt  DateTime
+  updatedAt         DateTime @updatedAt
+
+  @@id([provider, providerAccountId])
+}
+
+model PortfolioSnapshot {
+  id               String    @id @default(cuid())
+  userId           String
+  capturedAt       DateTime
+  valuationAt      DateTime
+  value            Decimal   @db.Decimal(65, 30)
+  currency         String    @db.VarChar(3)
+  earliestInputAt  DateTime?
+  latestInputAt    DateTime?
+  exchangeRates    Json
+  inputFingerprint String
+  createdAt        DateTime  @default(now())
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, inputFingerprint])
+  @@index([userId, valuationAt])
 }
