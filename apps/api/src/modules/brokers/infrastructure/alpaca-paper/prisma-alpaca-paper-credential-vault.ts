@@ -48,6 +48,14 @@ export class PrismaAlpacaPaperCredentialVault implements AlpacaPaperCredentialVa
     return encrypted === null ? null : this.cipher.decrypt(userId, encrypted);
   }
 
+  async listOwnerUserIds(): Promise<readonly string[]> {
+    const credentials = await this.prisma.alpacaPaperCredential.findMany({
+      select: { userId: true },
+      orderBy: { userId: 'asc' },
+    });
+    return credentials.map(({ userId }) => userId);
+  }
+
   async disconnect(userId: string): Promise<boolean> {
     return this.prisma.$transaction(async (transaction) => {
       const deleted = await transaction.alpacaPaperCredential.deleteMany({

@@ -903,6 +903,33 @@ export type SavedPortfolioAllocationPlanOutput = zod.output<
   typeof SavedPortfolioAllocationPlan
 >;
 
+export const PortfolioInsightsResponse = zod.object({
+  evaluatedAt: zod.iso.datetime({ offset: true }),
+  insights: zod.array(
+    zod.object({
+      id: zod.string().min(1),
+      kind: zod.union([
+        zod.enum(['allocation-drift']),
+        zod.enum(['concentration']),
+        zod.enum(['stale-data']),
+        zod.enum(['synchronization-failure']),
+      ]),
+      severity: zod.union([zod.enum(['information']), zod.enum(['warning'])]),
+      title: zod.string().min(1),
+      explanation: zod.string().min(1),
+      evidence: zod.array(zod.string().min(1)).min(1),
+    }),
+  ),
+  limitations: zod.array(zod.string().min(1)).min(1),
+});
+
+export type PortfolioInsightsResponse = zod.input<
+  typeof PortfolioInsightsResponse
+>;
+export type PortfolioInsightsResponseOutput = zod.output<
+  typeof PortfolioInsightsResponse
+>;
+
 export const portfolioContributionRequestContributionAmountMax = 32;
 
 export const portfolioContributionRequestContributionAmountRegExp = new RegExp(
@@ -1302,6 +1329,11 @@ export const GetPortfolioPerformanceResponse = PortfolioPerformanceResponse;
  * @summary Get current allocation and drift from configured targets
  */
 export const GetPortfolioAllocationResponse = PortfolioAllocationResponse;
+
+/**
+ * @summary Get deterministic explainable portfolio insights
+ */
+export const GetPortfolioInsightsResponse = PortfolioInsightsResponse;
 
 /**
  * @summary Replace allocation targets and classification overrides

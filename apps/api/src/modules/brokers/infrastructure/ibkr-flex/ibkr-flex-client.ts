@@ -1,5 +1,6 @@
 import { BrokerIntegrationError } from '#modules/brokers/domain/broker-integration-error';
 import type { BrokerPositionObservation } from '#modules/brokers/domain/broker-observation';
+import type { BrokerTransactionObservation } from '#modules/brokers/application/ports/transaction-capability';
 import {
   brokerReported,
   unavailable,
@@ -29,11 +30,17 @@ export interface IbkrFlexReportShape {
   readonly elementNames: readonly string[];
   readonly hasOpenPositionsSection: boolean;
   readonly openPositionCount: number;
+  readonly sectionFields: Readonly<Record<string, readonly string[]>>;
+  readonly cashTransactionTypes: readonly string[];
+  readonly timeZoneLabels: readonly string[];
+  readonly dateTimeShapes: readonly string[];
 }
 
 export interface IbkrFlexPositionsReport {
   readonly providerAccountIds: readonly string[];
   readonly positions: readonly BrokerPositionObservation[];
+  readonly transactions: readonly BrokerTransactionObservation[];
+  readonly transactionHistoryComplete: boolean;
   readonly retrievedAt: string;
 }
 
@@ -194,6 +201,8 @@ function parsePositionsReport(xml: string): IbkrFlexPositionsReport {
 
   const retrievedAt = new Date().toISOString();
   const positions: BrokerPositionObservation[] = [];
+  const transactions: BrokerTransactionObservation[] = [];
+  let transactionHistoryComplete = true;
   const providerAccountIds = statements.map((value) => {
     const statement = requireRecord(value, 'FlexStatement');
     const providerAccountId = statement.accountId;
@@ -224,6 +233,30 @@ function parsePositionsReport(xml: string): IbkrFlexPositionsReport {
       );
     }
 
+    const cashTransactions = statement.CashTransactions;
+    const trades = statement.Trades;
+    if (cashTransactions === undefined || trades === undefined) {
+      transactionHistoryComplete = false;
+    } else {
+      const rawCashTransactions =
+        cashTransactions === ''
+          ? []
+          : toArray(
+              requireRecord(cashTransactions, 'CashTransactions')
+                .CashTransaction,
+            );
+      const rawTrades =
+        trades === '' ? [] : toArray(requireRecord(trades, 'Trades').Trade);
+      for (const rawTransaction of rawCashTransactions) {
+        transactions.push(
+          parseCashTransaction(rawTransaction, providerAccountId, retrievedAt),
+        );
+      }
+      for (const rawTrade of rawTrades) {
+        transactions.push(parseTrade(rawTrade, providerAccountId, retrievedAt));
+      }
+    }
+
     return providerAccountId;
   });
 
@@ -241,7 +274,183 @@ function parsePositionsReport(xml: string): IbkrFlexPositionsReport {
     throw invalidProviderData('IBKR Flex returned duplicate positions.');
   }
 
-  return { providerAccountIds, positions, retrievedAt };
+  const transactionKeys = transactions.map(
+    ({ providerAccountId, providerTransactionId }) =>
+      `${providerAccountId}:${providerTransactionId}`,
+  );
+  if (new Set(transactionKeys).size !== transactionKeys.length) {
+    throw invalidProviderData('IBKR Flex returned duplicate transactions.');
+  }
+
+  return {
+    providerAccountIds,
+    positions,
+    transactions,
+    transactionHistoryComplete,
+    retrievedAt,
+  };
+}
+
+function parseCashTransaction(
+  raw: unknown,
+  providerAccountId: string,
+  retrievedAt: string,
+): BrokerTransactionObservation {
+  const transaction = requireRecord(raw, 'CashTransaction');
+  requireMatchingAccount(transaction, providerAccountId, 'cash transaction');
+  const amount = requiredDecimal(transaction.amount, 'cash transaction amount');
+  const providerType = requiredText(transaction.type, 'cash transaction type');
+  return {
+    providerAccountId,
+    providerTransactionId: `cash:${requiredText(transaction.transactionID, 'cash transaction ID')}`,
+    type: cashTransactionType(providerType, amount),
+    effectiveAt: parseFlexDateTime(transaction.dateTime),
+    currency: requiredCurrency(transaction.currency),
+    amount,
+    providerObservedAt: null,
+    retrievedAt,
+  };
+}
+
+function parseTrade(
+  raw: unknown,
+  providerAccountId: string,
+  retrievedAt: string,
+): BrokerTransactionObservation {
+  const trade = requireRecord(raw, 'Trade');
+  requireMatchingAccount(trade, providerAccountId, 'trade');
+  return {
+    providerAccountId,
+    providerTransactionId: `trade:${requiredText(trade.tradeID, 'trade ID')}`,
+    type: 'trade',
+    effectiveAt: parseFlexDateTime(trade.dateTime),
+    currency: requiredCurrency(trade.currency),
+    amount: requiredDecimal(trade.netCash, 'trade net cash'),
+    providerObservedAt: null,
+    retrievedAt,
+  };
+}
+
+function requireMatchingAccount(
+  record: Record<string, unknown>,
+  providerAccountId: string,
+  resource: string,
+): void {
+  if (record.accountId !== providerAccountId) {
+    throw invalidProviderData(
+      `IBKR Flex ${resource} account does not match its statement.`,
+    );
+  }
+}
+
+function cashTransactionType(
+  providerType: string,
+  amount: ExactDecimal,
+): BrokerTransactionObservation['type'] {
+  if (providerType === 'Deposits/Withdrawals') {
+    if (amount.isZero()) {
+      throw invalidProviderData(
+        'IBKR Flex deposit or withdrawal has a zero amount.',
+      );
+    }
+    return amount.toString().startsWith('-') ? 'withdrawal' : 'deposit';
+  }
+  if (providerType.startsWith('Broker Interest')) return 'interest';
+  if (
+    providerType.includes('Dividend') ||
+    providerType.includes('Payment in Lieu')
+  ) {
+    return 'dividend';
+  }
+  if (
+    providerType.includes('Fee') ||
+    providerType.includes('Commission') ||
+    providerType.includes('Withholding Tax')
+  ) {
+    return 'fee';
+  }
+  throw invalidProviderData(
+    'IBKR Flex returned an unsupported cash transaction type.',
+  );
+}
+
+function parseFlexDateTime(value: unknown): string {
+  const source = requiredText(value, 'transaction date and time');
+  const dateOnly = source.match(/^(\d{4})(\d{2})(\d{2})$/u);
+  if (dateOnly !== null) {
+    const [, year, month, day] = dateOnly;
+    const result = new Date(
+      Date.UTC(Number(year), Number(month) - 1, Number(day), 12),
+    );
+    if (
+      Number.isNaN(result.getTime()) ||
+      result.toISOString().slice(0, 10) !== `${year}-${month}-${day}`
+    ) {
+      throw invalidProviderData('IBKR Flex transaction date is invalid.');
+    }
+    // Some cash activities have calendar-day precision only. Noon UTC is a
+    // deterministic neutral point within that provider-reported day.
+    return result.toISOString();
+  }
+  const match = source.match(
+    /^(\d{4})(\d{2})(\d{2});(\d{2})(\d{2})(\d{2}) ([A-Z]{2,5}|[+-]\d{4})$/u,
+  );
+  if (match === null) {
+    throw invalidProviderData(
+      'IBKR Flex transaction timestamp has an unsupported format.',
+    );
+  }
+  const [, year, month, day, hour, minute, second, zone] = match;
+  const local = new Date(
+    Date.UTC(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+      Number(hour),
+      Number(minute),
+      Number(second),
+    ),
+  );
+  if (
+    local.getUTCFullYear() !== Number(year) ||
+    local.getUTCMonth() !== Number(month) - 1 ||
+    local.getUTCDate() !== Number(day) ||
+    local.getUTCHours() !== Number(hour) ||
+    local.getUTCMinutes() !== Number(minute) ||
+    local.getUTCSeconds() !== Number(second)
+  ) {
+    throw invalidProviderData('IBKR Flex transaction timestamp is invalid.');
+  }
+  const offsetMinutes = flexOffsetMinutes(zone!);
+  const utc = local.getTime() - offsetMinutes * 60_000;
+  const result = new Date(utc);
+  if (Number.isNaN(result.getTime())) {
+    throw invalidProviderData('IBKR Flex transaction timestamp is invalid.');
+  }
+  return result.toISOString();
+}
+
+function flexOffsetMinutes(zone: string): number {
+  const namedOffsets: Readonly<Record<string, number>> = {
+    UTC: 0,
+    GMT: 0,
+    EST: -5 * 60,
+    EDT: -4 * 60,
+    CET: 60,
+    CEST: 2 * 60,
+    EET: 2 * 60,
+    EEST: 3 * 60,
+  };
+  const named = namedOffsets[zone];
+  if (named !== undefined) return named;
+  const match = zone.match(/^([+-])(\d{2})(\d{2})$/u);
+  if (match === null) {
+    throw invalidProviderData(
+      'IBKR Flex transaction timestamp has an unsupported time zone.',
+    );
+  }
+  const minutes = Number(match[2]) * 60 + Number(match[3]);
+  return match[1] === '-' ? -minutes : minutes;
 }
 
 function parsePosition(
@@ -464,10 +673,126 @@ function describeXmlReport(
     throw invalidProviderData('IBKR Flex returned a non-XML report.');
   }
 
+  let document: unknown;
+  try {
+    document = new XMLParser({
+      ignoreAttributes: false,
+      attributeNamePrefix: '',
+      parseAttributeValue: false,
+    }).parse(xml);
+  } catch {
+    throw invalidProviderData('IBKR Flex returned malformed XML.');
+  }
+  const root = requireRecord(document, 'Flex report');
+  const response = requireRecord(root.FlexQueryResponse, 'FlexQueryResponse');
+  const statementsContainer = requireRecord(
+    response.FlexStatements,
+    'FlexStatements',
+  );
+  const statements = toArray(statementsContainer.FlexStatement).map((value) =>
+    requireRecord(value, 'FlexStatement'),
+  );
+  const sectionFields: Record<string, readonly string[]> = {};
+  for (const [sectionName, itemName] of [
+    ['OpenPositions', 'OpenPosition'],
+    ['CashTransactions', 'CashTransaction'],
+    ['Trades', 'Trade'],
+    // The Client Portal UI labels this section "Transaction Fees", while the
+    // Flex XML contract observed from the configured query names it
+    // TransactionTaxes.
+    ['TransactionTaxes', 'TransactionTax'],
+  ] as const) {
+    sectionFields[sectionName] = collectSectionFields(
+      statements,
+      sectionName,
+      itemName,
+    );
+  }
+  const cashTransactionTypes = [
+    ...new Set(
+      statements.flatMap((statement) => {
+        const section = statement.CashTransactions;
+        if (section === undefined || section === '') return [];
+        const records = toArray(
+          requireRecord(section, 'CashTransactions').CashTransaction,
+        );
+        return records.flatMap((value) => {
+          const type = requireRecord(value, 'CashTransaction').type;
+          return typeof type === 'string' && type.length > 0 ? [type] : [];
+        });
+      }),
+    ),
+  ].sort();
+  const timeZoneLabels = [
+    ...new Set(
+      statements.flatMap((statement) =>
+        ['CashTransactions', 'Trades'].flatMap((sectionName) => {
+          const section = statement[sectionName];
+          if (section === undefined || section === '') return [];
+          const itemName =
+            sectionName === 'CashTransactions' ? 'CashTransaction' : 'Trade';
+          return toArray(requireRecord(section, sectionName)[itemName]).flatMap(
+            (value) => {
+              const dateTime = requireRecord(value, itemName).dateTime;
+              if (typeof dateTime !== 'string') return [];
+              const label = dateTime.match(
+                /\s([A-Za-z]{2,5}|[+-]\d{4})$/u,
+              )?.[1];
+              return label === undefined ? [] : [label];
+            },
+          );
+        }),
+      ),
+    ),
+  ].sort();
+  const dateTimeShapes = [
+    ...new Set(
+      statements.flatMap((statement) =>
+        ['CashTransactions', 'Trades'].flatMap((sectionName) => {
+          const section = statement[sectionName];
+          if (section === undefined || section === '') return [];
+          const itemName =
+            sectionName === 'CashTransactions' ? 'CashTransaction' : 'Trade';
+          return toArray(requireRecord(section, sectionName)[itemName]).flatMap(
+            (value) => {
+              const dateTime = requireRecord(value, itemName).dateTime;
+              return typeof dateTime === 'string'
+                ? [dateTime.replace(/\d/gu, '#').replace(/[A-Za-z]/gu, 'A')]
+                : [];
+            },
+          );
+        }),
+      ),
+    ),
+  ].sort();
+
   return {
     contentType: contentType ?? 'not-reported',
     elementNames,
     hasOpenPositionsSection: elementNames.includes('OpenPositions'),
     openPositionCount: [...xml.matchAll(/<OpenPosition(?:\s|>|\/)/gu)].length,
+    sectionFields,
+    cashTransactionTypes,
+    timeZoneLabels,
+    dateTimeShapes,
   };
+}
+
+function collectSectionFields(
+  statements: readonly Record<string, unknown>[],
+  sectionName: string,
+  itemName: string,
+): readonly string[] {
+  const fields = new Set<string>();
+  for (const statement of statements) {
+    const section = statement[sectionName];
+    if (section === undefined || section === '') continue;
+    const records = toArray(requireRecord(section, sectionName)[itemName]);
+    for (const value of records) {
+      for (const field of Object.keys(requireRecord(value, itemName))) {
+        fields.add(field);
+      }
+    }
+  }
+  return [...fields].sort();
 }

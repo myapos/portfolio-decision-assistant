@@ -9,7 +9,22 @@ import { CurrencyCode } from '#shared/domain/currency-code';
 import { ExactDecimal } from '#shared/domain/exact-decimal';
 
 export class PrismaPortfolioHistoryRepository implements PortfolioHistoryRepository {
-  constructor(private readonly prisma: PrismaClient) {}
+  readonly #historyProviderByOwnedProvider: Readonly<Record<string, string>>;
+  readonly #isProviderVisible: (provider: string) => boolean;
+
+  constructor(
+    private readonly prisma: PrismaClient,
+    options: {
+      readonly historyProviderByOwnedProvider?: Readonly<
+        Record<string, string>
+      >;
+      readonly isProviderVisible?: (provider: string) => boolean;
+    } = {},
+  ) {
+    this.#historyProviderByOwnedProvider =
+      options.historyProviderByOwnedProvider ?? {};
+    this.#isProviderVisible = options.isProviderVisible ?? (() => true);
+  }
 
   async reconcileTransactions(
     transactions: readonly Omit<
@@ -77,23 +92,45 @@ export class PrismaPortfolioHistoryRepository implements PortfolioHistoryReposit
     });
   }
 
-  async hasCompleteTransactionHistory(userId: string): Promise<boolean> {
-    const ownerships = await this.prisma.portfolioAccountOwnership.findMany({
-      where: { userId },
+  async hasCompleteTransactionHistory(
+    userId: string,
+    synchronizedThrough: string,
+  ): Promise<boolean> {
+    const ownerships = (
+      await this.prisma.portfolioAccountOwnership.findMany({
+        where: { userId },
+        select: { provider: true, providerAccountId: true },
+      })
+    ).filter(({ provider }) => this.#isProviderVisible(provider));
+    if (ownerships.length === 0) return false;
+    const synchronized = await this.prisma.transactionsFreshness.findMany({
+      where: {
+        OR: ownerships,
+        lastSuccessfulAt: { gte: new Date(synchronizedThrough) },
+      },
       select: { provider: true, providerAccountId: true },
     });
-    if (ownerships.length === 0) return false;
-    const synchronized = await this.prisma.transactionsFreshness.count({
-      where: { OR: ownerships },
+    const synchronizedKeys = new Set(
+      synchronized.map(({ provider, providerAccountId }) =>
+        accountKey(provider, providerAccountId),
+      ),
+    );
+    return ownerships.every(({ provider, providerAccountId }) => {
+      const historyProvider =
+        this.#historyProviderByOwnedProvider[provider] ?? provider;
+      return synchronizedKeys.has(
+        accountKey(historyProvider, providerAccountId),
+      );
     });
-    return synchronized === ownerships.length;
   }
 
   async getTransactions(userId: string, from: string, to: string) {
-    const ownerships = await this.prisma.portfolioAccountOwnership.findMany({
-      where: { userId },
-      select: { provider: true, providerAccountId: true },
-    });
+    const ownerships = (
+      await this.prisma.portfolioAccountOwnership.findMany({
+        where: { userId },
+        select: { provider: true, providerAccountId: true },
+      })
+    ).filter(({ provider }) => this.#isProviderVisible(provider));
     if (ownerships.length === 0) return [];
     const records = await this.prisma.portfolioTransaction.findMany({
       where: {
@@ -199,4 +236,8 @@ function toSnapshot(record: {
 
 function date(value: string | null): Date | null {
   return value === null ? null : new Date(value);
+}
+
+function accountKey(provider: string, providerAccountId: string): string {
+  return `${provider}\u0000${providerAccountId}`;
 }

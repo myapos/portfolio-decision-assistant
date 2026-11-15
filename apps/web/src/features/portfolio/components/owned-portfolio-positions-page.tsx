@@ -15,6 +15,7 @@ import { PortfolioAllocationPanel } from '@/features/portfolio/components/portfo
 import { PortfolioContributionRecommendation } from '@/features/portfolio/components/portfolio-contribution-recommendation';
 import { PortfolioRebalancingGuidance } from '@/features/portfolio/components/portfolio-rebalancing-guidance';
 import { PortfolioPerformance } from '@/features/portfolio/components/portfolio-performance';
+import { PortfolioInsights } from '@/features/portfolio/components/portfolio-insights';
 import { portfolioRefreshButtonLabel } from '@/features/portfolio/content/portfolio-synchronization-content';
 import { useOwnedPortfolioPositions } from '@/features/portfolio/queries/use-owned-portfolio-positions';
 import { usePortfolioSynchronization } from '@/features/portfolio/queries/use-portfolio-synchronization';
@@ -230,7 +231,12 @@ export function OwnedPortfolioPositionsPage() {
         )}
       </RenderWhen>
       <RenderWhen condition={query.isSuccess && hasAccounts}>
-        {() => <PortfolioPerformance />}
+        {() => (
+          <>
+            <PortfolioInsights />
+            <PortfolioPerformance />
+          </>
+        )}
       </RenderWhen>
       <RenderWhen condition={query.isSuccess && query.data.accounts}>
         {(accounts) =>

@@ -25,6 +25,7 @@
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "auth:grant-mock": "node --conditions=source --import tsx scripts/grant-mock-account-access.ts",
     "alpaca:paper:disconnect": "node --conditions=source --import tsx scripts/disconnect-alpaca-paper-credential.ts",
+    "alpaca:paper:inspect-activities": "node --conditions=source --import tsx scripts/inspect-alpaca-paper-activities.ts",
     "alpaca:paper:register": "node --conditions=source --import tsx scripts/register-alpaca-paper-credentials.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",

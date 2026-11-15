@@ -9,9 +9,11 @@ import { PrismaUserIdentityRepository } from '#modules/identity/infrastructure/p
 import {
   SynchronizePortfolioCashBalances,
   SynchronizePortfolioPositions,
+  SynchronizePortfolioTransactions,
 } from '#modules/portfolio/public';
 import { PrismaPortfolioAccountOwnership } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-account-ownership';
 import { PrismaPortfolioRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-repository';
+import { PrismaPortfolioHistoryRepository } from '#modules/portfolio/infrastructure/prisma/prisma-portfolio-history-repository';
 import { createPrismaClient } from '#shared/infrastructure/prisma/prisma-client';
 import { loopbackHostnames } from '#shared/infrastructure/runtime/loopback-hostnames';
 
@@ -23,28 +25,25 @@ loadEnvironment({
 
 const databaseUrl = requireEnvironment('DATABASE_URL');
 assertLocalDatabase(databaseUrl);
-const providerSubject = process.argv[2];
-if (providerSubject === undefined || providerSubject.length === 0) {
-  throw new Error(
-    'Auth0 subject is required: npm run portfolio:sync-alpaca-paper -- <auth0-subject>',
-  );
-}
-
 const provider = 'alpaca-paper';
 const prisma = createPrismaClient(databaseUrl);
 try {
-  const user = await new PrismaUserIdentityRepository(prisma).resolve({
-    provider: 'auth0',
-    providerSubject,
-  });
   const cipher = new AlpacaPaperCredentialCipher({
     keyBase64: requireEnvironment('BROKER_CREDENTIAL_KEY_BASE64'),
     keyVersion: requireEnvironment('BROKER_CREDENTIAL_KEY_VERSION'),
   });
-  const credentials = await new PrismaAlpacaPaperCredentialVault(
-    prisma,
-    cipher,
-  ).load(user.id);
+  const vault = new PrismaAlpacaPaperCredentialVault(prisma, cipher);
+  const providerSubject = process.argv[2];
+  const userId =
+    providerSubject === undefined || providerSubject.length === 0
+      ? await requireOnlyOwner(vault)
+      : (
+          await new PrismaUserIdentityRepository(prisma).resolve({
+            provider: 'auth0',
+            providerSubject,
+          })
+        ).id;
+  const credentials = await vault.load(userId);
   if (credentials === null) {
     throw new Error('No Alpaca paper credential is registered for this user.');
   }
@@ -73,16 +72,37 @@ try {
       `Alpaca paper cash synchronization failed: ${cashOutcome.errorCode}`,
     );
   }
+  const transactionOutcome = await new SynchronizePortfolioTransactions(
+    broker,
+    new PrismaPortfolioHistoryRepository(prisma),
+  ).execute(provider, providerAccountId);
+  if (transactionOutcome.status === 'failed') {
+    throw new Error(
+      `Alpaca paper positions and cash synchronized, but transaction history remains unavailable: ${transactionOutcome.errorCode}. Previously valid data was preserved. Run npm run alpaca:paper:inspect-activities --workspace=@portfolio-decision-assistant/api and review the sanitized activity types under .local/alpaca/.`,
+    );
+  }
   await new PrismaPortfolioAccountOwnership(prisma).assign(
-    user.id,
+    userId,
     provider,
     providerAccountId,
   );
   console.log(
-    `Synchronized ${outcome.positionCount} Alpaca paper positions and ${cashOutcome.cashBalanceCount} cash balances.`,
+    `Synchronized ${outcome.positionCount} Alpaca paper positions, ${cashOutcome.cashBalanceCount} cash balances, and ${transactionOutcome.transactionCount} monetary transactions.`,
   );
 } finally {
   await prisma.$disconnect();
+}
+
+async function requireOnlyOwner(
+  vault: PrismaAlpacaPaperCredentialVault,
+): Promise<string> {
+  const userIds = await vault.listOwnerUserIds();
+  if (userIds.length !== 1) {
+    throw new Error(
+      'Pass an Auth0 subject when there is not exactly one registered Alpaca owner.',
+    );
+  }
+  return userIds[0]!;
 }
 
 function requireEnvironment(name: string): string {

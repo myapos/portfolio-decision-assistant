@@ -4,6 +4,10 @@ import type {
   CashBalanceCapability,
 } from '#modules/brokers/application/ports/cash-balance-capability';
 import type { AlpacaPaperCredentials } from '#modules/brokers/application/ports/alpaca-paper-credential-vault';
+import type {
+  BrokerTransactionObservation,
+  TransactionCapability,
+} from '#modules/brokers/application/ports/transaction-capability';
 import { BrokerIntegrationError } from '#modules/brokers/domain/broker-integration-error';
 import type {
   BrokerAccountObservation,
@@ -38,7 +42,7 @@ export interface AlpacaPaperAdapterOptions {
 
 /** Read-only adapter pinned to Alpaca's isolated paper API. */
 export class AlpacaPaperAdapter
-  implements BrokerAdapter, CashBalanceCapability
+  implements BrokerAdapter, CashBalanceCapability, TransactionCapability
 {
   readonly #credentials: AlpacaPaperCredentials;
   readonly #now: () => Date;
@@ -137,6 +141,59 @@ export class AlpacaPaperAdapter
     ];
   }
 
+  async getTransactions(
+    providerAccountId: string,
+  ): Promise<readonly BrokerTransactionObservation[]> {
+    const account = (await this.#account).observation;
+    if (account.providerAccountId !== providerAccountId) {
+      throw failure(
+        'AUTHORIZATION',
+        'The requested Alpaca paper account is unavailable.',
+        false,
+      );
+    }
+    const transactions: BrokerTransactionObservation[] = [];
+    let pageToken: string | undefined;
+    for (let page = 0; page < 100; page += 1) {
+      const parameters = new URLSearchParams({
+        direction: 'asc',
+        page_size: '100',
+        ...(pageToken === undefined ? {} : { page_token: pageToken }),
+      });
+      const response = await this.#request(
+        `account/activities?${parameters.toString()}`,
+        this.#credentials,
+      );
+      requireSuccessfulResponse(response);
+      const activities = requireRecordArray(
+        parseJson(response.body),
+        'account activities',
+      );
+      for (const activity of activities) {
+        const transaction = parseActivity(
+          activity,
+          providerAccountId,
+          account.retrievedAt,
+        );
+        if (transaction !== null) transactions.push(transaction);
+      }
+      if (activities.length < 100) break;
+      pageToken = requiredText(activities.at(-1)?.id, 'activity identifier');
+      if (page === 99) {
+        throw invalidData(
+          'Alpaca paper activity pagination exceeded the limit.',
+        );
+      }
+    }
+    const identities = transactions.map(
+      ({ providerTransactionId }) => providerTransactionId,
+    );
+    if (new Set(identities).size !== identities.length) {
+      throw invalidData('Alpaca paper returned duplicate activities.');
+    }
+    return transactions;
+  }
+
   async #loadAccount(): Promise<{
     readonly observation: BrokerAccountObservation;
     readonly cash: unknown;
@@ -163,6 +220,121 @@ export class AlpacaPaperAdapter
       cash: account.cash,
     };
   }
+}
+
+function parseActivity(
+  activity: Record<string, unknown>,
+  providerAccountId: string,
+  retrievedAt: string,
+): BrokerTransactionObservation | null {
+  const providerType = requiredText(activity.activity_type, 'activity type');
+  const providerTransactionId = requiredText(
+    activity.id,
+    'activity identifier',
+  );
+  if (providerType === 'FILL' || providerType === 'CFEE') {
+    // Fills are internal and crypto fees can be asset-denominated without a
+    // canonical monetary amount. Both remain reflected in snapshot value.
+    return null;
+  }
+  const internalStockActivities = new Set([
+    'ACATS',
+    'JNLS',
+    'MA',
+    'NC',
+    'OPASN',
+    'OPCA',
+    'OPCSH',
+    'OPEXC',
+    'OPEXP',
+    'OPTRD',
+    'REORG',
+    'SPIN',
+    'SPLIT',
+  ]);
+  if (internalStockActivities.has(providerType)) return null;
+
+  const amount = requiredDecimal(activity.net_amount, 'activity net amount');
+  const type = alpacaActivityType(providerType, amount);
+  return {
+    providerAccountId,
+    providerTransactionId: `activity:${providerTransactionId}`,
+    type,
+    effectiveAt: alpacaActivityTimestamp(activity),
+    currency: requiredCurrency(activity.currency),
+    amount,
+    providerObservedAt:
+      typeof activity.created_at === 'string'
+        ? requireTimestamp(activity.created_at, 'activity creation time')
+        : null,
+    retrievedAt,
+  };
+}
+
+function alpacaActivityType(
+  providerType: string,
+  amount: ExactDecimal,
+): BrokerTransactionObservation['type'] {
+  if (providerType === 'CSD') return requireSignedFlow(amount, 'deposit');
+  if (providerType === 'CSW') return requireSignedFlow(amount, 'withdrawal');
+  if (providerType === 'ACATC' || providerType === 'JNLC') {
+    if (amount.isZero()) {
+      throw invalidData('Alpaca paper cash transfer has a zero amount.');
+    }
+    return amount.toString().startsWith('-') ? 'withdrawal' : 'deposit';
+  }
+  if (providerType.startsWith('DIV')) return 'dividend';
+  if (providerType === 'INT' || providerType.startsWith('INT')) {
+    return 'interest';
+  }
+  if (
+    providerType === 'FEE' ||
+    providerType === 'PTC' ||
+    providerType === 'PTR'
+  ) {
+    return 'fee';
+  }
+  throw invalidData('Alpaca paper returned an unsupported activity type.');
+}
+
+function requireSignedFlow(
+  amount: ExactDecimal,
+  expected: 'deposit' | 'withdrawal',
+): 'deposit' | 'withdrawal' {
+  if (amount.isZero()) {
+    throw invalidData(`Alpaca paper ${expected} has a zero amount.`);
+  }
+  const actual = amount.toString().startsWith('-') ? 'withdrawal' : 'deposit';
+  if (actual !== expected) {
+    throw invalidData(`Alpaca paper ${expected} has an invalid sign.`);
+  }
+  return actual;
+}
+
+function alpacaActivityTimestamp(activity: Record<string, unknown>): string {
+  if (typeof activity.transaction_time === 'string') {
+    return requireTimestamp(activity.transaction_time, 'transaction time');
+  }
+  if (typeof activity.created_at === 'string') {
+    return requireTimestamp(activity.created_at, 'activity creation time');
+  }
+  const date = requiredText(activity.date, 'activity date');
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(date)) {
+    throw invalidData('Alpaca paper returned an invalid activity date.');
+  }
+  const timestamp = `${date}T12:00:00.000Z`;
+  if (new Date(timestamp).toISOString() !== timestamp) {
+    throw invalidData('Alpaca paper returned an invalid activity date.');
+  }
+  return timestamp;
+}
+
+function requireTimestamp(value: string, name: string): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    throw invalidData(`Alpaca paper returned an invalid ${name}.`);
+  }
+  return parsed.toISOString();
 }
 
 function parsePosition(

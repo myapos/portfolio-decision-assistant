@@ -7,6 +7,7 @@ import type {
   PortfolioAccountOwnership,
   PortfolioRepository,
 } from '#modules/portfolio/public';
+import { InMemoryPortfolioHistoryRepository } from '#modules/portfolio/infrastructure/in-memory/in-memory-portfolio-history-repository';
 import { SynchronizeOwnedIbkrFlexPortfolios } from '#workflows/ibkr-flex/synchronize-owned-ibkr-flex-portfolios';
 
 describe('SynchronizeOwnedIbkrFlexPortfolios', () => {
@@ -116,6 +117,7 @@ function workflowWith(options: {
     credentialVault: vault(options.owners, options.recordAuthenticationFailure),
     brokerFactory: { forUser: options.createBroker },
     portfolioRepository: options.repository ?? repository(),
+    portfolioHistory: new InMemoryPortfolioHistoryRepository(),
     portfolioAccountOwnership: options.ownership ?? {
       assign: () => Promise.resolve(),
       listOwnedAccountIds: () => Promise.resolve([]),
@@ -142,7 +144,9 @@ function vault(
   };
 }
 
-function brokerWithAccount(providerAccountId: string): BrokerAdapter {
+function brokerWithAccount(
+  providerAccountId: string,
+): BrokerAdapter & { getTransactions: () => Promise<readonly never[]> } {
   return {
     getAccounts: () =>
       Promise.resolve([
@@ -154,6 +158,7 @@ function brokerWithAccount(providerAccountId: string): BrokerAdapter {
         },
       ]),
     getPositions: () => Promise.resolve([]),
+    getTransactions: () => Promise.resolve([]),
   };
 }
 

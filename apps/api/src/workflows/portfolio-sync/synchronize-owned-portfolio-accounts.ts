@@ -5,15 +5,18 @@ import type {
   BrokerAdapter,
   BrokerConnectionProbe,
   CashBalanceCapability,
+  TransactionCapability,
   BrokerErrorCode,
 } from '#modules/brokers/public';
 import { BrokerIntegrationError } from '#modules/brokers/public';
 import type {
   PortfolioAccountOwnership,
+  PortfolioHistoryRepository,
   PortfolioRepository,
 } from '#modules/portfolio/public';
 import { SynchronizePortfolioPositions } from '#modules/portfolio/public';
 import { SynchronizePortfolioCashBalances } from '#modules/portfolio/public';
+import { SynchronizePortfolioTransactions } from '#modules/portfolio/public';
 
 const alpacaProvider = 'alpaca-paper';
 const ibkrCpgwProvider = 'ibkr-cpgw';
@@ -45,6 +48,7 @@ export interface SynchronizeOwnedPortfolioAccountsDependencies {
   readonly ibkrCpgwConnectionProbe: BrokerConnectionProbe;
   readonly createIbkrCpgwBroker: () => BrokerAdapter;
   readonly portfolioRepository: PortfolioRepository;
+  readonly portfolioHistory?: PortfolioHistoryRepository;
   readonly portfolioAccountOwnership: PortfolioAccountOwnership;
   readonly maxAttempts?: number;
   readonly retryDelayMs?: number;
@@ -257,6 +261,12 @@ export class SynchronizeOwnedPortfolioAccounts {
               this.#withRetry(() => broker.getCashBalances(providerAccountId)),
           }
         : {}),
+      ...(hasTransactionCapability(broker)
+        ? {
+            getTransactions: (providerAccountId: string) =>
+              this.#withRetry(() => broker.getTransactions(providerAccountId)),
+          }
+        : {}),
     };
     for (const account of accounts) {
       await this.dependencies.portfolioAccountOwnership.assign(
@@ -274,6 +284,14 @@ export class SynchronizeOwnedPortfolioAccounts {
             this.dependencies.portfolioRepository,
           ).execute(provider, account.providerAccountId)
         : undefined;
+      const transactionOutcome =
+        hasTransactionCapability(retryingBroker) &&
+        this.dependencies.portfolioHistory !== undefined
+          ? await new SynchronizePortfolioTransactions(
+              retryingBroker,
+              this.dependencies.portfolioHistory,
+            ).execute(provider, account.providerAccountId)
+          : undefined;
       if (outcome.status === 'failed') {
         results.push({
           provider,
@@ -289,6 +307,15 @@ export class SynchronizeOwnedPortfolioAccounts {
           providerAccountId: account.providerAccountId,
           status: 'failed',
           errorCode: cashOutcome.errorCode,
+        });
+        continue;
+      }
+      if (transactionOutcome?.status === 'failed') {
+        results.push({
+          provider,
+          providerAccountId: account.providerAccountId,
+          status: 'failed',
+          errorCode: transactionOutcome.errorCode,
         });
         continue;
       }
@@ -348,6 +375,14 @@ function hasCashBalanceCapability(
 ): broker is BrokerAdapter & CashBalanceCapability {
   return (
     'getCashBalances' in broker && typeof broker.getCashBalances === 'function'
+  );
+}
+
+function hasTransactionCapability(
+  broker: BrokerAdapter,
+): broker is BrokerAdapter & TransactionCapability {
+  return (
+    'getTransactions' in broker && typeof broker.getTransactions === 'function'
   );
 }
 

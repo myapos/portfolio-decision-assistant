@@ -40,6 +40,7 @@ export { SynchronizePortfolioCashBalances } from '#modules/portfolio/application
 export { SynchronizePortfolioTransactions } from '#modules/portfolio/application/synchronize-portfolio-transactions';
 export { CapturePortfolioSnapshot } from '#modules/portfolio/application/capture-portfolio-snapshot';
 export { GetPortfolioPerformance } from '#modules/portfolio/application/get-portfolio-performance';
+export { GetPortfolioInsights } from '#modules/portfolio/application/get-portfolio-insights';
 export type { PortfolioHistoryRepository } from '#modules/portfolio/application/ports/portfolio-history-repository';
 export type {
   PortfolioPosition,

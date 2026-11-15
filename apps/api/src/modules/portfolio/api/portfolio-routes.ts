@@ -12,6 +12,7 @@ import type { RecommendPortfolioContribution } from '#modules/portfolio/applicat
 import type { GetPortfolioRebalancingGuidance } from '#modules/portfolio/application/get-portfolio-rebalancing-guidance';
 import type { CapturePortfolioSnapshot } from '#modules/portfolio/application/capture-portfolio-snapshot';
 import type { GetPortfolioPerformance } from '#modules/portfolio/application/get-portfolio-performance';
+import type { GetPortfolioInsights } from '#modules/portfolio/application/get-portfolio-insights';
 import type {
   AllocationAssetClass,
   InstrumentAllocationAssetClass,
@@ -42,6 +43,7 @@ import {
   portfolioContributionRecommendationSchema,
   portfolioContributionRequestSchema,
   portfolioRebalancingGuidanceSchema,
+  portfolioInsightsResponseSchema,
   savedPortfolioAllocationPlanSchema,
 } from '#modules/portfolio/api/portfolio-allocation-schemas';
 import {
@@ -63,6 +65,7 @@ export interface PortfolioRoutesOptions {
   readonly getPortfolioRebalancingGuidance?: GetPortfolioRebalancingGuidance;
   readonly capturePortfolioSnapshot?: CapturePortfolioSnapshot;
   readonly getPortfolioPerformance?: GetPortfolioPerformance;
+  readonly getPortfolioInsights?: GetPortfolioInsights;
   readonly portfolioSynchronization?: {
     request(
       userId: string,
@@ -169,6 +172,39 @@ export const portfolioRoutes: FastifyPluginAsyncTypebox<
         return toResponseAllocation(
           await options.getPortfolioAllocation!.execute(user.id),
         );
+      },
+    );
+  }
+
+  if (options.getPortfolioInsights !== undefined) {
+    app.get(
+      '/api/portfolio/insights',
+      {
+        schema: {
+          operationId: 'getPortfolioInsights',
+          tags: ['Portfolio'],
+          summary: 'Get deterministic explainable portfolio insights',
+          response: {
+            200: Type.Ref(portfolioInsightsResponseSchema),
+            401: Type.Ref(authenticationErrorResponseSchema),
+            503: Type.Ref(authenticationServiceUnavailableResponseSchema),
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      async (request) => {
+        const user = await options.authenticateUser.execute(
+          request.headers.authorization,
+        );
+        const result = await options.getPortfolioInsights!.execute(user.id);
+        return {
+          ...result,
+          insights: result.insights.map((insight) => ({
+            ...insight,
+            evidence: [...insight.evidence],
+          })),
+          limitations: [...result.limitations],
+        };
       },
     );
   }
