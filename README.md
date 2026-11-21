@@ -14,17 +14,22 @@ npm install
 npm run dev:mock
 ```
 
-For an already-configured local IBKR paper account, use two terminals:
+For an already-configured local IBKR paper account, use two terminals. In the
+first terminal, set `IBKR_CPGW_DIR` to the extracted Client Portal Gateway
+directory, start the Gateway, and then sign in at `https://localhost:5000`:
 
 ```bash
-# Terminal 1: start Client Portal Gateway, then sign in at https://localhost:5000
-cd /home/myros/Downloads/clientportal.gw
+# Terminal 1
+export IBKR_CPGW_DIR="/absolute/path/to/clientportal.gw"
+cd "$IBKR_CPGW_DIR"
 ./bin/run.sh root/conf.yaml
 ```
 
+In the second terminal, run the application from the repository root and enable
+the delayed Flex fallback:
+
 ```bash
-# Terminal 2: start the application and enable the delayed Flex fallback
-cd /home/myros/projects/portfolio-decision-assistant
+# Terminal 2, from the repository root
 IBKR_FLEX_SYNC_INTERVAL_MINUTES=15 npm run dev:ibkr
 ```
 
@@ -483,18 +488,17 @@ To verify the local CPGW connection status, start the provider-supplied Gateway
 from its extracted directory before running `dev:ibkr`:
 
 ```bash
-cd /home/myros/Downloads/clientportal.gw
+export IBKR_CPGW_DIR="/absolute/path/to/clientportal.gw"
+cd "$IBKR_CPGW_DIR"
 ./bin/run.sh root/conf.yaml
 ```
 
-That is the currently discovered installation path on this development
-machine. The launcher resolves its `dist/` runtime files relative to the
-current directory, so invoking its absolute path while standing in the project
-directory is not equivalent. If the Gateway is moved, locate it again with:
-
-```bash
-find "$HOME" -type f -path '*/clientportal.gw/bin/run.sh' 2>/dev/null
-```
+`IBKR_CPGW_DIR` is a developer-shell convenience variable rather than an
+application `.env` setting: the application connects to the running Gateway but
+does not launch it or consume its installation path. The launcher resolves its
+`dist/` runtime files relative to the current directory, so run it from the
+extracted Gateway directory rather than invoking `bin/run.sh` from the project
+directory.
 
 Keep the Gateway terminal running. In another terminal, verify that it is
 listening before synchronizing:

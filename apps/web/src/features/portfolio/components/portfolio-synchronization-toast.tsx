@@ -59,7 +59,7 @@ export function PortfolioSynchronizationToast({
         <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center sm:inset-x-auto sm:right-6 sm:justify-end">
           <div
             aria-busy={visibleToast.isBusy || undefined}
-            className={`pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl border bg-surface p-4 shadow-lg ${
+            className={`pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-xl border bg-surface p-4 shadow-lg ${
               leavingKey === visibleToast.key ? 'toast-exit' : 'toast-enter'
             } ${
               visibleToast.tone === 'warning'
