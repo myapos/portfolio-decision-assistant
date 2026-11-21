@@ -1,11 +1,14 @@
 import { useCapturePortfolioSnapshot } from '@/features/portfolio/queries/use-capture-portfolio-snapshot';
 import { usePortfolioPerformance } from '@/features/portfolio/queries/use-portfolio-performance';
+import { PortfolioMetric } from '@/features/portfolio/components/portfolio-metric';
+import { PortfolioPerformanceSkeleton } from '@/features/portfolio/components/portfolio-performance-skeleton';
 import {
   formatPortfolioDate,
   formatPortfolioMoney,
   humanize,
 } from '@/features/portfolio/utils/portfolio-formatters';
 import { RenderWhen } from '@/shared/components/render-when';
+import { LoadingSpinner } from '@/shared/components/loading-spinner';
 
 export function PortfolioPerformance() {
   const performance = usePortfolioPerformance();
@@ -28,11 +31,14 @@ export function PortfolioPerformance() {
           </p>
         </div>
         <button
-          className="button-secondary self-start"
+          className="button-secondary flex min-w-40 items-center justify-center gap-2 self-start"
           disabled={capture.isPending}
           onClick={() => capture.mutate()}
           type="button"
         >
+          <RenderWhen condition={capture.isPending}>
+            {() => <LoadingSpinner />}
+          </RenderWhen>
           {capture.isPending ? 'Capturing…' : 'Capture snapshot'}
         </button>
       </div>
@@ -63,11 +69,7 @@ export function PortfolioPerformance() {
         )}
       </RenderWhen>
       <RenderWhen condition={performance.isPending}>
-        {() => (
-          <p className="status status-neutral" role="status">
-            Loading portfolio performance…
-          </p>
-        )}
+        {() => <PortfolioPerformanceSkeleton />}
       </RenderWhen>
       <RenderWhen condition={performance.isError}>
         {() => (
@@ -94,19 +96,19 @@ export function PortfolioPerformance() {
         {(availablePerformance) => (
           <div className="space-y-4">
             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Metric
+              <PortfolioMetric
                 label="Modified Dietz return"
                 value={formatRate(availablePerformance.returnRate)}
               />
-              <Metric
+              <PortfolioMetric
                 label="Beginning value"
                 value={`${formatPortfolioMoney(availablePerformance.beginningValue, availablePerformance.currency)} ${availablePerformance.currency}`}
               />
-              <Metric
+              <PortfolioMetric
                 label="Ending value"
                 value={`${formatPortfolioMoney(availablePerformance.endingValue, availablePerformance.currency)} ${availablePerformance.currency}`}
               />
-              <Metric
+              <PortfolioMetric
                 label="Net external cash flow"
                 value={`${formatPortfolioMoney(availablePerformance.netExternalCashFlow, availablePerformance.currency)} ${availablePerformance.currency}`}
               />
@@ -117,7 +119,7 @@ export function PortfolioPerformance() {
               {availablePerformance.externalFlowCount} external cash flow
               {availablePerformance.externalFlowCount === 1 ? '' : 's'}.
             </p>
-            <details className="rounded-lg border border-border bg-muted/20 px-4 py-3 text-sm">
+            <details className="animated-disclosure rounded-lg border border-border bg-muted/20 px-4 py-3 text-sm">
               <summary className="cursor-pointer font-medium text-foreground">
                 What is Modified Dietz?
               </summary>
@@ -161,20 +163,6 @@ export function PortfolioPerformance() {
   );
 }
 
-function Metric({
-  label,
-  value,
-}: {
-  readonly label: string;
-  readonly value: string;
-}) {
-  return (
-    <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-xl font-semibold tabular-nums">{value}</dd>
-    </div>
-  );
-}
 function formatRate(value: string) {
   return new Intl.NumberFormat(undefined, {
     style: 'percent',

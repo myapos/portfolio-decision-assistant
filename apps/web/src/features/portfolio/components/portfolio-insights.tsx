@@ -1,4 +1,5 @@
 import { usePortfolioInsights } from '@/features/portfolio/queries/use-portfolio-insights';
+import { PortfolioInsightsSkeleton } from '@/features/portfolio/components/portfolio-insights-skeleton';
 import { RenderWhen } from '@/shared/components/render-when';
 
 export function PortfolioInsights() {
@@ -21,11 +22,7 @@ export function PortfolioInsights() {
         </p>
       </div>
       <RenderWhen condition={result.isPending}>
-        {() => (
-          <p className="status status-neutral" role="status">
-            Evaluating portfolio insights…
-          </p>
-        )}
+        {() => <PortfolioInsightsSkeleton />}
       </RenderWhen>
       <RenderWhen condition={result.isError}>
         {() => (
@@ -74,7 +71,7 @@ export function PortfolioInsights() {
                 ))}
               </ul>
             )}
-            <details>
+            <details className="animated-disclosure">
               <summary className="cursor-pointer font-medium">
                 Scope and limitations
               </summary>

@@ -1,3 +1,6 @@
+import { RenderWhen } from '@/shared/components/render-when';
+import { LoadingSpinner } from '@/shared/components/loading-spinner';
+
 interface IbkrConnectionPanelProps {
   readonly title: string;
   readonly description?: string;
@@ -23,31 +26,40 @@ export function IbkrConnectionPanel({
     >
       <div>
         <p className={isWarning ? 'font-medium text-warning' : 'font-medium'}>
-          {isWarning ? <span aria-hidden="true">! </span> : null}
+          <RenderWhen condition={isWarning}>
+            {() => <span aria-hidden="true">! </span>}
+          </RenderWhen>
           {title}
         </p>
-        {description ? (
-          <p
-            className={
-              isWarning
-                ? 'mt-1 text-sm text-warning'
-                : 'mt-1 text-sm text-muted-foreground'
-            }
-          >
-            {description}
-          </p>
-        ) : null}
+        <RenderWhen condition={description}>
+          {(availableDescription) => (
+            <p
+              className={
+                isWarning
+                  ? 'mt-1 text-sm text-warning'
+                  : 'mt-1 text-sm text-muted-foreground'
+              }
+            >
+              {availableDescription}
+            </p>
+          )}
+        </RenderWhen>
       </div>
-      {onRetry ? (
-        <button
-          className="button-secondary self-start sm:self-auto"
-          disabled={isFetching}
-          onClick={onRetry}
-          type="button"
-        >
-          {isFetching ? 'Checking…' : 'Check connection'}
-        </button>
-      ) : null}
+      <RenderWhen condition={onRetry}>
+        {(retry) => (
+          <button
+            className="button-secondary flex min-w-40 items-center justify-center gap-2 self-start sm:self-auto"
+            disabled={isFetching}
+            onClick={retry}
+            type="button"
+          >
+            <RenderWhen condition={isFetching}>
+              {() => <LoadingSpinner />}
+            </RenderWhen>
+            {isFetching ? 'Checking…' : 'Check connection'}
+          </button>
+        )}
+      </RenderWhen>
     </div>
   );
 }

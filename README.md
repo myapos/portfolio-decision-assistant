@@ -70,7 +70,9 @@ The project is also a Staff-level engineering learning environment. Architectura
 |   19 | Live performance and insights       | Complete | Live broker history, coherent performance, and explainable insights verified locally |
 
 See the [initial implementation plan](docs/initial-implementation-plan.md) for
-the detailed scope, evidence, and acceptance criteria for each step.
+the detailed scope, evidence, and acceptance criteria for each step. The
+proposed post-MVP navigation and portfolio-page redesign are documented in the
+[portfolio information architecture](docs/design/portfolio-information-architecture.md).
 
 ## Architecture
 

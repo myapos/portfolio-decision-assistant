@@ -1,51 +1,28 @@
 import type { PortfolioSynchronizationStatusOutput } from '@/generated/api/portfolio-schemas.zod';
-import {
-  portfolioSynchronizationContent,
-  queuedPortfolioRefreshMessage,
-} from '@/features/portfolio/content/portfolio-synchronization-content';
+import { RenderWhen } from '@/shared/components/render-when';
 
 export function PortfolioSynchronizationNotice({
-  error,
-  isRequesting,
-  queuedRetrySeconds,
   status,
 }: {
-  readonly error: Error | null;
-  readonly isRequesting: boolean;
-  readonly queuedRetrySeconds: number | undefined;
   readonly status: PortfolioSynchronizationStatusOutput | undefined;
 }) {
-  if (error !== null) {
-    return (
-      <div className="panel border-danger/40 p-4" role="alert">
-        Automatic portfolio refresh could not be requested. Saved positions
-        remain available.
-      </div>
-    );
-  }
-  if (isRequesting) {
-    return (
-      <div aria-busy="true" className="panel p-4" role="status">
-        {portfolioSynchronizationContent.requesting}
-      </div>
-    );
-  }
-  if (queuedRetrySeconds !== undefined) {
-    return (
-      <div className="panel p-4" role="status">
-        {queuedPortfolioRefreshMessage(queuedRetrySeconds)}
-      </div>
-    );
-  }
-  if (status?.state === 'running') {
-    return (
-      <div aria-busy="true" className="panel p-4" role="status">
-        {portfolioSynchronizationContent.running}
-      </div>
-    );
-  }
-  if (status?.state !== 'completed') return null;
+  return (
+    <RenderWhen condition={status?.state === 'completed' && status}>
+      {(completedStatus) => (
+        <CompletedSynchronizationNotice status={completedStatus} />
+      )}
+    </RenderWhen>
+  );
+}
 
+function CompletedSynchronizationNotice({
+  status,
+}: {
+  readonly status: Extract<
+    PortfolioSynchronizationStatusOutput,
+    { state: 'completed' }
+  >;
+}) {
   const visibleResults = status.results.filter(
     (result) =>
       result.status !== 'skipped' || result.reason !== 'not-connected',
@@ -53,25 +30,27 @@ export function PortfolioSynchronizationNotice({
   const hasFailure = visibleResults.some(
     (result) => result.status !== 'synchronized',
   );
-  if (!hasFailure) return null;
-
   return (
-    <div className="panel p-4" role="status">
-      <p className="font-medium">
-        Some connected broker data could not be refreshed.
-      </p>
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-        {visibleResults.map((result) => (
-          <li key={`${result.provider}:${accountId(result) ?? 'provider'}`}>
-            {providerLabel(result.provider)}
-            {accountId(result) === undefined
-              ? ''
-              : ` account ${accountId(result)}`}
-            : {resultDescription(result)}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <RenderWhen condition={hasFailure}>
+      {() => (
+        <div className="panel p-4" role="status">
+          <p className="font-medium">
+            Some connected broker data could not be refreshed.
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            {visibleResults.map((result) => (
+              <li key={`${result.provider}:${accountId(result) ?? 'provider'}`}>
+                {providerLabel(result.provider)}
+                {accountId(result) === undefined
+                  ? ''
+                  : ` account ${accountId(result)}`}
+                : {resultDescription(result)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </RenderWhen>
   );
 }
 
