@@ -258,6 +258,13 @@ Remote portfolio data remains TanStack Query state obtained through the
 generated OpenAPI client. The redesign must not copy API data into a new global
 client store merely to share it between destinations.
 
+Portfolio destination modules are loaded on demand behind an accessible route
+skeleton. Shared portfolio queries, synchronization, navigation, and status
+remain owned by the eager workspace shell so changing destinations reuses
+cached server state rather than restarting portfolio requests. A destination
+download or render failure is contained by the workspace and offers an explicit
+page reload instead of leaving the authenticated application blank.
+
 The first implementation should reuse existing API responses and calculations.
 If a destination demonstrates that a new read model is necessary, its API
 contract should be designed explicitly rather than reconstructing backend

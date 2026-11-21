@@ -1,19 +1,15 @@
-import { useEffect, useRef } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useIbkrConnectionStatus } from '@/features/broker-connections/queries/use-ibkr-connection-status';
 import { PortfolioErrorState } from '@/features/portfolio/components/portfolio-error-state';
-import { PortfolioInsights } from '@/features/portfolio/components/portfolio-insights';
 import { PortfolioLoadingState } from '@/features/portfolio/components/portfolio-loading-state';
 import { PortfolioNavigation } from '@/features/portfolio/components/portfolio-navigation';
-import { PortfolioPerformance } from '@/features/portfolio/components/portfolio-performance';
+import { PortfolioRouteLoadingState } from '@/features/portfolio/components/portfolio-route-loading-state';
+import { PortfolioRouteErrorBoundary } from '@/features/portfolio/components/portfolio-route-error-boundary';
 import { PortfolioStatus } from '@/features/portfolio/components/portfolio-status';
 import { PortfolioSynchronizationNotice } from '@/features/portfolio/components/portfolio-synchronization-notice';
 import { PortfolioSynchronizationToast } from '@/features/portfolio/components/portfolio-synchronization-toast';
 import { portfolioRefreshButtonLabel } from '@/features/portfolio/content/portfolio-synchronization-content';
-import { PortfolioAccountsPage } from '@/features/portfolio/pages/portfolio-accounts-page';
-import { PortfolioAllocationPage } from '@/features/portfolio/pages/portfolio-allocation-page';
-import { PortfolioGuidancePage } from '@/features/portfolio/pages/portfolio-guidance-page';
-import { PortfolioOverviewPage } from '@/features/portfolio/pages/portfolio-overview-page';
 import { useOwnedPortfolioPositions } from '@/features/portfolio/queries/use-owned-portfolio-positions';
 import { usePortfolioAllocation } from '@/features/portfolio/queries/use-portfolio-allocation';
 import { usePortfolioSynchronization } from '@/features/portfolio/queries/use-portfolio-synchronization';
@@ -22,7 +18,39 @@ import { useSetPortfolioReportingCurrency } from '@/features/portfolio/queries/u
 import { RenderWhen } from '@/shared/components/render-when';
 import { LoadingSpinner } from '@/shared/components/loading-spinner';
 
+const PortfolioOverviewPage = lazy(() =>
+  import('@/features/portfolio/pages/portfolio-overview-page').then(
+    ({ PortfolioOverviewPage: Component }) => ({ default: Component }),
+  ),
+);
+const PortfolioPerformance = lazy(() =>
+  import('@/features/portfolio/components/portfolio-performance').then(
+    ({ PortfolioPerformance: Component }) => ({ default: Component }),
+  ),
+);
+const PortfolioAllocationPage = lazy(() =>
+  import('@/features/portfolio/pages/portfolio-allocation-page').then(
+    ({ PortfolioAllocationPage: Component }) => ({ default: Component }),
+  ),
+);
+const PortfolioGuidancePage = lazy(() =>
+  import('@/features/portfolio/pages/portfolio-guidance-page').then(
+    ({ PortfolioGuidancePage: Component }) => ({ default: Component }),
+  ),
+);
+const PortfolioInsights = lazy(() =>
+  import('@/features/portfolio/components/portfolio-insights').then(
+    ({ PortfolioInsights: Component }) => ({ default: Component }),
+  ),
+);
+const PortfolioAccountsPage = lazy(() =>
+  import('@/features/portfolio/pages/portfolio-accounts-page').then(
+    ({ PortfolioAccountsPage: Component }) => ({ default: Component }),
+  ),
+);
+
 export function PortfolioWorkspace() {
+  const location = useLocation();
   const query = useOwnedPortfolioPositions();
   const synchronization = usePortfolioSynchronization();
   const valuation = usePortfolioValuation();
@@ -132,50 +160,65 @@ export function PortfolioWorkspace() {
       </RenderWhen>
       <RenderWhen condition={query.isSuccess && accounts.length > 0}>
         {() => (
-          <Routes>
-            <Route path="/" element={<Navigate replace to="/portfolio" />} />
-            <Route
-              path="/portfolio"
-              element={
-                <PortfolioOverviewPage
-                  accounts={accounts}
-                  {...(allocation.data ? { allocation: allocation.data } : {})}
-                  allocationError={allocation.isError}
-                  allocationPending={allocation.isPending}
-                  reportingCurrencyError={reportingCurrency.isError}
-                  reportingCurrencyPending={reportingCurrency.isPending}
-                  setReportingCurrency={(currency) =>
-                    reportingCurrency.mutate(currency)
+          <PortfolioRouteErrorBoundary resetKey={location.pathname}>
+            <Suspense fallback={<PortfolioRouteLoadingState />}>
+              <Routes>
+                <Route
+                  path="/"
+                  element={<Navigate replace to="/portfolio" />}
+                />
+                <Route
+                  path="/portfolio"
+                  element={
+                    <PortfolioOverviewPage
+                      accounts={accounts}
+                      {...(allocation.data
+                        ? { allocation: allocation.data }
+                        : {})}
+                      allocationError={allocation.isError}
+                      allocationPending={allocation.isPending}
+                      reportingCurrencyError={reportingCurrency.isError}
+                      reportingCurrencyPending={reportingCurrency.isPending}
+                      setReportingCurrency={(currency) =>
+                        reportingCurrency.mutate(currency)
+                      }
+                      valuation={valuation}
+                    />
                   }
-                  valuation={valuation}
                 />
-              }
-            />
-            <Route
-              path="/portfolio/performance"
-              element={<PortfolioPerformance />}
-            />
-            <Route
-              path="/portfolio/allocation"
-              element={<PortfolioAllocationPage allocation={allocation} />}
-            />
-            <Route
-              path="/portfolio/guidance"
-              element={<PortfolioGuidancePage allocation={allocation} />}
-            />
-            <Route path="/portfolio/insights" element={<PortfolioInsights />} />
-            <Route
-              path="/portfolio/accounts/*"
-              element={
-                <PortfolioAccountsPage
-                  accounts={accounts}
-                  connectionQuery={connectionQuery}
-                  hasIbkrAccount={ibkrAccount !== undefined}
+                <Route
+                  path="/portfolio/performance"
+                  element={<PortfolioPerformance />}
                 />
-              }
-            />
-            <Route path="*" element={<Navigate replace to="/portfolio" />} />
-          </Routes>
+                <Route
+                  path="/portfolio/allocation"
+                  element={<PortfolioAllocationPage allocation={allocation} />}
+                />
+                <Route
+                  path="/portfolio/guidance"
+                  element={<PortfolioGuidancePage allocation={allocation} />}
+                />
+                <Route
+                  path="/portfolio/insights"
+                  element={<PortfolioInsights />}
+                />
+                <Route
+                  path="/portfolio/accounts/*"
+                  element={
+                    <PortfolioAccountsPage
+                      accounts={accounts}
+                      connectionQuery={connectionQuery}
+                      hasIbkrAccount={ibkrAccount !== undefined}
+                    />
+                  }
+                />
+                <Route
+                  path="*"
+                  element={<Navigate replace to="/portfolio" />}
+                />
+              </Routes>
+            </Suspense>
+          </PortfolioRouteErrorBoundary>
         )}
       </RenderWhen>
     </section>

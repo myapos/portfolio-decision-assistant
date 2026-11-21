@@ -15,6 +15,32 @@ export default defineConfig(({ command }) => {
     command === 'serve' && process.env.PDA_E2E_MOCKS === 'true';
 
   return {
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'auth-vendor',
+                test: /node_modules\/@auth0\//,
+              },
+              {
+                name: 'query-vendor',
+                test: /node_modules\/@tanstack\//,
+              },
+              {
+                name: 'react-vendor',
+                test: /node_modules\/(?:react|react-dom|react-router|react-router-dom)\//,
+              },
+              {
+                name: 'validation-vendor',
+                test: /node_modules\/zod\//,
+              },
+            ],
+          },
+        },
+      },
+    },
     envDir: '../..',
     plugins: [
       react(),

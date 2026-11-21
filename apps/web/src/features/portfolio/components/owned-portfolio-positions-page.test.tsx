@@ -163,13 +163,17 @@ describe('OwnedPortfolioPositionsPage', () => {
     portfolioQueryState.accounts = portfolioAccounts();
   });
 
-  it('shows accounts separately with position and cash valuation', () => {
+  it('shows accounts separately with position and cash valuation', async () => {
     render(<OwnedPortfolioPositionsPage />);
 
-    expect(screen.getByText('Estimated portfolio value')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Estimated portfolio value'),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('link', { name: 'Accounts' }).at(0)!);
 
-    expect(screen.getByRole('heading', { name: 'Alpaca' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Alpaca' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'IBKR' })).toBeInTheDocument();
     expect(screen.getByText(/positions from Flex/i)).toBeInTheDocument();
     expect(screen.getAllByText('BTC/USD')).toHaveLength(2);
