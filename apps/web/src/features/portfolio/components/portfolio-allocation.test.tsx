@@ -64,7 +64,9 @@ describe('PortfolioAllocationPanel', () => {
       />,
     );
 
-    fireEvent.click(screen.getByText('Configure allocation plan'));
+    const summary = screen.getByText('Configure allocation plan');
+    expect(summary.closest('details')).toHaveClass('animated-disclosure');
+    fireEvent.click(summary);
     fireEvent.change(screen.getByLabelText(/stock/i), {
       target: { value: '80' },
     });

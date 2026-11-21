@@ -726,6 +726,12 @@ decision.
 
 ### Post-MVP frontend improvements
 
+The proposed navigation, destination ownership, persistent status hierarchy,
+responsive behavior, and acceptance criteria are recorded in the
+[portfolio information architecture](design/portfolio-information-architecture.md).
+Its initial implementation is complete and remains open to page-by-page user
+feedback and visual refinement.
+
 - Review existing `condition ? <Component /> : null` rendering across the SPA
   and adopt the shared `RenderWhen` component where it improves readability.
   Keep ordinary JSX when it is clearer, especially for true/false alternatives,

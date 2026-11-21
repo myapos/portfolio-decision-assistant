@@ -140,27 +140,42 @@ vi.mock('@/features/portfolio/components/portfolio-insights', () => ({
   PortfolioInsights: () => <div>Portfolio insights</div>,
 }));
 
+vi.mock('@/features/portfolio/queries/use-portfolio-performance', () => ({
+  usePortfolioPerformance: () => ({
+    data: { status: 'unavailable', reasons: ['insufficient-snapshots'] },
+    isError: false,
+    isPending: false,
+  }),
+}));
+
+vi.mock('@/features/portfolio/queries/use-portfolio-insights', () => ({
+  usePortfolioInsights: () => ({
+    data: { insights: [], limitations: [] },
+    isError: false,
+    isPending: false,
+    isSuccess: true,
+  }),
+}));
+
 describe('OwnedPortfolioPositionsPage', () => {
   beforeEach(() => {
+    window.history.replaceState({}, '', '/portfolio');
     portfolioQueryState.accounts = portfolioAccounts();
   });
 
   it('shows accounts separately with position and cash valuation', () => {
     render(<OwnedPortfolioPositionsPage />);
 
+    expect(screen.getByText('Estimated portfolio value')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('link', { name: 'Accounts' }).at(0)!);
+
     expect(screen.getByRole('heading', { name: 'Alpaca' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'IBKR' })).toBeInTheDocument();
     expect(screen.getByText(/positions from Flex/i)).toBeInTheDocument();
-    expect(screen.getByText('BTC/USD')).toBeInTheDocument();
-    expect(screen.getByText('VUAA')).toBeInTheDocument();
-    expect(screen.getByText('Estimated portfolio value')).toBeInTheDocument();
+    expect(screen.getAllByText('BTC/USD')).toHaveLength(2);
+    expect(screen.getAllByText('VUAA')).toHaveLength(2);
     expect(
-      screen.getByText(
-        /combined position market value and broker-reported cash/i,
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/buying power, margin, pending activity/i),
+      screen.getByRole('heading', { name: 'Accounts' }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/portfolio total/i)).not.toBeInTheDocument();
   });
@@ -173,7 +188,7 @@ describe('OwnedPortfolioPositionsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
 
     expect(synchronizationRequest).toHaveBeenCalledOnce();
-    expect(connectionRefetch).toHaveBeenCalledOnce();
+    expect(connectionRefetch).not.toHaveBeenCalled();
   });
 
   it('does not present a zero valuation when there are no accounts', () => {

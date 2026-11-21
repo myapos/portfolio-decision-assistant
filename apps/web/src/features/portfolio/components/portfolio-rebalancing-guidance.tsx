@@ -1,4 +1,5 @@
 import { usePortfolioRebalancingGuidance } from '@/features/portfolio/queries/use-portfolio-rebalancing-guidance';
+import { PortfolioRebalancingSkeleton } from '@/features/portfolio/components/portfolio-rebalancing-skeleton';
 import { allocationUnavailableReasonMessage } from '@/features/portfolio/content/portfolio-allocation-content';
 import {
   formatPortfolioDate,
@@ -37,11 +38,7 @@ export function PortfolioRebalancingGuidance() {
       </div>
 
       <RenderWhen condition={guidance.isPending}>
-        {() => (
-          <p className="status status-neutral" role="status">
-            Calculating rebalancing guidance…
-          </p>
-        )}
+        {() => <PortfolioRebalancingSkeleton />}
       </RenderWhen>
       <RenderWhen condition={guidance.isError}>
         {() => (

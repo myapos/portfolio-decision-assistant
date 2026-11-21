@@ -130,4 +130,82 @@ select:focus-visible {
   .status-neutral {
     @apply border-border bg-subtle text-muted-foreground;
   }
+
+  .skeleton {
+    @apply animate-pulse rounded-md bg-subtle;
+  }
+
+  .loading-spinner {
+    @apply inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent;
+  }
+
+  .toast-enter {
+    animation: toast-enter 180ms ease-out both;
+  }
+
+  .toast-exit {
+    animation: toast-exit 180ms ease-in both;
+  }
+
+  .animated-disclosure {
+    interpolate-size: allow-keywords;
+  }
+
+  .animated-disclosure::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow-y: clip;
+    transition:
+      content-visibility 180ms allow-discrete,
+      block-size 180ms ease-in,
+      opacity 140ms ease-in;
+  }
+
+  .animated-disclosure[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+    transition:
+      content-visibility 220ms allow-discrete,
+      block-size 220ms ease-out,
+      opacity 180ms ease-out 40ms;
+  }
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .loading-spinner,
+  .toast-enter,
+  .toast-exit {
+    animation: none;
+  }
+
+  .animated-disclosure::details-content,
+  .animated-disclosure[open]::details-content,
+  .portfolio-navigation-disclosure summary span:last-child {
+    transition: none;
+  }
 }

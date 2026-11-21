@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { PortfolioAllocationWarnings } from '@/features/portfolio/components/portfolio-allocation-warnings';
 
 import { allocationUnavailableReasonMessage } from '@/features/portfolio/content/portfolio-allocation-content';
 import type { PortfolioAllocation } from '@/features/portfolio/types/portfolio-types';
@@ -11,6 +12,8 @@ import type {
   PortfolioAllocationPlanOverridesItem,
   PortfolioAllocationPlanTargetsItem,
 } from '@/generated/api/models';
+import { RenderWhen } from '@/shared/components/render-when';
+import { LoadingSpinner } from '@/shared/components/loading-spinner';
 
 type TargetAssetClass = PortfolioAllocationPlanTargetsItem['assetClass'];
 type InstrumentAssetClass = PortfolioAllocationPlanOverridesItem['assetClass'];
@@ -104,7 +107,7 @@ export function PortfolioAllocationPanel({
 
       {allocation.status === 'available' ? (
         <>
-          <AllocationWarnings warnings={allocation.warnings} />
+          <PortfolioAllocationWarnings warnings={allocation.warnings} />
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full border-collapse text-left">
               <caption className="sr-only">
@@ -137,11 +140,13 @@ export function PortfolioAllocationPanel({
                   >
                     <th className="px-4 py-3 capitalize" scope="row">
                       {humanize(category.assetClass)}
-                      {category.concentrated ? (
-                        <span className="ml-2 text-xs font-normal text-warning">
-                          Concentrated
-                        </span>
-                      ) : null}
+                      <RenderWhen condition={category.concentrated}>
+                        {() => (
+                          <span className="ml-2 text-xs font-normal text-warning">
+                            Concentrated
+                          </span>
+                        )}
+                      </RenderWhen>
                     </th>
                     <td className="px-4 py-3 text-right tabular-nums">
                       {formatPortfolioMoney(
@@ -183,7 +188,7 @@ export function PortfolioAllocationPanel({
         </div>
       )}
 
-      <details>
+      <details className="animated-disclosure">
         <summary className="cursor-pointer font-semibold">
           Configure allocation plan
         </summary>
@@ -224,94 +229,114 @@ export function PortfolioAllocationPanel({
             </div>
           </fieldset>
 
-          {allocation.classifications.length > 0 ? (
-            <fieldset>
-              <legend className="font-medium">Instrument classification</legend>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Correct a broker-derived asset class when necessary. Your
-                override remains application-owned.
-              </p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {allocation.classifications.map((classification) => {
-                  const key = classificationKey(classification);
-                  return (
-                    <label className="text-sm" key={key}>
-                      <span className="mb-1 block font-medium">
-                        {classification.symbol ??
-                          classification.providerInstrumentId}
-                      </span>
-                      <select
-                        className="w-full rounded-md border border-border bg-background px-3 py-2"
-                        onChange={(event) => {
-                          save.reset();
-                          setValidationMessage(null);
-                          setClassifications((current) => ({
-                            ...current,
-                            [key]: event.target.value as InstrumentAssetClass,
-                          }));
-                        }}
-                        value={
-                          selectedClassification(
-                            classification,
-                            classifications,
-                          ) ?? ''
-                        }
-                      >
-                        <option disabled value="">
-                          Select asset class
-                        </option>
-                        {instrumentAssetClasses.map((assetClass) => (
-                          <option key={assetClass} value={assetClass}>
-                            {humanize(assetClass)}
+          <RenderWhen
+            condition={
+              allocation.classifications.length > 0 &&
+              allocation.classifications
+            }
+          >
+            {(availableClassifications) => (
+              <fieldset>
+                <legend className="font-medium">
+                  Instrument classification
+                </legend>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Correct a broker-derived asset class when necessary. Your
+                  override remains application-owned.
+                </p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {availableClassifications.map((classification) => {
+                    const key = classificationKey(classification);
+                    return (
+                      <label className="text-sm" key={key}>
+                        <span className="mb-1 block font-medium">
+                          {classification.symbol ??
+                            classification.providerInstrumentId}
+                        </span>
+                        <select
+                          className="w-full rounded-md border border-border bg-background px-3 py-2"
+                          onChange={(event) => {
+                            save.reset();
+                            setValidationMessage(null);
+                            setClassifications((current) => ({
+                              ...current,
+                              [key]: event.target.value as InstrumentAssetClass,
+                            }));
+                          }}
+                          value={
+                            selectedClassification(
+                              classification,
+                              classifications,
+                            ) ?? ''
+                          }
+                        >
+                          <option disabled value="">
+                            Select asset class
                           </option>
-                        ))}
-                      </select>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-          ) : null}
+                          {instrumentAssetClasses.map((assetClass) => (
+                            <option key={assetClass} value={assetClass}>
+                              {humanize(assetClass)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+          </RenderWhen>
 
-          {validationMessage !== null ? (
-            <p className="text-sm text-warning" role="alert">
-              {validationMessage}
-            </p>
-          ) : null}
-          {save.isError ? (
-            <p className="text-sm text-warning" role="alert">
-              The allocation plan could not be saved. Check the targets and try
-              again.
-            </p>
-          ) : null}
-          {save.isSuccess ? (
-            <p className="text-sm text-positive" role="status">
-              Allocation plan saved.
-            </p>
-          ) : null}
+          <RenderWhen condition={validationMessage}>
+            {(message) => (
+              <p className="text-sm text-warning" role="alert">
+                {message}
+              </p>
+            )}
+          </RenderWhen>
+          <RenderWhen condition={save.isError}>
+            {() => (
+              <p className="text-sm text-warning" role="alert">
+                The allocation plan could not be saved. Check the targets and
+                try again.
+              </p>
+            )}
+          </RenderWhen>
+          <RenderWhen condition={save.isSuccess}>
+            {() => (
+              <p className="text-sm text-positive" role="status">
+                Allocation plan saved.
+              </p>
+            )}
+          </RenderWhen>
           <button
-            className="button-primary"
+            className="button-primary inline-flex min-w-48 items-center justify-center gap-2"
             disabled={save.isPending}
             type="submit"
           >
+            <RenderWhen condition={save.isPending}>
+              {() => <LoadingSpinner />}
+            </RenderWhen>
             {save.isPending ? 'Saving…' : 'Save allocation plan'}
           </button>
-          {allocation.status !== 'unconfigured' ? (
-            <button
-              className="button-secondary ml-3"
-              disabled={save.isPending}
-              onClick={() => {
-                save.reset();
-                setTargets({});
-                setClassifications({});
-                setValidationMessage(null);
-                save.mutate({ targets: [], overrides: [] });
-              }}
-              type="button"
-            >
-              Clear plan
-            </button>
-          ) : null}
+          <RenderWhen condition={allocation.status !== 'unconfigured'}>
+            {() => (
+              <button
+                className="button-secondary ml-3"
+                disabled={save.isPending}
+                onClick={() => {
+                  save.reset();
+                  setTargets({});
+                  setClassifications({});
+                  setValidationMessage(null);
+                  save.mutate({ targets: [], overrides: [] });
+                }}
+                type="button"
+              >
+                Clear plan
+              </button>
+            )}
+          </RenderWhen>
         </form>
       </details>
     </section>
@@ -367,29 +392,6 @@ function selectedClassification(
     classification.effectiveAssetClass === 'cash'
     ? undefined
     : classification.effectiveAssetClass;
-}
-
-function AllocationWarnings({
-  warnings,
-}: {
-  readonly warnings: readonly string[];
-}) {
-  if (warnings.length === 0) return null;
-  return (
-    <div className="status status-warning" role="status">
-      {warnings.map((warning) => warningMessage(warning)).join(' ')}
-    </div>
-  );
-}
-
-function warningMessage(warning: string): string {
-  if (warning === 'missing-classification')
-    return 'Some holdings are unclassified.';
-  if (warning === 'stale-valuation')
-    return 'Some values come from a failed later refresh.';
-  if (warning === 'mixed-observation-times')
-    return 'The valuation combines inputs observed more than a day apart.';
-  return 'At least one asset class is 50% or more of the portfolio.';
 }
 
 function classificationKey(classification: {

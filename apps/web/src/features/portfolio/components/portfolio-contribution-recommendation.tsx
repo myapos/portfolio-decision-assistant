@@ -10,6 +10,7 @@ import {
 import type { PortfolioContributionRecommendation as PortfolioContributionRecommendationResult } from '@/generated/api/models';
 import { RecommendPortfolioContributionBody } from '@/generated/api/portfolio-schemas.zod';
 import { RenderWhen } from '@/shared/components/render-when';
+import { LoadingSpinner } from '@/shared/components/loading-spinner';
 
 export function PortfolioContributionRecommendation({
   allocationRevision,
@@ -91,10 +92,13 @@ export function PortfolioContributionRecommendation({
           />
         </label>
         <button
-          className="button-primary self-start sm:self-auto"
+          className="button-primary flex min-w-56 items-center justify-center gap-2 self-start sm:self-auto"
           disabled={recommendation.isPending}
           type="submit"
         >
+          <RenderWhen condition={recommendation.isPending}>
+            {() => <LoadingSpinner />}
+          </RenderWhen>
           {recommendation.isPending
             ? 'Calculating…'
             : 'Calculate recommendation'}

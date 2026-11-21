@@ -13,21 +13,31 @@ test.beforeEach(async ({ context, page }) => {
   ]);
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: 'Portfolio positions' }),
+    page.getByRole('heading', { name: 'Your portfolio' }),
   ).toBeVisible();
 });
 
 test('should restore the authenticated session after a page reload', async ({
   page,
 }) => {
-  await expect(page.getByText('ACME')).toBeVisible();
+  await page.getByRole('link', { name: 'Accounts', exact: true }).click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Current positions table' })
+      .getByText('ACME'),
+  ).toBeVisible();
 
   await page.reload();
 
   await expect(
-    page.getByRole('heading', { name: 'Portfolio positions' }),
+    page.getByRole('heading', { name: 'Your portfolio' }),
   ).toBeVisible();
-  await expect(page.getByText('ACME')).toBeVisible();
+  await expect(page).toHaveURL(/\/portfolio\/accounts$/);
+  await expect(
+    page
+      .getByRole('region', { name: 'Current positions table' })
+      .getByText('ACME'),
+  ).toBeVisible();
 });
 
 test('should keep authentication tokens out of local storage', async ({
@@ -46,6 +56,7 @@ test('should keep authentication tokens out of local storage', async ({
 test('shows cash-flow-adjusted performance and explains a skipped snapshot', async ({
   page,
 }) => {
+  await page.getByRole('link', { name: 'Performance', exact: true }).click();
   const performance = page.getByRole('region', {
     name: 'Portfolio performance',
   });
@@ -69,11 +80,32 @@ test('shows cash-flow-adjusted performance and explains a skipped snapshot', asy
   ).toBeVisible();
 });
 
+test('uses compact navigation and record cards on a small screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+
+  const sectionMenu = page.getByText('Portfolio section: Overview');
+  await expect(sectionMenu).toBeVisible();
+  await sectionMenu.click();
+  await page.getByRole('link', { name: 'Accounts', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/portfolio\/accounts$/);
+  await expect(
+    page
+      .getByRole('list', { name: 'Current positions', exact: true })
+      .getByText('ACME'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Current positions table' }),
+  ).toBeHidden();
+});
+
 test('should remove protected content after sign out', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign out' }).click();
 
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Portfolio positions' }),
+    page.getByRole('heading', { name: 'Your portfolio', exact: true }),
   ).not.toBeVisible();
 });

@@ -60,6 +60,8 @@ describe('PortfolioPerformance', () => {
     };
     render(<PortfolioPerformance />);
     expect(screen.getByText('9.52%')).toBeInTheDocument();
+    expect(screen.getByText('Beginning value')).toBeInTheDocument();
+    expect(screen.getByText('Ending value')).toBeInTheDocument();
     expect(screen.getByText(/1 external cash flow/i)).toBeInTheDocument();
     expect(screen.getByText('Not annualized.')).toBeInTheDocument();
   });

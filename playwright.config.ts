@@ -6,6 +6,7 @@ const slowMo = Number(process.env.PDA_E2E_SLOW_MO ?? 0);
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
+  workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: 'html',

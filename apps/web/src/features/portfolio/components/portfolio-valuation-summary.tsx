@@ -2,11 +2,13 @@ import type {
   OwnedPortfolioPositionsAccount,
   PortfolioValuation,
 } from '@/features/portfolio/types/portfolio-types';
+import { PortfolioValuationBreakdown } from '@/features/portfolio/components/portfolio-valuation-breakdown';
 import {
   formatPortfolioDate,
   formatPortfolioMoney,
   humanize,
 } from '@/features/portfolio/utils/portfolio-formatters';
+import { RenderWhen } from '@/shared/components/render-when';
 
 export function PortfolioValuationSummary({
   accounts,
@@ -89,18 +91,23 @@ export function PortfolioValuationSummary({
         </label>
       </div>
 
-      {reportingCurrencyError ? (
-        <p className="mt-4 text-sm text-danger" role="alert">
-          The reporting currency could not be updated. Please try again.
-        </p>
-      ) : null}
+      <RenderWhen condition={reportingCurrencyError}>
+        {() => (
+          <p className="mt-4 text-sm text-danger" role="alert">
+            The reporting currency could not be updated. Please try again.
+          </p>
+        )}
+      </RenderWhen>
 
       <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-        <ValuationBreakdown
+        <PortfolioValuationBreakdown
           label="Positions"
           amount={valuation.positionSubtotal}
         />
-        <ValuationBreakdown label="Cash" amount={valuation.cashSubtotal} />
+        <PortfolioValuationBreakdown
+          label="Cash"
+          amount={valuation.cashSubtotal}
+        />
       </div>
 
       {total.availability === 'available' ? (
@@ -115,13 +122,23 @@ export function PortfolioValuationSummary({
               All required valuation inputs are available.
             </p>
           )}
-          {total.earliestInputAt !== null && total.latestInputAt !== null ? (
-            <p className="text-muted-foreground">
-              Effective valuation inputs range from{' '}
-              {formatPortfolioDate(total.earliestInputAt)} to{' '}
-              {formatPortfolioDate(total.latestInputAt)}.
-            </p>
-          ) : null}
+          <RenderWhen
+            condition={
+              total.earliestInputAt !== null &&
+              total.latestInputAt !== null && {
+                earliestInputAt: total.earliestInputAt,
+                latestInputAt: total.latestInputAt,
+              }
+            }
+          >
+            {({ earliestInputAt, latestInputAt }) => (
+              <p className="text-muted-foreground">
+                Effective valuation inputs range from{' '}
+                {formatPortfolioDate(earliestInputAt)} to{' '}
+                {formatPortfolioDate(latestInputAt)}.
+              </p>
+            )}
+          </RenderWhen>
           {total.exchangeRates.map((rate) => (
             <p
               className="text-muted-foreground"
@@ -140,25 +157,6 @@ export function PortfolioValuationSummary({
         </p>
       )}
     </section>
-  );
-}
-
-function ValuationBreakdown({
-  label,
-  amount,
-}: {
-  readonly label: string;
-  readonly amount: PortfolioValuation['positionSubtotal'];
-}) {
-  return (
-    <div className="rounded-md border border-border p-3">
-      <p className="text-muted-foreground">{label}</p>
-      <p className="mt-1 font-semibold tabular-nums">
-        {amount.availability === 'available'
-          ? `${formatPortfolioMoney(amount.value, amount.currency)} ${amount.currency}`
-          : 'Unavailable'}
-      </p>
-    </div>
   );
 }
 

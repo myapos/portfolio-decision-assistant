@@ -4,30 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { PortfolioSynchronizationNotice } from '@/features/portfolio/components/portfolio-synchronization-notice';
 
 describe('PortfolioSynchronizationNotice', () => {
-  it('announces background progress', () => {
-    render(
-      <PortfolioSynchronizationNotice
-        error={null}
-        isRequesting={false}
-        queuedRetrySeconds={undefined}
-        status={{
-          state: 'running',
-          startedAt: '2026-11-07T10:00:00.000Z',
-        }}
-      />,
-    );
-
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Refreshing connected broker accounts',
-    );
-  });
-
   it('reports partial failure without hiding retained data', () => {
     render(
       <PortfolioSynchronizationNotice
-        error={null}
-        isRequesting={false}
-        queuedRetrySeconds={undefined}
         status={{
           state: 'completed',
           startedAt: '2026-11-07T10:00:00.000Z',
@@ -57,19 +36,16 @@ describe('PortfolioSynchronizationNotice', () => {
     );
   });
 
-  it('distinguishes a queued refresh from active broker work', () => {
+  it('does not insert active progress into the page flow', () => {
     render(
       <PortfolioSynchronizationNotice
-        error={null}
-        isRequesting={false}
-        queuedRetrySeconds={42}
-        status={{ state: 'idle' }}
+        status={{
+          state: 'running',
+          startedAt: '2026-11-07T10:00:00.000Z',
+        }}
       />,
     );
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Automatic refresh scheduled in 42 seconds. Select Refresh now to update immediately.',
-    );
-    expect(screen.getByRole('status')).not.toHaveAttribute('aria-busy');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

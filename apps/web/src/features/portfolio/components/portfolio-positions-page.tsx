@@ -6,6 +6,7 @@ import { PortfolioLoadingState } from '@/features/portfolio/components/portfolio
 import { PortfolioPositionsContent } from '@/features/portfolio/components/portfolio-positions-content';
 import { usePortfolioPositions } from '@/features/portfolio/queries/use-portfolio-positions';
 import { humanize } from '@/features/portfolio/utils/portfolio-formatters';
+import { RenderWhen } from '@/shared/components/render-when';
 
 interface PortfolioPositionsPageProps {
   readonly connectionProvider?: 'ibkr';
@@ -57,28 +58,40 @@ export function PortfolioPositionsPage({
         </button>
       </div>
 
-      {query.isPending ? <PortfolioLoadingState /> : null}
-      {hasIbkrConnection ? (
-        <IbkrConnectionStatus
-          {...(connectionQuery.isError
-            ? { errorKind: getBrokerConnectionErrorKind(connectionQuery.error) }
-            : {})}
-          isFetching={connectionQuery.isFetching}
-          isPending={connectionQuery.isPending}
-          onRetry={() => void connectionQuery.refetch()}
-          {...(connectionQuery.data
-            ? { state: connectionQuery.data.state }
-            : {})}
-        />
-      ) : null}
+      <RenderWhen condition={query.isPending}>
+        {() => <PortfolioLoadingState />}
+      </RenderWhen>
+      <RenderWhen condition={hasIbkrConnection}>
+        {() => (
+          <IbkrConnectionStatus
+            {...(connectionQuery.isError
+              ? {
+                  errorKind: getBrokerConnectionErrorKind(
+                    connectionQuery.error,
+                  ),
+                }
+              : {})}
+            isFetching={connectionQuery.isFetching}
+            isPending={connectionQuery.isPending}
+            onRetry={() => void connectionQuery.refetch()}
+            {...(connectionQuery.data
+              ? { state: connectionQuery.data.state }
+              : {})}
+          />
+        )}
+      </RenderWhen>
 
-      {query.isError ? (
-        <PortfolioErrorState
-          error={query.error}
-          onRetry={() => void query.refetch()}
-        />
-      ) : null}
-      {query.isSuccess ? <PortfolioPositionsContent data={query.data} /> : null}
+      <RenderWhen condition={query.isError && query.error}>
+        {(error) => (
+          <PortfolioErrorState
+            error={error}
+            onRetry={() => void query.refetch()}
+          />
+        )}
+      </RenderWhen>
+      <RenderWhen condition={query.isSuccess && query.data}>
+        {(data) => <PortfolioPositionsContent data={data} />}
+      </RenderWhen>
     </section>
   );
 }
